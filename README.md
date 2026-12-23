@@ -1,6 +1,6 @@
 # Study Buddy – Your Personal AI EdTech Tutor
 
-**Study Buddy** is a full-stack, AI-powered EdTech learning assistant built with **Python**, **Streamlit**, **Google Gemini (`google-genai`)**, **ChromaDB**, **Sentence Transformers**, and **SQLite**. Students can upload lecture notes (PDF, DOCX, TXT), generate tailored summaries, take validated MCQ quizzes, ask questions through a source-cited RAG AI Tutor, and track learning performance over time.
+**Study Buddy** is a full-stack, AI-powered EdTech learning assistant built with **HTML5**, **CSS3**, **JavaScript**, **Bootstrap 5**, **Python (Starlette + Uvicorn)**, **Google Gemini (`google-genai`)**, **ChromaDB**, **Sentence Transformers**, and **SQLite**. Students can upload lecture notes (PDF, DOCX, TXT), generate tailored summaries, take validated MCQ quizzes, practice with 3D active-recall flashcards, focus with a live Pomodoro timer, ask questions through a source-cited RAG AI Tutor, and track learning performance over time.
 
 ---
 
@@ -12,8 +12,9 @@
 - **Automatic MCQ Quiz Generator**: Generates strictly validated 4-option MCQs (`5`, `10`, `15`, or `20` questions) at *Easy*, *Medium*, or *Hard* difficulty with automatic JSON retry, one-question-at-a-time interface, question navigation, explanations, and **Full / Incorrect-Only Quiz Retakes**.
 - **AI Doubt-Solving Chatbot (RAG)**: Semantic search over uploaded notes via ChromaDB + Sentence Transformers, answering with inline source document & page citations and separating note-grounded facts from optional general explanations.
 - **Global Difficulty Selector**: Switch between *Beginner*, *Intermediate*, and *Advanced* anytime to adapt summaries, quizzes, and tutor explanations.
-- **Performance Analytics & Weak-Topic Analysis**: Interactive Plotly charts for quiz trends and document-wise accuracy, weak-topic revision alerts, and full past-attempt review.
-- **Settings & Theming**: Light and Dark mode UI, persistent preferences, Gemini model configuration using the API key from `.env`, and chat/note management.
+- **Active Recall Flashcards & Focus Studio**: 3D flip flashcards (`Again / Good / Easy`) with Anki CSV export, live Pomodoro timer, adaptive weak-topic study planner, and cheat-sheet extractor.
+- **Performance Analytics & Weak-Topic Analysis**: Interactive HTML5 Canvas charts for quiz trends and document-wise accuracy, weak-topic revision alerts, and full past-attempt review.
+- **Settings & Theming**: Light and Dark mode UI (`data-bs-theme`), persistent preferences, Gemini model configuration using the API key from `.env`, and chat/note management.
 
 ---
 
@@ -21,13 +22,14 @@
 
 | Layer | Technology |
 | --- | --- |
-| Frontend / UI | Python, Streamlit, Custom CSS, Plotly |
+| Frontend / UI | HTML5, CSS3, JavaScript, Bootstrap 5.3, Bootstrap Icons |
+| Backend / API | Python, Starlette (ASGI), Uvicorn |
 | AI / LLM | Google Gemini API (`google-genai` SDK) |
 | Vector Database | ChromaDB (Persistent Local Client) |
 | Embeddings | Sentence Transformers (`all-MiniLM-L6-v2`) |
 | Document Parsing | `pypdf`, `python-docx` |
 | Relational Storage | SQLite (`database/schema.sql`) |
-| Testing | `pytest` |
+| Testing | `pytest`, `httpx` / `starlette.testclient` |
 
 ---
 
@@ -36,13 +38,12 @@
 ```text
 study-buddy/
 ├── app.py
+├── study.html
 ├── config.py
 ├── requirements.txt
 ├── .env.example
 ├── .gitignore
 ├── README.md
-├── .streamlit/
-│   └── config.toml
 ├── database/
 │   ├── __init__.py
 │   ├── db.py
@@ -57,28 +58,19 @@ study-buddy/
 │   ├── summary_service.py
 │   ├── quiz_service.py
 │   └── analytics_service.py
-├── pages/
-│   ├── __init__.py
-│   ├── dashboard.py
-│   ├── upload_notes.py
-│   ├── summary.py
-│   ├── quiz.py
-│   ├── ai_tutor.py
-│   ├── performance.py
-│   └── settings.py
 ├── utils/
 │   ├── __init__.py
 │   ├── helpers.py
 │   ├── prompts.py
-│   ├── validators.py
-│   └── styles.py
+│   └── validators.py
 ├── data/
 │   └── uploads/
 └── tests/
     ├── __init__.py
     ├── test_documents.py
     ├── test_quiz.py
-    └── test_rag.py
+    ├── test_rag.py
+    └── test_web_app.py
 ```
 
 ---
@@ -121,8 +113,11 @@ pip install -r requirements.txt
 SQLite (`data/study_buddy.db`) and ChromaDB (`data/chroma_db/`) initialize automatically on first launch.
 
 ```bash
-streamlit run app.py
+python app.py
+# Or with auto-reload:
+uvicorn app:app --reload
 ```
+Then open `http://127.0.0.1:8000` in your browser.
 
 ### 5. Run Automated Tests
 

@@ -4,17 +4,24 @@ from __future__ import annotations
 
 import io
 import uuid
+from collections import OrderedDict
 from pathlib import Path
 from typing import Any, Callable
 
 from docx import Document as DocxDocument
 from pypdf import PdfReader
 
-from config import CHUNK_OVERLAP, CHUNK_SIZE, UPLOAD_DIR
+from config import UPLOAD_DIR
 from database.db import DatabaseManager
 from services.chroma_service import ChromaService
 from services.embedding_service import EmbeddingService
-from utils.helpers import chunk_text, clean_text, compute_file_hash, sanitize_filename
+from utils.helpers import (
+    chunk_cleaned_text,
+    clean_text,
+    compute_auto_chunk_params,
+    compute_file_hash,
+    sanitize_filename,
+)
 from utils.validators import ValidationError, validate_uploaded_file
 
 
@@ -41,6 +48,7 @@ class DocumentService:
         self.chroma_service = chroma_service
         self.upload_dir = Path(upload_dir)
         self.upload_dir.mkdir(parents=True, exist_ok=True)
+        self._content_cache: OrderedDict[tuple[str, int], str] = OrderedDict()
 
     # ------------------------------------------------------------------
     # Extraction helpers
@@ -108,14 +116,19 @@ class DocumentService:
     def build_chunks_from_pages(
         pages: list[tuple[int, str]],
         filename: str,
-        chunk_size: int = CHUNK_SIZE,
-        chunk_overlap: int = CHUNK_OVERLAP,
+        chunk_size: int | None = None,
+        chunk_overlap: int | None = None,
     ) -> list[dict[str, Any]]:
-        """Split extracted pages into metadata-enriched chunks."""
+        """Split extracted pages into metadata-enriched chunks using backend auto chunking."""
+        auto_size, auto_overlap = compute_auto_chunk_params(pages, filename=filename)
+        resolved_size = auto_size if chunk_size is None else chunk_size
+        resolved_overlap = auto_overlap if chunk_overlap is None else chunk_overlap
+
         chunks: list[dict[str, Any]] = []
         chunk_index = 0
         for page_num, page_text in pages:
-            for piece in chunk_text(page_text, chunk_size=chunk_size, chunk_overlap=chunk_overlap):
+            cleaned_page = clean_text(page_text)
+            for piece in chunk_cleaned_text(cleaned_page, chunk_size=resolved_size, chunk_overlap=resolved_overlap):
                 chunks.append(
                     {
                         "text": piece,
@@ -210,7 +223,13 @@ class DocumentService:
         return self.db.list_documents()
 
     def get_document_content(self, document_id: str, max_chars: int = 30000) -> str:
-        """Retrieve combined note text for a document from ChromaDB chunks."""
+        """Retrieve (and cache) combined note text for a document from ChromaDB chunks."""
+        cache_key = (document_id, max_chars)
+        cached = self._content_cache.get(cache_key)
+        if cached is not None:
+            self._content_cache.move_to_end(cache_key)
+            return cached
+
         chunks = self.chroma_service.get_document_chunks(document_id)
         if not chunks:
             return ""
@@ -229,7 +248,11 @@ class DocumentService:
                 break
             parts.append(piece)
             total_len += len(piece)
-        return "".join(parts).strip()
+        content = "".join(parts).strip()
+        self._content_cache[cache_key] = content
+        if len(self._content_cache) > 32:
+            self._content_cache.popitem(last=False)
+        return content
 
     def delete_document(self, document_id: str) -> bool:
         """Delete a document from ChromaDB, disk uploads, and SQLite."""
@@ -238,6 +261,8 @@ class DocumentService:
             return False
 
         self.chroma_service.delete_document_chunks(document_id)
+        for key in [k for k in self._content_cache if k[0] == document_id]:
+            self._content_cache.pop(key, None)
 
         for candidate in self.upload_dir.glob(f"{document_id}_*"):
             candidate.unlink(missing_ok=True)

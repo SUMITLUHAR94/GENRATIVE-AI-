@@ -35,6 +35,9 @@ def test_chroma_store_and_rag_pipeline(tmp_path: Path):
     added = chroma.add_document_chunks("doc-os", chunks, embeddings)
     assert added == 2
     assert chroma.count_chunks() == 2
+    assert len(chroma.get_document_chunks("doc-os")) == 2
+    # Cached hit returns identical ordering cleanly
+    assert len(chroma.get_document_chunks("doc-os")) == 2
 
     mock_embed = MagicMock()
     mock_embed.embed_query.return_value = [0.95, 0.2, 0.0]
@@ -68,3 +71,8 @@ def test_chroma_store_and_rag_pipeline(tmp_path: Path):
     # Verify deleting document chunks cleans ChromaDB
     chroma.delete_document_chunks("doc-os")
     assert chroma.count_chunks() == 0
+
+    # Verify backend automatic retrieval chunk count inference
+    assert RAGService.infer_auto_top_k("Define deadlock", available_chunks=10) == 4
+    assert RAGService.infer_auto_top_k("Summarize all key exam topics and compare them", available_chunks=10) == 7
+    assert RAGService.infer_auto_top_k("Summarize all topics", available_chunks=3) == 3

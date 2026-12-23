@@ -8,7 +8,7 @@ from config import PASS_SCORE_PERCENTAGE
 from database.db import DatabaseManager
 from services.document_service import DocumentService
 from services.gemini_service import GeminiService
-from utils.prompts import build_quiz_prompt
+from utils.prompts import build_quiz_prompt, infer_difficulty_from_prompt
 from utils.validators import ValidationError, validate_quiz_json
 
 
@@ -33,11 +33,17 @@ class QuizService:
         self,
         document_id: str,
         quiz_difficulty: str = "Medium",
-        global_difficulty: str = "Intermediate",
+        global_difficulty: str = "Auto",
         num_questions: int = 5,
         max_retries: int = 3,
+        user_prompt: str = "",
     ) -> dict[str, Any]:
         """Generate, validate, and persist a new MCQ quiz from the selected note."""
+        resolved_difficulty = (
+            infer_difficulty_from_prompt(user_prompt)
+            if global_difficulty in ("Auto", "") or (user_prompt or "").strip()
+            else global_difficulty
+        )
         doc = self.document_service.db.get_document_by_id(document_id)
         if not doc:
             raise QuizServiceError("Selected document was not found.")
@@ -52,8 +58,9 @@ class QuizService:
             document_name=doc["filename"],
             notes_content=notes_content,
             quiz_difficulty=quiz_difficulty,
-            global_difficulty=global_difficulty,
+            global_difficulty=resolved_difficulty,
             num_questions=num_questions,
+            user_prompt=user_prompt,
         )
 
         last_error: Exception | None = None

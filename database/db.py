@@ -40,6 +40,9 @@ class DatabaseManager:
             conn = sqlite3.connect(str(self.db_path), timeout=30.0)
             conn.row_factory = sqlite3.Row
             conn.execute("PRAGMA foreign_keys = ON;")
+            conn.execute("PRAGMA synchronous = NORMAL;")
+            conn.execute("PRAGMA temp_store = MEMORY;")
+            conn.execute("PRAGMA cache_size = -8000;")
             yield conn
             conn.commit()
         except sqlite3.Error as exc:
@@ -57,6 +60,7 @@ class DatabaseManager:
         schema_sql = SCHEMA_PATH.read_text(encoding="utf-8")
         try:
             with self.get_connection() as conn:
+                conn.execute("PRAGMA journal_mode = WAL;")
                 conn.executescript(schema_sql)
         except sqlite3.Error as exc:
             raise DatabaseError(f"Failed to initialize database: {exc}") from exc
@@ -373,7 +377,7 @@ class DatabaseManager:
                     """
                     SELECT * FROM chat_history
                     WHERE session_id = ?
-                    ORDER BY created_at ASC
+                    ORDER BY created_at DESC
                     LIMIT ?
                     """,
                     (session_id, limit),
@@ -382,13 +386,13 @@ class DatabaseManager:
                 rows = conn.execute(
                     """
                     SELECT * FROM chat_history
-                    ORDER BY created_at ASC
+                    ORDER BY created_at DESC
                     LIMIT ?
                     """,
                     (limit,),
                 ).fetchall()
             history: list[dict[str, Any]] = []
-            for r in rows:
+            for r in reversed(rows):
                 item = dict(r)
                 item["sources"] = json.loads(item.get("sources_json") or "[]")
                 history.append(item)

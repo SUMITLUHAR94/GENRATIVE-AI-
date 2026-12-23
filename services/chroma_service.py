@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections import OrderedDict
 from pathlib import Path
 from typing import Any
 
@@ -25,6 +26,13 @@ class ChromaService:
         self.collection_name = collection_name
         self._client = None
         self._collection = None
+        self._cached_count: int | None = None
+        self._chunks_cache: OrderedDict[str, list[dict[str, Any]]] = OrderedDict()
+
+    def warmup(self) -> None:
+        """Initialize ChromaDB collection and warm chunk count cache."""
+        col = self._get_collection()
+        self._cached_count = int(col.count())
 
     def _get_collection(self):
         """Lazily initialize persistent ChromaDB client and collection."""
@@ -76,8 +84,7 @@ class ChromaService:
 
         try:
             collection = self._get_collection()
-            # Upsert in batches to stay safe on large documents
-            batch_size = 100
+            batch_size = 500
             for start in range(0, len(ids), batch_size):
                 end = start + batch_size
                 collection.upsert(
@@ -86,6 +93,8 @@ class ChromaService:
                     embeddings=embeddings[start:end],
                     metadatas=metadatas[start:end],
                 )
+            self._cached_count = None
+            self._chunks_cache.pop(document_id, None)
             return len(ids)
         except ChromaServiceError:
             raise
@@ -99,11 +108,12 @@ class ChromaService:
         query_embedding: list[float],
         n_results: int = 5,
         document_id: str | None = None,
+        total_chunks: int | None = None,
     ) -> list[dict[str, Any]]:
         """Query ChromaDB for the most semantically relevant chunks."""
         try:
             collection = self._get_collection()
-            total = collection.count()
+            total = self.count_chunks() if total_chunks is None else total_chunks
             if total == 0:
                 return []
 
@@ -139,6 +149,10 @@ class ChromaService:
 
     def get_document_chunks(self, document_id: str) -> list[dict[str, Any]]:
         """Retrieve all stored chunks for a document ordered by chunk_index."""
+        cached = self._chunks_cache.get(document_id)
+        if cached is not None:
+            self._chunks_cache.move_to_end(document_id)
+            return cached
         try:
             collection = self._get_collection()
             raw = collection.get(
@@ -152,6 +166,9 @@ class ChromaService:
             for text, meta in zip(docs, metas):
                 items.append({"text": text, "metadata": meta or {}})
             items.sort(key=lambda x: int(x["metadata"].get("chunk_index", 0)))
+            self._chunks_cache[document_id] = items
+            if len(self._chunks_cache) > 16:
+                self._chunks_cache.popitem(last=False)
             return items
         except ChromaServiceError:
             raise
@@ -165,6 +182,8 @@ class ChromaService:
         try:
             collection = self._get_collection()
             collection.delete(where={"document_id": document_id})
+            self._cached_count = None
+            self._chunks_cache.pop(document_id, None)
         except ChromaServiceError:
             raise
         except Exception as exc:
@@ -174,7 +193,10 @@ class ChromaService:
 
     def count_chunks(self) -> int:
         """Return total number of chunks stored in ChromaDB."""
+        if self._cached_count is not None:
+            return self._cached_count
         try:
-            return int(self._get_collection().count())
+            self._cached_count = int(self._get_collection().count())
+            return self._cached_count
         except Exception as exc:
             raise ChromaServiceError(f"Failed to count ChromaDB chunks: {exc}") from exc

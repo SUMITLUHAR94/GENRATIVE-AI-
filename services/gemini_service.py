@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import threading
+import time
+
 from google import genai
 from google.genai import types
 
@@ -26,6 +29,9 @@ class GeminiService:
     ) -> None:
         self._explicit_api_key = api_key
         self._explicit_model = model_name
+        self._client_lock = threading.Lock()
+        self._cached_key: str = ""
+        self._cached_client: genai.Client | None = None
 
     @property
     def api_key(self) -> str:
@@ -45,50 +51,74 @@ class GeminiService:
             raise GeminiConfigurationError(
                 "Gemini API key is not configured. Add GEMINI_API_KEY to your .env file."
             )
-        return genai.Client(api_key=key)
+        with self._client_lock:
+            if self._cached_client is None or self._cached_key != key:
+                self._cached_client = genai.Client(api_key=key)
+                self._cached_key = key
+            return self._cached_client
+
+    def _is_transient_error(exc: Exception) -> bool:
+        msg = str(exc).lower()
+        return any(
+            token in msg
+            for token in ("503", "unavailable", "429", "resource_exhausted", "high demand", "overloaded")
+        )
+
+    def _generate_content(
+        self,
+        prompt: str,
+        config: types.GenerateContentConfig,
+        error_label: str,
+        empty_message: str,
+    ) -> str:
+        """Call Gemini with short retry + lightweight fallback on transient demand spikes."""
+        client = self._get_client()
+        candidates: list[str] = [self.model_name, self.model_name]
+        if self.model_name != "gemini-2.5-flash-lite":
+            candidates.append("gemini-2.5-flash-lite")
+
+        last_exc: Exception | None = None
+        for attempt, model in enumerate(candidates):
+            try:
+                response = client.models.generate_content(
+                    model=model,
+                    contents=prompt,
+                    config=config,
+                )
+                text = getattr(response, "text", None)
+                if not text or not text.strip():
+                    raise GeminiAPIError(empty_message)
+                return text.strip()
+            except (GeminiConfigurationError, GeminiAPIError):
+                raise
+            except Exception as exc:
+                last_exc = exc
+                if attempt < len(candidates) - 1 and self._is_transient_error(exc):
+                    time.sleep(0.75 * (attempt + 1))
+                    continue
+                raise GeminiAPIError(f"{error_label}: {exc}") from exc
+        raise GeminiAPIError(f"{error_label}: {last_exc}")
 
     def generate_text(self, prompt: str, temperature: float = 0.3) -> str:
         """Generate a Markdown/text response from Gemini."""
-        client = self._get_client()
-        try:
-            response = client.models.generate_content(
-                model=self.model_name,
-                contents=prompt,
-                config=types.GenerateContentConfig(temperature=temperature),
-            )
-            text = getattr(response, "text", None)
-            if not text or not text.strip():
-                raise GeminiAPIError("Gemini returned an empty response.")
-            return text.strip()
-        except GeminiConfigurationError:
-            raise
-        except GeminiAPIError:
-            raise
-        except Exception as exc:
-            raise GeminiAPIError(f"Gemini text generation failed: {exc}") from exc
+        return self._generate_content(
+            prompt=prompt,
+            config=types.GenerateContentConfig(temperature=temperature),
+            error_label="Gemini text generation failed",
+            empty_message="Gemini returned an empty response.",
+        )
 
     def generate_json(self, prompt: str, temperature: float = 0.2) -> str:
         """Generate a structured JSON response from Gemini."""
-        client = self._get_client()
-        try:
-            response = client.models.generate_content(
-                model=self.model_name,
-                contents=prompt,
-                config=types.GenerateContentConfig(
-                    temperature=temperature,
-                    response_mime_type="application/json",
-                ),
-            )
-            text = getattr(response, "text", None)
-            if not text or not text.strip():
-                raise GeminiAPIError("Gemini returned an empty JSON response.")
-            return text.strip()
-        except GeminiConfigurationError:
-            raise
-        except GeminiAPIError:
-            raise
-        except Exception as exc:
-            raise GeminiAPIError(f"Gemini JSON generation failed: {exc}") from exc
+        return self._generate_content(
+            prompt=prompt,
+            config=types.GenerateContentConfig(
+                temperature=temperature,
+                response_mime_type="application/json",
+            ),
+            error_label="Gemini JSON generation failed",
+            empty_message="Gemini returned an empty JSON response.",
+        )
 
     def test_connection(self) -> tuple[bool, str]:
         """Verify that the configured API key and model respond cleanly."""
