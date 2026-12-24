@@ -2,14 +2,14 @@
 
 **Live Website:** https://sda-kd.cloud.run *(backup URL: https://study-bhooot-72414021361.asia-east1.run.app)*
 
-**SDA: Study & Discovery AI** *(formerly Study Buddy / Study Bhooot)* is a full-stack, mobile-responsive AI EdTech learning assistant built with **HTML5**, **CSS3**, **JavaScript**, **Bootstrap 5**, **Python (Starlette + Uvicorn)**, **Firebase Auth**, **Google Gemini (`google-genai`) + Free OpenAI-Compatible Providers (Groq, OpenRouter, Mistral, Hugging Face)**, **ChromaDB** *(with lightweight SQLite fallback)*, **Sentence Transformers** *(with lightweight pure-Python embedding fallback)*, and **SQLite**. Students can sign in with **Google, Email, or Phone OTP** to sync workspaces across devices and receive an auto-generated **SDA Access ID**, upload lecture notes (PDF, DOCX, TXT) in isolated workspaces, generate tailored summaries with PDF export, take validated MCQ quizzes, practice with 3D active-recall flashcards, focus with a live Pomodoro timer, ask questions through a source-cited RAG AI Tutor, and connect free AI platforms from the **Connect Free AI** modal (no raw API key input inside **Settings**).
+**SDA: Study & Discovery AI** *(formerly Study Buddy / Study Bhooot)* is a full-stack, mobile-responsive AI EdTech learning assistant built with **HTML5**, **CSS3**, **JavaScript**, **Bootstrap 5**, **Python (Starlette + Uvicorn)**, **Firebase Auth (Google Sign-In)**, **Google Gemini (`google-genai`) + Free OpenAI-Compatible Providers (Groq, OpenRouter, Mistral, Hugging Face)**, **ChromaDB** *(with lightweight SQLite fallback)*, **Sentence Transformers** *(with lightweight pure-Python embedding fallback)*, and **SQLite**. Students can sign in with **Google** to sync workspaces across devices and receive an auto-generated **SDA Access ID**, upload lecture notes (PDF, DOCX, TXT) in isolated workspaces, generate tailored summaries with PDF export, take validated MCQ quizzes, practice with 3D active-recall flashcards, focus with a live Pomodoro timer, ask questions through a source-cited RAG AI Tutor, and connect free AI platforms from the **Connect Free AI** modal (no raw API key input inside **Settings**).
 
 ---
 
 ## Key Features
 
 - **Student Dashboard**: Real-time overview of uploaded documents, quizzes attempted, average score, overall progress, quick actions, and recent activity.
-- **Firebase Auth & SDA Access ID**: Sign in with **Google** (enabled out of the box), **Email/Password**, or **Phone SMS OTP** (enable in Firebase Console). Automatically provisions a unique personal **SDA Access ID** per verified account and scopes study data across devices.
+- **Google Sign-In & SDA Access ID**: Fast, passwordless **Google Sign-In** via Firebase Auth. Automatically provisions a unique personal **SDA Access ID** per verified account and scopes study data across devices.
 - **Multi-Platform Free AI Engine**: Use server **Inbuilt AI** (via `.env` / Secret Manager) or connect free-tier keys from **Google Gemini**, **Groq**, **OpenRouter**, **Mistral AI**, or **Hugging Face** in the separate **Connect Free AI** dialog.
 - **Notes Upload & Vector Indexing**: Drag-and-drop multi-file upload (`PDF`, `DOCX`, `TXT`) with SHA-256 duplicate prevention, empty/scanned PDF detection, page-level metadata extraction, Sentence Transformer embeddings, and persistent ChromaDB storage.
 - **AI Summary Generator**: Generate *Short*, *Medium*, *Detailed*, *Bullet Point*, or *Exam-Oriented* summaries with optional definitions, key concepts, keywords, exam points, and chapter-wise breakdowns.
@@ -28,7 +28,7 @@
 | --- | --- |
 | Frontend / UI | HTML5, CSS3, JavaScript, Bootstrap 5.3, Bootstrap Icons |
 | Backend / API | Python, Starlette (ASGI), Uvicorn |
-| Auth | Firebase Authentication (Google, Email/Password, Phone OTP) |
+| Auth | Firebase Authentication (Google Sign-In) |
 | AI / LLM | Inbuilt Server Keys + Google Gemini, Groq, OpenRouter, Mistral, Hugging Face |
 | Vector Database | ChromaDB (Persistent Local Client) |
 | Embeddings | Sentence Transformers (`all-MiniLM-L6-v2`) |

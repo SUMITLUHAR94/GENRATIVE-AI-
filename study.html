@@ -2200,7 +2200,7 @@ body.sda-splash-active .sb-shell {
               <span class="sb-badge" id="settingsAiEngineBadge">Checking...</span>
             </div>
             <p class="small text-body-secondary mb-3" id="settingsAccountSummary">
-              Sign in with Google, Email, or Phone to sync your study space across devices and get your auto-generated <strong>SDA Access ID</strong>. Manage free AI platforms from the separate <strong>Connect Free AI</strong> dialog.
+              Sign in with Google to sync your study space across devices and get your auto-generated <strong>SDA Access ID</strong>. Manage free AI platforms from the separate <strong>Connect Free AI</strong> dialog.
             </p>
             <div class="d-none mb-3" id="settingsAccessIdWrap">
               <div class="small fw-semibold mb-1">Your SDA Access ID <span class="text-body-secondary fw-normal">(personal account ID — not a Google/Groq key)</span></div>
@@ -2244,7 +2244,7 @@ body.sda-splash-active .sb-shell {
     </div>
   </div>
 
-  <!-- Account & Sign In Modal (Google / Email / Phone) -->
+  <!-- Account & Sign In Modal (Google Sign-In Only) -->
   <div class="modal fade" id="authModal" tabindex="-1" aria-labelledby="authModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
       <div class="modal-content sb-modal-content">
@@ -2256,9 +2256,9 @@ body.sda-splash-active .sb-shell {
           <!-- Signed-Out View -->
           <div id="authSignedOutView">
             <p class="small text-body-secondary mb-3">
-              Sign in to sync notes across devices and auto-generate your personal <strong>SDA Access ID</strong>.
+              Sign in with your Google account to sync notes across devices and auto-generate your personal <strong>SDA Access ID</strong>.
             </p>
-            <button type="button" class="btn sda-google-btn w-100 d-flex align-items-center justify-content-center gap-2 mb-3" id="authGoogleBtn">
+            <button type="button" class="btn sda-google-btn w-100 d-flex align-items-center justify-content-center gap-2 mb-2" id="authGoogleBtn">
               <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
                 <path fill="#4285F4" d="M23.52 12.27c0-.85-.08-1.68-.22-2.48H12v4.69h6.46c-.28 1.5-1.12 2.77-2.39 3.62v3.01h3.87c2.26-2.08 3.58-5.15 3.58-8.84z"/>
                 <path fill="#34A853" d="M12 24c3.24 0 5.95-1.07 7.93-2.9l-3.87-3.01c-1.07.72-2.44 1.15-4.06 1.15-3.12 0-5.77-2.11-6.72-4.95H1.28v3.11C3.25 21.31 7.31 24 12 24z"/>
@@ -2267,81 +2267,10 @@ body.sda-splash-active .sb-shell {
               </svg>
               Continue with Google
             </button>
-
-            <div class="text-center small text-body-secondary mb-3">— or use Email / Phone —</div>
-
-            <ul class="nav nav-pills nav-fill gap-2 mb-3" role="tablist">
-              <li class="nav-item" role="presentation">
-                <button class="nav-link active py-2" data-bs-toggle="pill" data-bs-target="#authEmailPane" type="button" role="tab">
-                  <i class="bi bi-envelope-fill me-1"></i>Email
-                </button>
-              </li>
-              <li class="nav-item" role="presentation">
-                <button class="nav-link py-2" data-bs-toggle="pill" data-bs-target="#authPhonePane" type="button" role="tab">
-                  <i class="bi bi-phone-fill me-1"></i>Phone OTP
-                </button>
-              </li>
-            </ul>
-
-            <div class="tab-content">
-              <div class="tab-pane fade show active" id="authEmailPane" role="tabpanel">
-                <div class="mb-2">
-                  <label class="form-label small mb-1" for="authEmailNameInput">Full Name <span class="text-body-secondary">(for new accounts)</span></label>
-                  <input type="text" class="form-control" id="authEmailNameInput" placeholder="Your name" autocomplete="name" />
-                </div>
-                <div class="mb-2">
-                  <label class="form-label small mb-1" for="authEmailInput">Email Address</label>
-                  <input type="email" class="form-control" id="authEmailInput" placeholder="you@example.com" autocomplete="email" />
-                </div>
-                <div class="mb-2">
-                  <label class="form-label small mb-1" for="authEmailPhoneInput">Phone Number <span class="text-body-secondary">(optional, saved free — no SMS)</span></label>
-                  <input type="tel" class="form-control" id="authEmailPhoneInput" placeholder="+91 98765 43210" autocomplete="tel" />
-                </div>
-                <div class="mb-3">
-                  <label class="form-label small mb-1" for="authPasswordInput">Password <span class="text-body-secondary">(not needed for Email Link)</span></label>
-                  <input type="password" class="form-control" id="authPasswordInput" placeholder="At least 6 characters" autocomplete="current-password" />
-                </div>
-                <div class="d-flex flex-wrap gap-2 mb-2">
-                  <button type="button" class="btn btn-primary flex-fill" id="authEmailSignInBtn">Sign In</button>
-                  <button type="button" class="btn btn-outline-primary flex-fill" id="authEmailSignUpBtn">Create Account</button>
-                </div>
-                <div class="d-flex flex-wrap gap-2">
-                  <button type="button" class="btn btn-sm btn-outline-secondary flex-fill" id="authEmailLinkBtn">
-                    <i class="bi bi-magic me-1"></i>Send Sign-In Link
-                  </button>
-                  <button type="button" class="btn btn-sm btn-link text-decoration-none" id="authForgotPasswordBtn">
-                    Forgot password?
-                  </button>
-                </div>
-                <div class="small text-body-secondary mt-2">
-                  100% free via Firebase — enable <strong>Email/Password</strong> (and optionally <strong>Email link</strong>) in Firebase Console → Authentication → Sign-in method.
-                </div>
-              </div>
-
-              <div class="tab-pane fade" id="authPhonePane" role="tabpanel">
-                <div class="alert alert-warning small py-2 mb-3">
-                  <i class="bi bi-info-circle-fill me-1"></i>
-                  Real SMS OTP requires Firebase <strong>Blaze</strong> billing (first 10 SMS/day free). Want 100% free sign-in with your phone saved?
-                  <button type="button" class="btn btn-link btn-sm p-0 align-baseline text-decoration-underline fw-semibold" id="switchToEmailFallbackBtn">Use Email + Save Number</button>
-                </div>
-                <div class="mb-2">
-                  <label class="form-label small mb-1" for="authPhoneInput">Phone Number (with country code)</label>
-                  <input type="tel" class="form-control" id="authPhoneInput" placeholder="+91 98765 43210" autocomplete="tel" />
-                </div>
-                <div id="sdaRecaptchaContainer" class="mb-2"></div>
-                <button type="button" class="btn btn-primary w-100 mb-3" id="authSendOtpBtn">Send SMS OTP</button>
-
-                <div class="d-none" id="authOtpWrap">
-                  <label class="form-label small mb-1" for="authOtpInput">6-digit Verification Code</label>
-                  <div class="input-group">
-                    <input type="text" class="form-control" id="authOtpInput" placeholder="123456" inputmode="numeric" maxlength="6" />
-                    <button type="button" class="btn btn-success" id="authVerifyOtpBtn">Verify &amp; Sign In</button>
-                  </div>
-                </div>
-              </div>
+            <div class="small text-body-secondary text-center mt-2">
+              Fast, secure, and 100% free — no password required.
             </div>
 
-            <div class="alert alert-success small mt-3 mb-0 d-none" id="authInfoBanner" role="status"></div>
             <div class="alert alert-danger small mt-3 mb-0 d-none" id="authErrorBanner" role="alert"></div>
             <div class="mt-2 d-none" id="authBrowserFallbackWrap">
               <a href="#" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-secondary w-100" id="authOpenInBrowserLink">
@@ -2357,15 +2286,7 @@ body.sda-splash-active .sb-shell {
               <div class="min-w-0">
                 <div class="fw-bold text-truncate" id="profileName">Student</div>
                 <div class="small text-body-secondary text-truncate" id="profileContact">—</div>
-                <span class="badge rounded-pill text-bg-light border mt-1" id="profileProviderBadge">Google</span>
-              </div>
-            </div>
-
-            <div class="mb-3">
-              <label class="form-label small fw-semibold mb-1" for="profilePhoneInput">Phone Number <span class="text-body-secondary fw-normal">(saved on your profile — free, no SMS)</span></label>
-              <div class="input-group input-group-sm">
-                <input type="tel" class="form-control" id="profilePhoneInput" placeholder="+91 98765 43210" autocomplete="tel" />
-                <button type="button" class="btn btn-outline-primary" id="profileSavePhoneBtn">Save</button>
+                <span class="badge rounded-pill text-bg-light border mt-1" id="profileProviderBadge">Google Account</span>
               </div>
             </div>
 
@@ -3099,12 +3020,9 @@ body.sda-splash-active .sb-shell {
       if (pName) pName.textContent = acct.display_name || "SDA Student";
       if (pContact) pContact.textContent = acct.email || acct.phone_number || acct.uid;
       if (pBadge) {
-        const provLabel = acct.provider === "phone" ? "Phone OTP" : acct.provider === "email" ? "Email Account" : "Google Account";
-        pBadge.textContent = provLabel;
+        pBadge.textContent = "Google Account";
       }
       if (pAccess) pAccess.textContent = acct.sda_access_id || "—";
-      const pPhone = document.getElementById("profilePhoneInput");
-      if (pPhone && document.activeElement !== pPhone) pPhone.value = acct.phone_number || "";
       if (pAvatar) {
         pAvatar.innerHTML = acct.picture
           ? `<img src="${escapeHtml(acct.picture)}" alt="" class="sda-avatar sda-avatar-lg" referrerpolicy="no-referrer" />`
@@ -3117,13 +3035,13 @@ body.sda-splash-active .sb-shell {
     const sVal = document.getElementById("settingsAccessIdVal");
     if (isSignedIn) {
       if (sSummary) {
-        sSummary.innerHTML = `Signed in as <strong>${escapeHtml(acct.display_name || acct.email || acct.phone_number || "Student")}</strong> (${escapeHtml(acct.provider || "google")}). Your study workspace syncs across devices.`;
+        sSummary.innerHTML = `Signed in as <strong>${escapeHtml(acct.display_name || acct.email || "Student")}</strong> (Google). Your study workspace syncs across devices.`;
       }
       if (sWrap) sWrap.classList.remove("d-none");
       if (sVal) sVal.textContent = acct.sda_access_id || "—";
     } else {
       if (sSummary) {
-        sSummary.innerHTML = `Sign in with Google, Email, or Phone to sync your study space across devices and get your auto-generated <strong>SDA Access ID</strong>. Manage free AI platforms from the separate <strong>Connect Free AI</strong> dialog.`;
+        sSummary.innerHTML = `Sign in with Google to sync your study space across devices and get your auto-generated <strong>SDA Access ID</strong>. Manage free AI platforms from the separate <strong>Connect Free AI</strong> dialog.`;
       }
       if (sWrap) sWrap.classList.add("d-none");
     }
@@ -5151,18 +5069,14 @@ body.sda-splash-active .sb-shell {
     });
 
     // ------------------------------------------------------------------
-    // Account, Firebase Auth (Google / Email / Phone) & Free AI Modal
+    // Account, Firebase Google Sign-In & Free AI Modal
     // ------------------------------------------------------------------
     let freeAiSelectedId = loadStoredAiConfig().provider || "auto";
     let firebaseCtx = null;
     let firebaseLoadPromise = null;
-    let phoneConfirmationResult = null;
-    let phoneRecaptchaVerifier = null;
 
     function showAuthError(msg, showFallback = false) {
       const banner = document.getElementById("authErrorBanner");
-      const info = document.getElementById("authInfoBanner");
-      if (info && msg) info.classList.add("d-none");
       const wrap = document.getElementById("authBrowserFallbackWrap");
       const link = document.getElementById("authOpenInBrowserLink");
       if (banner) {
@@ -5181,41 +5095,17 @@ body.sda-splash-active .sb-shell {
       }
     }
 
-    function friendlyAuthError(err, method = "google") {
+    function friendlyAuthError(err) {
       const code = String(err?.code || "");
       const msg = String(err?.message || err || "Authentication failed.");
       if (code === "auth/operation-not-allowed") {
-        if (method === "phone" || msg.toLowerCase().includes("phone") || msg.toLowerCase().includes("sms")) {
-          return "Phone SMS login isn't enabled yet in Firebase. Open Firebase Console → Authentication → Sign-in method → enable Phone (requires Blaze billing for real SMS), or use Google / Email Sign-In.";
-        }
-        if (method === "email") {
-          return "Email/Password login isn't enabled yet in Firebase. Open Firebase Console → Authentication → Sign-in method → enable Email/Password (free), or use Google Sign-In right now.";
-        }
-        return "This sign-in method isn't enabled yet in Firebase Console → Authentication → Sign-in method. Please use Google Sign-In right now.";
+        return "Google Sign-In isn't enabled right now in Firebase Console. Please try again in a moment.";
       }
       if (code === "auth/popup-blocked" || code === "auth/popup-closed-by-user" || code === "auth/cancelled-popup-request") {
         return "Popup was blocked or closed. Use the link below to open SDA in a full browser tab and sign in.";
       }
       if (code === "auth/unauthorized-domain") {
-        return "This domain isn't authorized for sign-in yet. Open the live Cloud Run URL to sign in (or wait ~60s and reload).";
-      }
-      if (code === "auth/invalid-credential" || code === "auth/wrong-password" || code === "auth/user-not-found") {
-        return "Incorrect email or password. Double-check or click Create Account.";
-      }
-      if (code === "auth/email-already-in-use") {
-        return "An account with this email already exists. Click Sign In instead.";
-      }
-      if (code === "auth/weak-password") {
-        return "Password must be at least 6 characters long.";
-      }
-      if (code === "auth/invalid-phone-number") {
-        return "Enter a valid phone number with country code, e.g. +919876543210.";
-      }
-      if (code === "auth/invalid-verification-code") {
-        return "Invalid 6-digit OTP code. Please check and try again.";
-      }
-      if (code === "auth/billing-not-enabled") {
-        return "SMS OTP requires Firebase Blaze billing. Use Google Sign-In or Email for free, or upgrade the project.";
+        return "This domain isn't authorized for sign-in yet. Open https://sda-kd.cloud.run to sign in (or wait ~60s and reload).";
       }
       return msg;
     }
@@ -5241,20 +5131,6 @@ body.sda-splash-active .sb-shell {
       }
     }
 
-    function showAuthInfo(msg) {
-      const info = document.getElementById("authInfoBanner");
-      const err = document.getElementById("authErrorBanner");
-      if (err && msg) err.classList.add("d-none");
-      if (info) {
-        if (msg) {
-          info.textContent = msg;
-          info.classList.remove("d-none");
-        } else {
-          info.classList.add("d-none");
-        }
-      }
-    }
-
     async function ensureFirebaseAuth() {
       if (firebaseCtx) return firebaseCtx;
       if (firebaseLoadPromise) return firebaseLoadPromise;
@@ -5275,28 +5151,6 @@ body.sda-splash-active .sb-shell {
           return u ? await u.getIdToken() : "";
         };
 
-        // Complete passwordless Email Sign-In Link automatically if returning from email
-        if (authMod.isSignInWithEmailLink(auth, window.location.href)) {
-          let email = "";
-          try {
-            email = localStorage.getItem("sda_email_for_signin") || "";
-          } catch {}
-          if (!email) {
-            email = (window.prompt("Confirm your email address to finish signing in:") || "").trim();
-          }
-          if (email) {
-            try {
-              await authMod.signInWithEmailLink(auth, email, window.location.href);
-              try { localStorage.removeItem("sda_email_for_signin"); } catch {}
-              const cleanUrl = window.location.origin + window.location.pathname;
-              window.history.replaceState({}, document.title, cleanUrl);
-              showToast("Signed in with Email Link!", "success");
-            } catch (err) {
-              showAuthError(friendlyAuthError(err, "email"), false);
-            }
-          }
-        }
-
         authMod.onAuthStateChanged(auth, async (fbUser) => {
           if (fbUser) {
             try {
@@ -5307,7 +5161,6 @@ body.sda-splash-active .sb-shell {
                 body: JSON.stringify({
                   display_name: fbUser.displayName || "",
                   email: fbUser.email || "",
-                  phone_number: fbUser.phoneNumber || "",
                 }),
               });
               state.account = res.account || null;
@@ -5331,7 +5184,6 @@ body.sda-splash-active .sb-shell {
 
     function openAuthModal() {
       showAuthError("", false);
-      showAuthInfo("");
       const isEmbedded = window.self !== window.top;
       if (isEmbedded && !state.account) {
         showAuthError("Embedded preview detected — Google popups may be blocked here.", true);
@@ -5476,171 +5328,6 @@ body.sda-splash-active .sb-shell {
         const code = String(err?.code || "");
         const needsFallback = ["auth/popup-blocked", "auth/popup-closed-by-user", "auth/cancelled-popup-request", "auth/unauthorized-domain"].includes(code);
         showAuthError(friendlyAuthError(err, "google"), needsFallback);
-      }
-    });
-
-    // Email Sign-In / Sign-Up
-    document.getElementById("authEmailSignInBtn")?.addEventListener("click", async () => {
-      showAuthError("", false);
-      const email = (document.getElementById("authEmailInput")?.value || "").trim();
-      const pass = document.getElementById("authPasswordInput")?.value || "";
-      if (!email || !pass) {
-        showAuthError("Enter both your email address and password.");
-        return;
-      }
-      try {
-        const { auth, authMod } = await ensureFirebaseAuth();
-        await authMod.signInWithEmailAndPassword(auth, email, pass);
-        showToast("Signed in with Email!", "success");
-      } catch (err) {
-        showAuthError(friendlyAuthError(err, "email"), false);
-      }
-    });
-
-    document.getElementById("authEmailSignUpBtn")?.addEventListener("click", async () => {
-      showAuthError("", false);
-      showAuthInfo("");
-      const name = (document.getElementById("authEmailNameInput")?.value || "").trim();
-      const email = (document.getElementById("authEmailInput")?.value || "").trim();
-      const phone = (document.getElementById("authEmailPhoneInput")?.value || "").trim();
-      const pass = document.getElementById("authPasswordInput")?.value || "";
-      if (!email || pass.length < 6) {
-        showAuthError("Enter a valid email and a password of at least 6 characters.");
-        return;
-      }
-      try {
-        const { auth, authMod } = await ensureFirebaseAuth();
-        const cred = await authMod.createUserWithEmailAndPassword(auth, email, pass);
-        if (name) {
-          await authMod.updateProfile(cred.user, { displayName: name });
-        }
-        state.firebaseIdToken = await cred.user.getIdToken(true);
-        const res = await apiFetch("/api/account/profile", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ display_name: name, email, phone_number: phone }),
-        });
-        state.account = res.account || state.account;
-        syncAccountUI();
-        showToast("Account created! Your SDA Access ID is ready.", "success");
-      } catch (err) {
-        showAuthError(friendlyAuthError(err, "email"), false);
-      }
-    });
-
-    // Free Passwordless Email Sign-In Link (Firebase Auth)
-    document.getElementById("authEmailLinkBtn")?.addEventListener("click", async () => {
-      showAuthError("", false);
-      showAuthInfo("");
-      const email = (document.getElementById("authEmailInput")?.value || "").trim();
-      if (!email || !email.includes("@")) {
-        showAuthError("Enter your email address first to receive a sign-in link.");
-        return;
-      }
-      try {
-        const { auth, authMod } = await ensureFirebaseAuth();
-        const u = new URL(window.location.href);
-        if (u.hostname === "127.0.0.1") u.hostname = "localhost";
-        const actionCodeSettings = {
-          url: u.origin + u.pathname,
-          handleCodeInApp: true,
-        };
-        await authMod.sendSignInLinkToEmail(auth, email, actionCodeSettings);
-        try { localStorage.setItem("sda_email_for_signin", email); } catch {}
-        showAuthInfo(`Sign-in link sent to ${email}! Open your email and tap the link to sign in (check Spam if missing).`);
-        showToast("Email sign-in link sent!", "success");
-      } catch (err) {
-        showAuthError(friendlyAuthError(err, "email"), false);
-      }
-    });
-
-    // Free Password Reset Email (Firebase Auth)
-    document.getElementById("authForgotPasswordBtn")?.addEventListener("click", async () => {
-      showAuthError("", false);
-      showAuthInfo("");
-      const email = (document.getElementById("authEmailInput")?.value || "").trim();
-      if (!email || !email.includes("@")) {
-        showAuthError("Enter your email address above, then click Forgot password.");
-        return;
-      }
-      try {
-        const { auth, authMod } = await ensureFirebaseAuth();
-        await authMod.sendPasswordResetEmail(auth, email);
-        showAuthInfo(`Password reset email sent to ${email}. Check your inbox (or Spam folder).`);
-        showToast("Password reset email sent!", "info");
-      } catch (err) {
-        showAuthError(friendlyAuthError(err, "email"), false);
-      }
-    });
-
-    // Quick switch from Phone OTP tab to free Email + Save Number tab
-    document.getElementById("switchToEmailFallbackBtn")?.addEventListener("click", () => {
-      const emailTabBtn = document.querySelector('[data-bs-target="#authEmailPane"]');
-      if (emailTabBtn) bootstrap.Tab.getOrCreateInstance(emailTabBtn).show();
-      showAuthError("", false);
-      showAuthInfo("Sign in with Email (free) and optionally save your phone number below.");
-    });
-
-    // Save optional phone number on signed-in profile (no SMS cost)
-    document.getElementById("profileSavePhoneBtn")?.addEventListener("click", async () => {
-      const phone = (document.getElementById("profilePhoneInput")?.value || "").trim();
-      try {
-        const res = await apiFetch("/api/account/profile", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ phone_number: phone }),
-        });
-        state.account = res.account || state.account;
-        syncAccountUI();
-        showToast("Phone number saved to your profile.", "success");
-      } catch (err) {
-        showToast(err.message || "Could not save phone number.", "danger");
-      }
-    });
-
-    // Phone SMS OTP
-    document.getElementById("authSendOtpBtn")?.addEventListener("click", async () => {
-      showAuthError("", false);
-      const phone = (document.getElementById("authPhoneInput")?.value || "").replace(/\s+/g, "");
-      if (!/^\+\d{10,15}$/.test(phone)) {
-        showAuthError("Enter your phone number with country code, e.g. +919876543210.");
-        return;
-      }
-      try {
-        const { auth, authMod } = await ensureFirebaseAuth();
-        if (!phoneRecaptchaVerifier) {
-          phoneRecaptchaVerifier = new authMod.RecaptchaVerifier(auth, "sdaRecaptchaContainer", {
-            size: "normal",
-          });
-        }
-        phoneConfirmationResult = await authMod.signInWithPhoneNumber(auth, phone, phoneRecaptchaVerifier);
-        document.getElementById("authOtpWrap")?.classList.remove("d-none");
-        showToast("OTP sent via SMS!", "info");
-      } catch (err) {
-        try {
-          if (phoneRecaptchaVerifier) {
-            phoneRecaptchaVerifier.clear();
-            phoneRecaptchaVerifier = null;
-            const c = document.getElementById("sdaRecaptchaContainer");
-            if (c) c.innerHTML = "";
-          }
-        } catch {}
-        showAuthError(friendlyAuthError(err, "phone"), false);
-      }
-    });
-
-    document.getElementById("authVerifyOtpBtn")?.addEventListener("click", async () => {
-      showAuthError("", false);
-      const code = (document.getElementById("authOtpInput")?.value || "").trim();
-      if (!phoneConfirmationResult || code.length < 6) {
-        showAuthError("Send the OTP first, then enter the 6-digit code.");
-        return;
-      }
-      try {
-        await phoneConfirmationResult.confirm(code);
-        showToast("Phone verified! Signed in.", "success");
-      } catch (err) {
-        showAuthError(friendlyAuthError(err, "phone"), false);
       }
     });
 

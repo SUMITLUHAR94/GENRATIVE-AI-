@@ -176,7 +176,8 @@ def test_settings_view_has_no_api_key_input_and_modals_exist():
     assert 'id="authModal"' in html
     assert 'id="freeAiModal"' in html
     assert "Continue with Google" in html
-    assert "Phone OTP" in html
+    assert "Phone OTP" not in html
+    assert "authEmailPane" not in html
     assert "Groq" in html and "OpenRouter" in html
 
 
