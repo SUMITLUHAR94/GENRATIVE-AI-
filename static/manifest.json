@@ -1,13 +1,16 @@
 {
+  "id": "/",
   "name": "SDA: Study & Discovery AI",
   "short_name": "SDA AI",
   "description": "AI-powered study companion for PDF notes Q&A, summaries, quizzes, flashcards, multilingual voice, and exam prep.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
   "orientation": "portrait-primary",
   "background_color": "#120406",
   "theme_color": "#7f1d1d",
+  "prefer_related_applications": false,
   "categories": ["education", "productivity"],
   "icons": [
     {

@@ -212,4 +212,69 @@ def test_pwa_and_seo_endpoints(tmp_path: Path):
     assert 'rel="manifest" href="/manifest.json"' in page.text
     assert 'rel="canonical" href="https://sda-kd.cloud.run/"' in page.text
     assert 'id="pwaInstallModal"' in page.text
+    assert 'id="dashDownloadAppBtn"' in page.text
+    assert 'id="pwaOpenChromeBtn"' in page.text
+    assert "window.__sdaDeferredInstallPrompt" in page.text
+    assert 'xhr.setRequestHeader("Authorization"' in page.text
+    assert "pdfHeaders = await buildAuthHeaders" in page.text
+    assert "voiceHeaders = await buildAuthHeaders" in page.text
+    assert m.json().get("id") == "/"
+    assert m.json().get("prefer_related_applications") is False
+
+
+def test_signed_in_upload_matches_summary_and_delete_workspace(tmp_path: Path):
+    services = app_module.build_services(
+        db_path=tmp_path / "ws_auth.db",
+        chroma_dir=tmp_path / "chroma",
+    )
+    key, pem = _make_test_cert_and_key()
+    now = int(time.time())
+    tok = _sign_jwt(
+        key,
+        {
+            "aud": "innate-zoo-f4flp",
+            "iss": "https://securetoken.google.com/innate-zoo-f4flp",
+            "sub": "uid-upload-tester",
+            "email": "tester@example.com",
+            "name": "Tester",
+            "iat": now - 5,
+            "exp": now + 3600,
+            "firebase": {"sign_in_provider": "google.com"},
+        },
+    )
+    client = TestClient(app_module.create_app(services=services))
+    auth_hdr = {"Authorization": f"Bearer {tok}"}
+
+    with patch("app.verify_firebase_id_token") as mock_verify:
+        mock_verify.side_effect = lambda t: verify_firebase_id_token(
+            t, project_id="innate-zoo-f4flp", certs_override={"test-kid": pem}
+        )
+        # Upload as signed-in user
+        up = client.post(
+            "/api/documents/upload",
+            headers=auth_hdr,
+            files={"files": ("notes.txt", b"Newton first law states an object remains at rest unless acted upon by an external force.", "text/plain")},
+        )
+        assert up.status_code == 200
+        doc_id = up.json()["uploaded"][0]["id"]
+
+        # Summary & Quiz return 400 for missing key (NOT 'Selected document was not found.' and NOT 500)
+        with patch("services.gemini_service.get_inbuilt_ai_provider", return_value=("", "", "")):
+            s = client.post("/api/summary", headers=auth_hdr, json={"document_id": doc_id})
+            assert s.status_code == 400
+            assert "not found" not in s.json()["error"].lower()
+
+            q = client.post("/api/quiz/generate", headers=auth_hdr, json={"document_id": doc_id, "num_questions": 5})
+            assert q.status_code == 400
+            assert "not found" not in q.json()["error"].lower()
+
+        # Chunks accessible in same signed-in workspace
+        ch = client.get(f"/api/documents/{doc_id}/chunks", headers=auth_hdr)
+        assert ch.status_code == 200
+
+        # Delete succeeds in same signed-in workspace
+        dl = client.delete(f"/api/documents/{doc_id}", headers=auth_hdr)
+        assert dl.status_code == 200
+        assert dl.json()["deleted"] is True
+
 

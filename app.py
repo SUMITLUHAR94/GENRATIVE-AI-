@@ -56,7 +56,12 @@ from services.document_service import (
     DuplicateDocumentError,
 )
 from services.embedding_service import EmbeddingService
-from services.gemini_service import GeminiService, request_ai_config, request_gemini_key
+from services.gemini_service import (
+    GeminiConfigurationError,
+    GeminiService,
+    request_ai_config,
+    request_gemini_key,
+)
 from services.quiz_service import QuizService, QuizServiceError
 from services.rag_service import RAGService, RAGServiceError
 from services.summary_service import SummaryService, SummaryServiceError
@@ -517,7 +522,7 @@ async def api_generate_summary(request: Request) -> JSONResponse:
                 "content": content,
             }
         )
-    except SummaryServiceError as exc:
+    except (SummaryServiceError, GeminiConfigurationError) as exc:
         return JSONResponse({"error": str(exc)}, status_code=400)
     except Exception as exc:
         return JSONResponse({"error": f"Could not generate summary: {exc}"}, status_code=500)
@@ -582,7 +587,7 @@ async def api_generate_quiz(request: Request) -> JSONResponse:
         )
         quiz_data["adapted_difficulty"] = global_diff
         return JSONResponse(quiz_data)
-    except QuizServiceError as exc:
+    except (QuizServiceError, GeminiConfigurationError) as exc:
         return JSONResponse({"error": str(exc)}, status_code=400)
     except Exception as exc:
         return JSONResponse({"error": f"Quiz generation failed: {exc}"}, status_code=500)
@@ -681,7 +686,7 @@ async def api_tutor_ask(request: Request) -> JSONResponse:
             top_k=None,
         )
         return JSONResponse(result)
-    except RAGServiceError as exc:
+    except (RAGServiceError, GeminiConfigurationError) as exc:
         return JSONResponse({"error": str(exc)}, status_code=400)
     except Exception as exc:
         return JSONResponse({"error": f"AI Tutor could not answer right now: {exc}"}, status_code=500)

@@ -1614,7 +1614,12 @@ body.sda-splash-active .sb-shell {
                 <h2 class="fw-bold mb-1">Welcome back to SDA: Study &amp; Discovery AI</h2>
                 <p class="mb-0 opacity-90">Upload your notes, generate smart summaries, test yourself with AI quizzes, and master difficult concepts.</p>
               </div>
-              <span class="sb-hero-pill" id="dashDifficultyBadge">✨ Prompt-Adaptive AI</span>
+              <div class="d-flex flex-wrap align-items-center gap-2">
+                <span class="sb-hero-pill" id="dashDifficultyBadge">✨ Prompt-Adaptive AI</span>
+                <button type="button" class="btn btn-sm btn-light rounded-pill fw-semibold" id="dashDownloadAppBtn">
+                  <i class="bi bi-download me-1"></i>Download App
+                </button>
+              </div>
             </div>
           </div>
 
@@ -2458,6 +2463,19 @@ body.sda-splash-active .sb-shell {
             <i class="bi bi-phone-fill me-1"></i>Install App Now
           </button>
 
+          <div class="alert alert-warning small py-2 mb-3 d-none" id="pwaInAppNotice">
+            <div class="fw-semibold mb-1"><i class="bi bi-exclamation-triangle-fill me-1"></i>Opened inside an in-app browser</div>
+            <div class="mb-2">In-app browsers (WhatsApp, Instagram, Google, etc.) hide the Install button. Open this site in <strong>Chrome</strong> or <strong>Safari</strong> to install.</div>
+            <div class="d-flex flex-wrap gap-2">
+              <a href="intent://sda-kd.cloud.run/#Intent;scheme=https;package=com.android.chrome;end" class="btn btn-sm btn-success" id="pwaOpenChromeBtn">
+                <i class="bi bi-browser-chrome me-1"></i>Open in Chrome
+              </a>
+              <button type="button" class="btn btn-sm btn-outline-dark" id="pwaCopyLinkBtn">
+                <i class="bi bi-clipboard me-1"></i>Copy Link
+              </button>
+            </div>
+          </div>
+
           <div class="small d-flex flex-column gap-2" id="pwaManualGuide">
             <div class="p-2 border rounded-3 bg-body-tertiary">
               <strong><i class="bi bi-android2 me-1 text-success"></i>Android (Chrome / Edge):</strong>
@@ -2488,6 +2506,15 @@ body.sda-splash-active .sb-shell {
 
 (() => {
   "use strict";
+
+  // Capture PWA install prompt early before DOMContentLoaded/splash finishes
+  window.__sdaDeferredInstallPrompt = null;
+  window.addEventListener("beforeinstallprompt", (ev) => {
+    ev.preventDefault();
+    window.__sdaDeferredInstallPrompt = ev;
+    const btn = document.getElementById("pwaNativeInstallBtn");
+    if (btn) btn.classList.remove("d-none");
+  });
 
   const NAV_ICONS = {
     Dashboard: "🏠",
@@ -2721,9 +2748,10 @@ body.sda-splash-active .sb-shell {
     for (let i = 0; i < audioChunks.length; i += 1) {
       if (token !== state.speechToken) return;
       try {
+        const voiceHeaders = await buildAuthHeaders({ "Content-Type": "application/json" });
         const resp = await fetch("/api/voice", {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: voiceHeaders,
           body: JSON.stringify({ text: audioChunks[i], language: ttsLang }),
         });
         if (!resp.ok) {
@@ -3122,11 +3150,25 @@ body.sda-splash-active .sb-shell {
     updateSidebarStatus();
   }
 
-  async function apiFetch(url, options = {}) {
+  async function getFreshFirebaseIdToken() {
+    try {
+      if (typeof state._getFreshToken === "function") {
+        const fresh = await state._getFreshToken();
+        if (fresh) {
+          state.firebaseIdToken = fresh;
+          return fresh;
+        }
+      }
+    } catch {}
+    return state.firebaseIdToken || "";
+  }
+
+  async function buildAuthHeaders(extra = {}) {
     const sel = getActiveAiSelection();
-    const headers = new Headers(options.headers || {});
-    if (state.firebaseIdToken && !headers.has("Authorization")) {
-      headers.set("Authorization", `Bearer ${state.firebaseIdToken}`);
+    const headers = new Headers(extra || {});
+    const token = await getFreshFirebaseIdToken();
+    if (token && !headers.has("Authorization")) {
+      headers.set("Authorization", `Bearer ${token}`);
     }
     if (sel.provider && !headers.has("X-AI-Provider")) {
       headers.set("X-AI-Provider", sel.provider);
@@ -3137,10 +3179,36 @@ body.sda-splash-active .sb-shell {
     if (sel.key && !headers.has("X-AI-Api-Key")) {
       headers.set("X-AI-Api-Key", sel.key);
     }
+    return headers;
+  }
+
+  async function apiFetch(url, options = {}) {
+    const headers = await buildAuthHeaders(options.headers || {});
     const resp = await fetch(url, { ...options, headers });
     const data = await resp.json().catch(() => ({}));
     if (!resp.ok) {
-      throw new Error(data.error || data.message || `Request failed (${resp.status})`);
+      const msg = data.error || data.message || `Request failed (${resp.status})`;
+      if (
+        typeof msg === "string" &&
+        /document (was )?not found/i.test(msg) &&
+        !String(url).includes("/api/documents?") &&
+        url !== "/api/documents"
+      ) {
+        // Keep dropdowns synced with the active workspace if a stale ID was selected
+        fetch("/api/documents", { headers: await buildAuthHeaders() })
+          .then((r) => (r.ok ? r.json() : null))
+          .then((d) => {
+            if (d && Array.isArray(d.documents)) {
+              state.documents = d.documents;
+              invalidateDataCaches();
+              populateDocumentSelects();
+              renderDocumentLibrary();
+              updateSidebarStatus();
+            }
+          })
+          .catch(() => {});
+      }
+      throw new Error(msg);
     }
     return data;
   }
@@ -3423,12 +3491,16 @@ body.sda-splash-active .sb-shell {
       .join("");
   }
 
-  function uploadSingleFileWithProgress(file, onProgress) {
+  async function uploadSingleFileWithProgress(file, onProgress) {
+    const authToken = await getFreshFirebaseIdToken();
     return new Promise((resolve, reject) => {
       const xhr = new XMLHttpRequest();
       const fd = new FormData();
       fd.append("files", file);
       xhr.open("POST", "/api/documents/upload");
+      if (authToken) {
+        xhr.setRequestHeader("Authorization", `Bearer ${authToken}`);
+      }
       xhr.upload.onprogress = (ev) => {
         if (ev.lengthComputable && typeof onProgress === "function") {
           onProgress(ev.loaded / Math.max(1, ev.total));
@@ -3631,9 +3703,10 @@ body.sda-splash-active .sb-shell {
         btn.innerHTML = `<span class="spinner-border spinner-border-sm me-1"></span>Building PDF...`;
       }
       const selectedName = state.lastSummary.filename || document.getElementById("summaryDocSelect").selectedOptions[0]?.textContent || "study_notes";
+      const pdfHeaders = await buildAuthHeaders({ "Content-Type": "application/json" });
       const resp = await fetch("/api/summary/pdf", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: pdfHeaders,
         body: JSON.stringify({
           content: state.lastSummary.content,
           document_name: selectedName,
@@ -5081,7 +5154,9 @@ body.sda-splash-active .sb-shell {
         state.account = boot.account || null;
         state.dashboard = boot.dashboard || {};
         state.dashboardDirty = false;
+        invalidateDataCaches();
         populateDocumentSelects();
+        renderDocumentLibrary();
         renderDashboard(state.dashboard);
         syncGeminiKeyUI();
         if (state.currentPage === "My Performance") await loadPerformanceView?.();
@@ -5120,6 +5195,10 @@ body.sda-splash-active .sb-shell {
         const app = appMod.getApps().length ? appMod.getApps()[0] : appMod.initializeApp(fbCfg);
         const auth = authMod.getAuth(app);
         firebaseCtx = { app, auth, authMod };
+        state._getFreshToken = async () => {
+          const u = auth.currentUser;
+          return u ? await u.getIdToken() : "";
+        };
 
         // Complete passwordless Email Sign-In Link automatically if returning from email
         if (authMod.isSignInWithEmailLink(auth, window.location.href)) {
@@ -5698,60 +5777,81 @@ body.sda-splash-active .sb-shell {
   }
 
   function initPWAInstall() {
-    let deferredPrompt = null;
     const nativeBtn = document.getElementById("pwaNativeInstallBtn");
     const installedMsg = document.getElementById("pwaInstalledMsg");
+    const inAppNotice = document.getElementById("pwaInAppNotice");
+    const isStandalone = Boolean(
+      (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) ||
+      window.navigator.standalone === true
+    );
+    const ua = navigator.userAgent || "";
+    const isInAppBrowser = /wv\)|FBAN|FBAV|Instagram|WhatsApp|Telegram|Line\/|GSA\/|GoogleApp|Snapchat|Twitter|MicroMessenger/i.test(ua);
+    const isAndroid = /Android/i.test(ua);
 
     const openInstallModal = () => {
+      if (nativeBtn) nativeBtn.classList.toggle("d-none", !window.__sdaDeferredInstallPrompt);
+      if (inAppNotice) {
+        inAppNotice.classList.toggle("d-none", isStandalone || (!isInAppBrowser && Boolean(window.__sdaDeferredInstallPrompt)));
+        const openChromeBtn = document.getElementById("pwaOpenChromeBtn");
+        if (openChromeBtn) openChromeBtn.classList.toggle("d-none", !isAndroid);
+      }
       const el = document.getElementById("pwaInstallModal");
       if (el) bootstrap.Modal.getOrCreateInstance(el).show();
       const drawerEl = document.getElementById("mobileSidebar");
       if (drawerEl) bootstrap.Offcanvas.getInstance(drawerEl)?.hide();
     };
 
-    window.addEventListener("beforeinstallprompt", (e) => {
-      e.preventDefault();
-      deferredPrompt = e;
-      if (nativeBtn) nativeBtn.classList.remove("d-none");
-    });
+    if (window.__sdaDeferredInstallPrompt && nativeBtn) {
+      nativeBtn.classList.remove("d-none");
+    }
 
     window.addEventListener("appinstalled", () => {
-      deferredPrompt = null;
+      window.__sdaDeferredInstallPrompt = null;
       if (nativeBtn) nativeBtn.classList.add("d-none");
       if (installedMsg) installedMsg.classList.remove("d-none");
       showToast("SDA: Study & Discovery AI installed!", "success");
     });
 
-    nativeBtn?.addEventListener("click", async () => {
-      if (!deferredPrompt) return;
-      deferredPrompt.prompt();
-      const choice = await deferredPrompt.userChoice.catch(() => ({ outcome: "dismissed" }));
-      if (choice.outcome === "accepted") {
-        deferredPrompt = null;
-        nativeBtn.classList.add("d-none");
+    const triggerInstall = async () => {
+      const promptEv = window.__sdaDeferredInstallPrompt;
+      if (!promptEv) {
+        openInstallModal();
+        return;
+      }
+      try {
+        promptEv.prompt();
+        const choice = await promptEv.userChoice;
+        if (choice && choice.outcome === "accepted") {
+          window.__sdaDeferredInstallPrompt = null;
+          if (nativeBtn) nativeBtn.classList.add("d-none");
+        }
+      } catch {
+        openInstallModal();
+      }
+    };
+
+    nativeBtn?.addEventListener("click", triggerInstall);
+
+    document.getElementById("pwaCopyLinkBtn")?.addEventListener("click", async () => {
+      const link = "https://sda-kd.cloud.run";
+      try {
+        await navigator.clipboard.writeText(link);
+        showToast("Link copied! Paste it in Chrome or Safari to install.", "success");
+      } catch {
+        window.prompt("Copy this link and open in Chrome:", link);
       }
     });
 
-    if (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches && installedMsg) {
+    if (isStandalone && installedMsg) {
       installedMsg.classList.remove("d-none");
     }
 
-    ["sidebarDownloadAppBtn", "mobileDrawerDownloadAppBtn", "settingsDownloadAppBtn"].forEach((id) => {
-      document.getElementById(id)?.addEventListener("click", () => {
-        if (deferredPrompt) {
-          deferredPrompt.prompt();
-          deferredPrompt.userChoice.finally(() => {
-            deferredPrompt = null;
-            if (nativeBtn) nativeBtn.classList.add("d-none");
-          });
-        } else {
-          openInstallModal();
-        }
-      });
+    ["sidebarDownloadAppBtn", "mobileDrawerDownloadAppBtn", "settingsDownloadAppBtn", "dashDownloadAppBtn"].forEach((id) => {
+      document.getElementById(id)?.addEventListener("click", triggerInstall);
     });
 
     if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.register("/sw.js").catch(() => {});
+      navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch(() => {});
     }
   }
 

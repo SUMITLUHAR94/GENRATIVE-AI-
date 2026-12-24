@@ -1,5 +1,5 @@
 /* Service worker for SDA: Study & Discovery AI (installable PWA shell; never caches /api/* user data) */
-const CACHE_NAME = "sda-shell-v1";
+const CACHE_NAME = "sda-shell-v2";
 const STATIC_ASSETS = [
   "/manifest.json",
   "/static/icon-192.png",
@@ -33,8 +33,10 @@ self.addEventListener("fetch", (event) => {
   if (STATIC_ASSETS.includes(url.pathname)) {
     event.respondWith(
       caches.match(req).then((cached) => cached || fetch(req).then((resp) => {
-        const copy = resp.clone();
-        caches.open(CACHE_NAME).then((c) => c.put(req, copy));
+        if (resp && resp.ok) {
+          const copy = resp.clone();
+          caches.open(CACHE_NAME).then((c) => c.put(req, copy));
+        }
         return resp;
       }))
     );
