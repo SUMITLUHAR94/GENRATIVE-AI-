@@ -2,7 +2,7 @@
 <html lang="en" data-bs-theme="light">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>SDA: Study &amp; Discovery AI</title>
   <meta name="description" content="SDA: Study &amp; Discovery AI is a free, mobile-friendly AI study assistant for uploading PDF notes, asking grounded RAG Q&amp;A, generating summaries and MCQ quizzes, flashcards, multilingual voice study, and exam prep." />
   <meta name="keywords" content="SDA, Study and Discovery AI, AI study assistant, PDF notes summarizer, quiz generator, flashcards, RAG AI tutor, student study app" />
@@ -1380,6 +1380,38 @@ canvas {
   }
 }
 
+/* Safe-area padding for notched phones & PWAs + compact mobile header/KPIs */
+.sb-mobile-bar {
+  padding-top: calc(0.5rem + env(safe-area-inset-top, 0px)) !important;
+  padding-left: max(0.85rem, env(safe-area-inset-left, 0px)) !important;
+  padding-right: max(0.85rem, env(safe-area-inset-right, 0px)) !important;
+}
+
+@media (max-width: 575.98px) {
+  .sb-metric-card {
+    padding: 0.85rem 0.9rem;
+  }
+  .sb-metric-label {
+    font-size: 0.68rem;
+    letter-spacing: 0.04em;
+  }
+  .sb-metric-value {
+    font-size: 1.55rem !important;
+    line-height: 1.15;
+    margin: 0.15rem 0;
+  }
+  .sb-metric-sub {
+    font-size: 0.75rem;
+  }
+  .sb-hero-card p {
+    font-size: 0.86rem;
+    line-height: 1.38;
+  }
+  .sb-topbar {
+    margin-bottom: 0.65rem !important;
+  }
+}
+
 /* Approved Native-Style 5-Tab Mobile Bottom Navigation Bar */
 .sda-bottom-nav {
   position: fixed;
@@ -2138,15 +2170,15 @@ body.sda-splash-active .sb-shell {
             </div>
           </div>
 
-          <div class="row g-3 mb-4">
-            <div class="col-12 col-sm-6">
+          <div class="row g-2 g-sm-3 mb-3 mb-md-4">
+            <div class="col-6">
               <div class="sb-metric-card h-100">
                 <div class="sb-metric-label">Average Quiz Score</div>
                 <div class="sb-metric-value" id="kpiAvgScore">0%</div>
                 <div class="sb-metric-sub" id="kpiAccuracySub">Accuracy: 0%</div>
               </div>
             </div>
-            <div class="col-12 col-sm-6">
+            <div class="col-6">
               <div class="sb-metric-card h-100">
                 <div class="sb-metric-label">Learning Progress</div>
                 <div class="sb-metric-value" id="kpiProgress">0%</div>
@@ -2980,12 +3012,12 @@ body.sda-splash-active .sb-shell {
             <img src="/static/icon-192.png" alt="SDA AI icon" width="56" height="56" class="rounded-3 border flex-shrink-0" />
             <div>
               <div class="fw-bold">SDA: Study &amp; Discovery AI</div>
-              <div class="small text-body-secondary">v1.2.0 · Standalone Android App · 5 study themes, 3 layouts &amp; 5-tab navigation.</div>
+              <div class="small text-body-secondary">v1.3.0 · Standalone Android App · Full header fix, 5 themes &amp; 3 layouts.</div>
             </div>
           </div>
 
           <a href="/download/apk" download="SDA-Study-Discovery-AI.apk" class="btn btn-primary w-100 py-2 mb-2 fw-semibold" id="pwaDownloadApkBtn">
-            <i class="bi bi-android2 me-1"></i>Download Android App (.apk · v1.2.0)
+            <i class="bi bi-android2 me-1"></i>Download Android App (.apk · v1.3.0)
           </a>
           <div class="form-text small mb-3 text-center">
             Standalone signed APK (<code>run.cloud.sda_kd.app</code>) · Runs in its own app window (not Chrome) · Android 6.0+.

@@ -7,6 +7,7 @@ import android.content.ContentValues;
 import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.Color;
+import android.graphics.Insets;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -19,6 +20,8 @@ import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.WindowInsets;
+import android.view.WindowInsetsController;
 import android.webkit.CookieManager;
 import android.webkit.DownloadListener;
 import android.webkit.JavascriptInterface;
@@ -47,8 +50,9 @@ import java.io.OutputStream;
  * Standalone native Android application container for SDA: Study & Discovery AI.
  *
  * Runs the entire app inside its own Android window and process (no Chrome browser shell),
- * with native Ember Compass splash overlay, native PDF/DOCX/TXT file chooser,
- * native Downloads folder export, offline retry UI, and a 1-tap Google Sign-In bridge.
+ * with native Ember Compass splash overlay, Android 15 edge-to-edge safe-area insets,
+ * native PDF/DOCX/TXT file chooser, native Downloads export, offline retry UI,
+ * and a 1-tap Google Sign-In bridge.
  */
 public class MainActivity extends Activity {
 
@@ -64,6 +68,8 @@ public class MainActivity extends Activity {
 
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private WebView webView;
+    private View statusBarSpacer;
+    private View navBarSpacer;
     private View splashOverlay;
     private View offlineOverlay;
     private boolean splashDismissed = false;
@@ -73,32 +79,84 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-            getWindow().setStatusBarColor(COLOR_CRIMSON);
-            getWindow().setNavigationBarColor(COLOR_OBSIDIAN);
-        }
+        LinearLayout shell = new LinearLayout(this);
+        shell.setOrientation(LinearLayout.VERTICAL);
+        shell.setBackgroundColor(COLOR_OBSIDIAN);
 
-        FrameLayout root = new FrameLayout(this);
-        root.setBackgroundColor(COLOR_OBSIDIAN);
+        statusBarSpacer = new View(this);
+        statusBarSpacer.setBackgroundColor(COLOR_CRIMSON);
+        shell.addView(statusBarSpacer, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0));
+
+        FrameLayout content = new FrameLayout(this);
+        content.setBackgroundColor(COLOR_OBSIDIAN);
 
         webView = new WebView(this);
         webView.setBackgroundColor(COLOR_OBSIDIAN);
-        root.addView(webView, new FrameLayout.LayoutParams(
+        content.addView(webView, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT));
 
         offlineOverlay = buildOfflineOverlay();
         offlineOverlay.setVisibility(View.GONE);
-        root.addView(offlineOverlay, new FrameLayout.LayoutParams(
+        content.addView(offlineOverlay, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT));
 
         splashOverlay = buildSplashOverlay();
-        root.addView(splashOverlay, new FrameLayout.LayoutParams(
+        content.addView(splashOverlay, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT));
 
-        setContentView(root);
+        shell.addView(content, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+
+        navBarSpacer = new View(this);
+        navBarSpacer.setBackgroundColor(0xFFFFFAF4);
+        shell.addView(navBarSpacer, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0));
+
+        applySystemBarColors(COLOR_CRIMSON, 0xFFFFFAF4);
+        setContentView(shell);
+
+        // Apply exact safe-area insets (critical on Android 15 / API 35 mandatory edge-to-edge)
+        shell.setOnApplyWindowInsetsListener((v, insets) -> {
+            int top = 0;
+            int bottom = 0;
+            int left = 0;
+            int right = 0;
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                Insets sys = insets.getInsets(
+                        WindowInsets.Type.systemBars()
+                                | WindowInsets.Type.displayCutout()
+                                | WindowInsets.Type.ime());
+                top = sys.top;
+                bottom = sys.bottom;
+                left = sys.left;
+                right = sys.right;
+            } else {
+                top = insets.getSystemWindowInsetTop();
+                bottom = insets.getSystemWindowInsetBottom();
+                left = insets.getSystemWindowInsetLeft();
+                right = insets.getSystemWindowInsetRight();
+            }
+            ViewGroup.LayoutParams topLp = statusBarSpacer.getLayoutParams();
+            if (topLp.height != top) {
+                topLp.height = top;
+                statusBarSpacer.setLayoutParams(topLp);
+            }
+            ViewGroup.LayoutParams botLp = navBarSpacer.getLayoutParams();
+            if (botLp.height != bottom) {
+                botLp.height = bottom;
+                navBarSpacer.setLayoutParams(botLp);
+            }
+            content.setPadding(left, 0, right, 0);
+            return Build.VERSION.SDK_INT >= Build.VERSION_CODES.R
+                    ? WindowInsets.CONSUMED
+                    : insets.consumeSystemWindowInsets();
+        });
+        shell.requestApplyInsets();
+
         configureWebView();
 
         // Failsafe: hide native splash overlay even on very slow mobile connections
@@ -110,6 +168,35 @@ public class MainActivity extends Activity {
             webView.loadUrl(resolveInitialUrl(getIntent()));
         }
         handleIncomingAuthIntent(getIntent());
+    }
+
+    private void applySystemBarColors(int statusColor, int navColor) {
+        if (statusBarSpacer != null) {
+            statusBarSpacer.setBackgroundColor(statusColor);
+        }
+        if (navBarSpacer != null) {
+            navBarSpacer.setBackgroundColor(navColor);
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+            getWindow().setStatusBarColor(statusColor);
+            getWindow().setNavigationBarColor(navColor);
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            WindowInsetsController ctrl = getWindow().getInsetsController();
+            if (ctrl != null) {
+                boolean lightStatus = isColorLight(statusColor);
+                boolean lightNav = isColorLight(navColor);
+                int statusMask = lightStatus ? WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS : 0;
+                int navMask = lightNav ? WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS : 0;
+                ctrl.setSystemBarsAppearance(statusMask, WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS);
+                ctrl.setSystemBarsAppearance(navMask, WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS);
+            }
+        }
+    }
+
+    private static boolean isColorLight(int color) {
+        double lum = (0.299 * Color.red(color) + 0.587 * Color.green(color) + 0.114 * Color.blue(color)) / 255.0;
+        return lum > 0.62;
     }
 
     @Override
@@ -202,7 +289,7 @@ public class MainActivity extends Activity {
         s.setBuiltInZoomControls(false);
         s.setMediaPlaybackRequiresUserGesture(false);
         s.setCacheMode(WebSettings.LOAD_DEFAULT);
-        s.setUserAgentString(s.getUserAgentString() + " SDAApp/1.2.0");
+        s.setUserAgentString(s.getUserAgentString() + " SDAApp/1.3.0");
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
             s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         }
@@ -479,22 +566,21 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public String getAppVersion() {
-            return "1.2.0";
+            return "1.3.0";
         }
 
         @JavascriptInterface
         public void setThemeColors(final String statusHex, final String navHex) {
             mainHandler.post(() -> {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-                    try {
-                        if (statusHex != null && !statusHex.isEmpty()) {
-                            getWindow().setStatusBarColor(Color.parseColor(statusHex));
-                        }
-                        if (navHex != null && !navHex.isEmpty()) {
-                            getWindow().setNavigationBarColor(Color.parseColor(navHex));
-                        }
-                    } catch (IllegalArgumentException ignored) {
-                    }
+                try {
+                    int sColor = (statusHex != null && !statusHex.isEmpty())
+                            ? Color.parseColor(statusHex)
+                            : COLOR_CRIMSON;
+                    int nColor = (navHex != null && !navHex.isEmpty())
+                            ? Color.parseColor(navHex)
+                            : COLOR_OBSIDIAN;
+                    applySystemBarColors(sColor, nColor);
+                } catch (IllegalArgumentException ignored) {
                 }
             });
         }
