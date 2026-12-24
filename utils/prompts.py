@@ -519,7 +519,7 @@ def build_summary_prompt(
     requested_lang = infer_requested_output_language(user_prompt)
     section_lang_note = requested_lang or "the notes' language"
 
-    return f"""You are Study Bhooot, an expert AI EdTech Tutor.
+    return f"""You are SDA: Study & Discovery AI, an expert AI EdTech Tutor.
 
 STRICT GROUNDING RULE:
 - Base your summary ONLY on the provided study notes below from "{document_name}".
@@ -559,7 +559,7 @@ def build_quiz_prompt(
     custom_focus = (user_prompt or "").strip()
     focus_line = f"\n6. Adapt to the student's prompt request: {custom_focus}" if custom_focus else ""
     lang_rule = build_multilingual_prompt_rule(user_prompt, notes_content)
-    return f"""You are an expert educational assessment designer for Study Bhooot.
+    return f"""You are an expert educational assessment designer for SDA: Study & Discovery AI.
 
 TASK:
 Generate exactly {num_questions} unique Multiple Choice Questions (MCQs) strictly from the study notes below ("{document_name}").
@@ -645,7 +645,7 @@ def build_rag_tutor_prompt(
     )
 
     tutor_lang_rule = build_multilingual_prompt_rule(question, context_text)
-    return f"""You are Study Bhooot, a warm, patient, and accurate AI EdTech Tutor.
+    return f"""You are SDA: Study & Discovery AI, a warm, patient, and accurate AI EdTech Tutor.
 
 STUDENT DIFFICULTY LEVEL: {difficulty}
 {diff_guide}

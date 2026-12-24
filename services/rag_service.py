@@ -113,6 +113,9 @@ class RAGService:
         if not cleaned_question:
             raise RAGServiceError("Please enter a question.")
 
+        if document_id and not self.db.get_document_by_id(document_id):
+            raise RAGServiceError("Selected study note was not found in your workspace.")
+
         available_chunks = self.chroma_service.count_chunks()
         if available_chunks == 0:
             raise RAGServiceError(

@@ -2,13 +2,30 @@
 
 from __future__ import annotations
 
+import contextvars
 import threading
 import time
+from contextlib import contextmanager
 
 from google import genai
 from google.genai import types
 
 from config import get_gemini_api_key, get_gemini_model
+
+_request_gemini_key_var: contextvars.ContextVar[str] = contextvars.ContextVar(
+    "request_gemini_api_key", default=""
+)
+
+
+@contextmanager
+def request_gemini_key(api_key: str | None):
+    """Temporarily bind a caller-supplied Gemini API key for the current request only."""
+    cleaned = (api_key or "").strip()
+    token = _request_gemini_key_var.set(cleaned)
+    try:
+        yield
+    finally:
+        _request_gemini_key_var.reset(token)
 
 
 class GeminiConfigurationError(Exception):
@@ -35,6 +52,9 @@ class GeminiService:
 
     @property
     def api_key(self) -> str:
+        req_key = _request_gemini_key_var.get()
+        if req_key:
+            return req_key
         return get_gemini_api_key(self._explicit_api_key)
 
     @property
@@ -46,10 +66,14 @@ class GeminiService:
         return bool(self.api_key)
 
     def _get_client(self) -> genai.Client:
+        req_key = _request_gemini_key_var.get()
+        if req_key:
+            # Never cache caller-supplied keys on the shared service instance
+            return genai.Client(api_key=req_key)
         key = self.api_key
         if not key:
             raise GeminiConfigurationError(
-                "Gemini API key is not configured. Add GEMINI_API_KEY to your .env file."
+                "Gemini API key is not configured. Add your key in Settings (saved only in your browser) or set GEMINI_API_KEY in .env."
             )
         with self._client_lock:
             if self._cached_client is None or self._cached_key != key:
@@ -57,6 +81,7 @@ class GeminiService:
                 self._cached_key = key
             return self._cached_client
 
+    @staticmethod
     def _is_transient_error(exc: Exception) -> bool:
         msg = str(exc).lower()
         return any(

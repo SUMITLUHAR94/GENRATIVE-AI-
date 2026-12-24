@@ -180,7 +180,7 @@ class _PDFPageBuilder:
         )
         self.current.append(_text_cmd(MARGIN_X + 14.0, banner_y + 38.0, [(title, True)], 16.0, (1.0, 1.0, 1.0)))
         meta_lines = _wrap_styled_text(meta, max_chars=82, default_bold=False)
-        meta_text = meta_lines[0] if meta_lines else [("Study Bhooot Summary", False)]
+        meta_text = meta_lines[0] if meta_lines else [("SDA: Study & Discovery AI Summary", False)]
         self.current.append(_text_cmd(MARGIN_X + 14.0, banner_y + 16.0, meta_text, 9.5, (0.91, 0.93, 1.0)))
         self.y = banner_y - 24.0
 
@@ -246,7 +246,7 @@ class _PDFPageBuilder:
         for idx, cmds in enumerate(self.pages, start=1):
             footer = [
                 f"0.839 0.867 0.910 RG 0.6 w {MARGIN_X:.1f} 44.0 m {PAGE_WIDTH - MARGIN_X:.1f} 44.0 l S\n".encode("ascii"),
-                _text_cmd(MARGIN_X, 30.0, [("Study Bhooot - Grounded AI Study Notes", False)], 8.5, (0.392, 0.455, 0.545)),
+                _text_cmd(MARGIN_X, 30.0, [("SDA: Study & Discovery AI - Grounded AI Study Notes", False)], 8.5, (0.392, 0.455, 0.545)),
                 _text_cmd(PAGE_WIDTH - MARGIN_X - 54.0, 30.0, [(f"Page {idx} of {total}", False)], 8.5, (0.392, 0.455, 0.545)),
             ]
             rendered.append(b"".join(cmds + footer))
@@ -395,7 +395,7 @@ def _build_unicode_pdf(
         draw = ImageDraw.Draw(img)
         if first:
             draw.rectangle([margin_x, 82, w - margin_x, 222], fill=(88, 91, 232))
-            draw.text((margin_x + 28, 108), "Study Bhooot - AI Summary", font=f_title, fill=(255, 255, 255))
+            draw.text((margin_x + 28, 108), "SDA: Study & Discovery AI - AI Summary", font=f_title, fill=(255, 255, 255))
             date_str = datetime.now(timezone.utc).strftime("%Y-%m-%d")
             meta = f"{document_name or 'Study Notes'} | {summary_type or 'AI Summary'} | Level: {difficulty or 'Intermediate'} | {date_str}"
             meta_lines = _wrap_pixel_lines(meta, f_meta, content_w - 56)
@@ -464,7 +464,7 @@ def _build_unicode_pdf(
     for idx, page_img in enumerate(pages, start=1):
         pdraw = ImageDraw.Draw(page_img)
         pdraw.line([margin_x, h - 88, w - margin_x, h - 88], fill=(214, 221, 232), width=2)
-        pdraw.text((margin_x, h - 68), "Study Bhooot - Grounded AI Study Notes", font=f_foot, fill=(100, 116, 139))
+        pdraw.text((margin_x, h - 68), "SDA: Study & Discovery AI - Grounded AI Study Notes", font=f_foot, fill=(100, 116, 139))
         pdraw.text((w - margin_x - 115, h - 68), f"Page {idx} of {total}", font=f_foot, fill=(100, 116, 139))
 
     buf = io.BytesIO()
@@ -481,11 +481,14 @@ def build_summary_pdf(
     """Render Markdown summary text into a formatted, multi-page PDF."""
     combined_sample = f"{document_name} {summary_type} {difficulty} {content}"
     if _needs_unicode_raster_fallback(combined_sample):
-        return _build_unicode_pdf(content, document_name, summary_type, difficulty)
+        try:
+            return _build_unicode_pdf(content, document_name, summary_type, difficulty)
+        except ImportError:
+            pass
 
     date_label = datetime.now(timezone.utc).strftime("%Y-%m-%d")
     meta = f"{document_name or 'Study Notes'}  |  {summary_type or 'AI Summary'}  |  Level: {difficulty or 'Intermediate'}  |  {date_label}"
-    builder = _PDFPageBuilder(header_title="Study Bhooot - AI Summary", header_meta=meta)
+    builder = _PDFPageBuilder(header_title="SDA: Study & Discovery AI - AI Summary", header_meta=meta)
 
     for raw_line in (content or "").replace("\r\n", "\n").split("\n"):
         line = raw_line.strip()

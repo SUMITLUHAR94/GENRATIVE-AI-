@@ -1,9 +1,13 @@
-"""SQLite database access layer for Study Buddy."""
+"""SQLite database access layer for Study Buddy with per-device workspace isolation."""
 
 from __future__ import annotations
 
+import contextvars
 import json
-import sqlite3
+try:
+    import sqlite3
+except ImportError:
+    from pysqlite3 import dbapi2 as sqlite3
 import uuid
 from contextlib import contextmanager
 from datetime import datetime, timezone
@@ -13,6 +17,28 @@ from typing import Any, Iterator
 from config import DB_PATH
 
 SCHEMA_PATH = Path(__file__).resolve().parent / "schema.sql"
+DEFAULT_WORKSPACE_ID = "default"
+
+_request_workspace_var: contextvars.ContextVar[str] = contextvars.ContextVar(
+    "request_workspace_id", default=DEFAULT_WORKSPACE_ID
+)
+
+
+def get_current_workspace_id() -> str:
+    """Return the active per-device workspace ID (defaults to 'default' outside HTTP requests)."""
+    val = _request_workspace_var.get()
+    return val if val else DEFAULT_WORKSPACE_ID
+
+
+@contextmanager
+def request_workspace(workspace_id: str | None) -> Iterator[None]:
+    """Bind a per-device workspace ID for the lifetime of the current request."""
+    cleaned = (workspace_id or "").strip() or DEFAULT_WORKSPACE_ID
+    token = _request_workspace_var.set(cleaned)
+    try:
+        yield
+    finally:
+        _request_workspace_var.reset(token)
 
 
 def _utc_now_iso() -> str:
@@ -25,7 +51,7 @@ class DatabaseError(Exception):
 
 
 class DatabaseManager:
-    """Parameterized SQLite database manager for Study Buddy."""
+    """Parameterized SQLite database manager scoped per device workspace."""
 
     def __init__(self, db_path: Path | str = DB_PATH) -> None:
         self.db_path = Path(db_path)
@@ -53,14 +79,85 @@ class DatabaseManager:
             if conn is not None:
                 conn.close()
 
+    @staticmethod
+    def _table_columns(conn: sqlite3.Connection, table_name: str) -> set[str]:
+        rows = conn.execute(f"PRAGMA table_info({table_name})").fetchall()
+        return {str(r[1]) for r in rows}
+
+    def _migrate_legacy_tables(self, conn: sqlite3.Connection) -> None:
+        """Upgrade pre-workspace SQLite tables safely without losing existing local data."""
+        for table in ("documents", "quizzes", "quiz_results", "chat_history", "app_settings"):
+            cols = self._table_columns(conn, table)
+            if not cols or "workspace_id" in cols:
+                continue
+
+            if table == "documents":
+                conn.execute("PRAGMA foreign_keys = OFF;")
+                conn.execute(
+                    """
+                    CREATE TABLE documents_new (
+                        id TEXT PRIMARY KEY,
+                        workspace_id TEXT NOT NULL DEFAULT 'default',
+                        filename TEXT NOT NULL,
+                        file_hash TEXT NOT NULL,
+                        file_size INTEGER NOT NULL DEFAULT 0,
+                        upload_date TEXT NOT NULL,
+                        file_type TEXT NOT NULL,
+                        processing_status TEXT NOT NULL DEFAULT 'pending',
+                        page_count INTEGER NOT NULL DEFAULT 0,
+                        chunk_count INTEGER NOT NULL DEFAULT 0,
+                        UNIQUE(workspace_id, file_hash)
+                    )
+                    """
+                )
+                conn.execute(
+                    """
+                    INSERT INTO documents_new (
+                        id, workspace_id, filename, file_hash, file_size,
+                        upload_date, file_type, processing_status, page_count, chunk_count
+                    )
+                    SELECT id, 'default', filename, file_hash, file_size,
+                           upload_date, file_type, processing_status, page_count, chunk_count
+                    FROM documents
+                    """
+                )
+                conn.execute("DROP TABLE documents;")
+                conn.execute("ALTER TABLE documents_new RENAME TO documents;")
+                conn.execute("PRAGMA foreign_keys = ON;")
+            elif table == "app_settings":
+                conn.execute(
+                    """
+                    CREATE TABLE app_settings_new (
+                        workspace_id TEXT NOT NULL DEFAULT 'default',
+                        key TEXT NOT NULL,
+                        value TEXT NOT NULL,
+                        updated_at TEXT NOT NULL,
+                        PRIMARY KEY (workspace_id, key)
+                    )
+                    """
+                )
+                conn.execute(
+                    """
+                    INSERT INTO app_settings_new (workspace_id, key, value, updated_at)
+                    SELECT 'default', key, value, updated_at FROM app_settings
+                    """
+                )
+                conn.execute("DROP TABLE app_settings;")
+                conn.execute("ALTER TABLE app_settings_new RENAME TO app_settings;")
+            else:
+                conn.execute(
+                    f"ALTER TABLE {table} ADD COLUMN workspace_id TEXT NOT NULL DEFAULT 'default'"
+                )
+
     def init_db(self) -> None:
-        """Initialize SQLite schema from schema.sql."""
+        """Initialize SQLite schema from schema.sql and migrate legacy tables if needed."""
         if not SCHEMA_PATH.exists():
             raise DatabaseError(f"Schema file not found: {SCHEMA_PATH}")
         schema_sql = SCHEMA_PATH.read_text(encoding="utf-8")
         try:
             with self.get_connection() as conn:
                 conn.execute("PRAGMA journal_mode = WAL;")
+                self._migrate_legacy_tables(conn)
                 conn.executescript(schema_sql)
         except sqlite3.Error as exc:
             raise DatabaseError(f"Failed to initialize database: {exc}") from exc
@@ -69,18 +166,20 @@ class DatabaseManager:
     # Documents
     # ------------------------------------------------------------------
     def get_document_by_hash(self, file_hash: str) -> dict[str, Any] | None:
+        ws_id = get_current_workspace_id()
         with self.get_connection() as conn:
             row = conn.execute(
-                "SELECT * FROM documents WHERE file_hash = ?",
-                (file_hash,),
+                "SELECT * FROM documents WHERE workspace_id = ? AND file_hash = ?",
+                (ws_id, file_hash),
             ).fetchone()
             return dict(row) if row else None
 
     def get_document_by_id(self, doc_id: str) -> dict[str, Any] | None:
+        ws_id = get_current_workspace_id()
         with self.get_connection() as conn:
             row = conn.execute(
-                "SELECT * FROM documents WHERE id = ?",
-                (doc_id,),
+                "SELECT * FROM documents WHERE workspace_id = ? AND id = ?",
+                (ws_id, doc_id),
             ).fetchone()
             return dict(row) if row else None
 
@@ -95,17 +194,19 @@ class DatabaseManager:
         page_count: int = 0,
         chunk_count: int = 0,
     ) -> dict[str, Any]:
+        ws_id = get_current_workspace_id()
         upload_date = _utc_now_iso()
         with self.get_connection() as conn:
             conn.execute(
                 """
                 INSERT INTO documents (
-                    id, filename, file_hash, file_size, upload_date,
+                    id, workspace_id, filename, file_hash, file_size, upload_date,
                     file_type, processing_status, page_count, chunk_count
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     doc_id,
+                    ws_id,
                     filename,
                     file_hash,
                     file_size,
@@ -125,38 +226,45 @@ class DatabaseManager:
         page_count: int | None = None,
         chunk_count: int | None = None,
     ) -> None:
+        ws_id = get_current_workspace_id()
         with self.get_connection() as conn:
             if page_count is not None and chunk_count is not None:
                 conn.execute(
                     """
                     UPDATE documents
                     SET processing_status = ?, page_count = ?, chunk_count = ?
-                    WHERE id = ?
+                    WHERE workspace_id = ? AND id = ?
                     """,
-                    (status, page_count, chunk_count, doc_id),
+                    (status, page_count, chunk_count, ws_id, doc_id),
                 )
             else:
                 conn.execute(
-                    "UPDATE documents SET processing_status = ? WHERE id = ?",
-                    (status, doc_id),
+                    "UPDATE documents SET processing_status = ? WHERE workspace_id = ? AND id = ?",
+                    (status, ws_id, doc_id),
                 )
 
     def list_documents(self, status: str | None = None) -> list[dict[str, Any]]:
+        ws_id = get_current_workspace_id()
         with self.get_connection() as conn:
             if status:
                 rows = conn.execute(
-                    "SELECT * FROM documents WHERE processing_status = ? ORDER BY upload_date DESC",
-                    (status,),
+                    "SELECT * FROM documents WHERE workspace_id = ? AND processing_status = ? ORDER BY upload_date DESC",
+                    (ws_id, status),
                 ).fetchall()
             else:
                 rows = conn.execute(
-                    "SELECT * FROM documents ORDER BY upload_date DESC"
+                    "SELECT * FROM documents WHERE workspace_id = ? ORDER BY upload_date DESC",
+                    (ws_id,),
                 ).fetchall()
             return [dict(r) for r in rows]
 
     def delete_document(self, doc_id: str) -> bool:
+        ws_id = get_current_workspace_id()
         with self.get_connection() as conn:
-            cursor = conn.execute("DELETE FROM documents WHERE id = ?", (doc_id,))
+            cursor = conn.execute(
+                "DELETE FROM documents WHERE workspace_id = ? AND id = ?",
+                (ws_id, doc_id),
+            )
             return cursor.rowcount > 0
 
     # ------------------------------------------------------------------
@@ -170,6 +278,7 @@ class DatabaseManager:
         questions: list[dict[str, Any]],
         quiz_id: str | None = None,
     ) -> str:
+        ws_id = get_current_workspace_id()
         qid = quiz_id or str(uuid.uuid4())
         created_at = _utc_now_iso()
         questions_json = json.dumps(questions, ensure_ascii=False)
@@ -177,12 +286,13 @@ class DatabaseManager:
             conn.execute(
                 """
                 INSERT INTO quizzes (
-                    id, quiz_name, document_id, difficulty, total_questions,
+                    id, workspace_id, quiz_name, document_id, difficulty, total_questions,
                     questions_json, created_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?)
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     qid,
+                    ws_id,
                     quiz_name,
                     document_id,
                     difficulty,
@@ -194,15 +304,16 @@ class DatabaseManager:
         return qid
 
     def get_quiz(self, quiz_id: str) -> dict[str, Any] | None:
+        ws_id = get_current_workspace_id()
         with self.get_connection() as conn:
             row = conn.execute(
                 """
                 SELECT q.*, d.filename AS document_name
                 FROM quizzes q
-                LEFT JOIN documents d ON q.document_id = d.id
-                WHERE q.id = ?
+                LEFT JOIN documents d ON q.document_id = d.id AND d.workspace_id = q.workspace_id
+                WHERE q.workspace_id = ? AND q.id = ?
                 """,
-                (quiz_id,),
+                (ws_id, quiz_id),
             ).fetchone()
             if not row:
                 return None
@@ -220,18 +331,20 @@ class DatabaseManager:
         answer_records: list[dict[str, Any]],
         result_id: str | None = None,
     ) -> str:
+        ws_id = get_current_workspace_id()
         rid = result_id or str(uuid.uuid4())
         completed_at = _utc_now_iso()
         with self.get_connection() as conn:
             conn.execute(
                 """
                 INSERT INTO quiz_results (
-                    id, quiz_id, total_questions, correct_answers,
+                    id, workspace_id, quiz_id, total_questions, correct_answers,
                     wrong_answers, score_percentage, completed_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?)
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     rid,
+                    ws_id,
                     quiz_id,
                     total_questions,
                     correct_answers,
@@ -260,6 +373,7 @@ class DatabaseManager:
         return rid
 
     def list_quiz_results(self, limit: int | None = None) -> list[dict[str, Any]]:
+        ws_id = get_current_workspace_id()
         query = """
             SELECT
                 qr.id AS result_id,
@@ -275,17 +389,18 @@ class DatabaseManager:
                 q.questions_json,
                 COALESCE(d.filename, 'Deleted Document') AS document_name
             FROM quiz_results qr
-            JOIN quizzes q ON qr.quiz_id = q.id
-            LEFT JOIN documents d ON q.document_id = d.id
+            JOIN quizzes q ON qr.quiz_id = q.id AND q.workspace_id = qr.workspace_id
+            LEFT JOIN documents d ON q.document_id = d.id AND d.workspace_id = qr.workspace_id
+            WHERE qr.workspace_id = ?
             ORDER BY qr.completed_at DESC
         """
-        params: tuple[Any, ...] = ()
+        params: list[Any] = [ws_id]
         if limit is not None:
             query += " LIMIT ?"
-            params = (limit,)
+            params.append(limit)
 
         with self.get_connection() as conn:
-            rows = conn.execute(query, params).fetchall()
+            rows = conn.execute(query, tuple(params)).fetchall()
             results: list[dict[str, Any]] = []
             for r in rows:
                 item = dict(r)
@@ -294,6 +409,7 @@ class DatabaseManager:
             return results
 
     def get_quiz_result_details(self, result_id: str) -> dict[str, Any] | None:
+        ws_id = get_current_workspace_id()
         with self.get_connection() as conn:
             row = conn.execute(
                 """
@@ -311,11 +427,11 @@ class DatabaseManager:
                     q.questions_json,
                     COALESCE(d.filename, 'Deleted Document') AS document_name
                 FROM quiz_results qr
-                JOIN quizzes q ON qr.quiz_id = q.id
-                LEFT JOIN documents d ON q.document_id = d.id
-                WHERE qr.id = ?
+                JOIN quizzes q ON qr.quiz_id = q.id AND q.workspace_id = qr.workspace_id
+                LEFT JOIN documents d ON q.document_id = d.id AND d.workspace_id = qr.workspace_id
+                WHERE qr.workspace_id = ? AND qr.id = ?
                 """,
-                (result_id,),
+                (ws_id, result_id),
             ).fetchone()
             if not row:
                 return None
@@ -345,6 +461,7 @@ class DatabaseManager:
         document_id: str | None = None,
         sources: list[dict[str, Any]] | None = None,
     ) -> str:
+        ws_id = get_current_workspace_id()
         msg_id = str(uuid.uuid4())
         created_at = _utc_now_iso()
         sources_json = json.dumps(sources or [], ensure_ascii=False)
@@ -352,12 +469,13 @@ class DatabaseManager:
             conn.execute(
                 """
                 INSERT INTO chat_history (
-                    id, session_id, user_message, ai_response,
+                    id, workspace_id, session_id, user_message, ai_response,
                     document_id, sources_json, created_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?)
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     msg_id,
+                    ws_id,
                     session_id,
                     user_message,
                     ai_response,
@@ -371,25 +489,27 @@ class DatabaseManager:
     def get_chat_history(
         self, session_id: str | None = None, limit: int = 50
     ) -> list[dict[str, Any]]:
+        ws_id = get_current_workspace_id()
         with self.get_connection() as conn:
             if session_id:
                 rows = conn.execute(
                     """
                     SELECT * FROM chat_history
-                    WHERE session_id = ?
+                    WHERE workspace_id = ? AND session_id = ?
                     ORDER BY created_at DESC
                     LIMIT ?
                     """,
-                    (session_id, limit),
+                    (ws_id, session_id, limit),
                 ).fetchall()
             else:
                 rows = conn.execute(
                     """
                     SELECT * FROM chat_history
+                    WHERE workspace_id = ?
                     ORDER BY created_at DESC
                     LIMIT ?
                     """,
-                    (limit,),
+                    (ws_id, limit),
                 ).fetchall()
             history: list[dict[str, Any]] = []
             for r in reversed(rows):
@@ -399,35 +519,43 @@ class DatabaseManager:
             return history
 
     def clear_chat_history(self, session_id: str | None = None) -> int:
+        ws_id = get_current_workspace_id()
         with self.get_connection() as conn:
             if session_id:
                 cursor = conn.execute(
-                    "DELETE FROM chat_history WHERE session_id = ?", (session_id,)
+                    "DELETE FROM chat_history WHERE workspace_id = ? AND session_id = ?",
+                    (ws_id, session_id),
                 )
             else:
-                cursor = conn.execute("DELETE FROM chat_history")
+                cursor = conn.execute(
+                    "DELETE FROM chat_history WHERE workspace_id = ?",
+                    (ws_id,),
+                )
             return cursor.rowcount
 
     # ------------------------------------------------------------------
     # App Settings (non-secret preferences)
     # ------------------------------------------------------------------
     def get_setting(self, key: str, default: str = "") -> str:
+        ws_id = get_current_workspace_id()
         with self.get_connection() as conn:
             row = conn.execute(
-                "SELECT value FROM app_settings WHERE key = ?", (key,)
+                "SELECT value FROM app_settings WHERE workspace_id = ? AND key = ?",
+                (ws_id, key),
             ).fetchone()
             return str(row["value"]) if row else default
 
     def set_setting(self, key: str, value: str) -> None:
+        ws_id = get_current_workspace_id()
         updated_at = _utc_now_iso()
         with self.get_connection() as conn:
             conn.execute(
                 """
-                INSERT INTO app_settings (key, value, updated_at)
-                VALUES (?, ?, ?)
-                ON CONFLICT(key) DO UPDATE SET
+                INSERT INTO app_settings (workspace_id, key, value, updated_at)
+                VALUES (?, ?, ?, ?)
+                ON CONFLICT(workspace_id, key) DO UPDATE SET
                     value = excluded.value,
                     updated_at = excluded.updated_at
                 """,
-                (key, str(value), updated_at),
+                (ws_id, key, str(value), updated_at),
             )

@@ -1,6 +1,8 @@
-# Study Buddy – Your Personal AI EdTech Tutor
+# SDA: Study & Discovery AI
 
-**Study Buddy** is a full-stack, AI-powered EdTech learning assistant built with **HTML5**, **CSS3**, **JavaScript**, **Bootstrap 5**, **Python (Starlette + Uvicorn)**, **Google Gemini (`google-genai`)**, **ChromaDB**, **Sentence Transformers**, and **SQLite**. Students can upload lecture notes (PDF, DOCX, TXT), generate tailored summaries, take validated MCQ quizzes, practice with 3D active-recall flashcards, focus with a live Pomodoro timer, ask questions through a source-cited RAG AI Tutor, and track learning performance over time.
+**Live Website:** https://study-bhooot-72414021361.asia-east1.run.app
+
+**SDA: Study & Discovery AI** *(formerly Study Buddy / Study Bhooot)* is a full-stack, mobile-responsive AI EdTech learning assistant built with **HTML5**, **CSS3**, **JavaScript**, **Bootstrap 5**, **Python (Starlette + Uvicorn)**, **Google Gemini (`google-genai`)**, **ChromaDB** *(with lightweight SQLite fallback)*, **Sentence Transformers** *(with lightweight pure-Python embedding fallback)*, and **SQLite**. Students can upload lecture notes (PDF, DOCX, TXT) in isolated per-device workspaces, generate tailored summaries with PDF export, take validated MCQ quizzes, practice with 3D active-recall flashcards, focus with a live Pomodoro timer, ask questions through a source-cited RAG AI Tutor, configure a browser-only Gemini API key in **Settings**, and track learning performance over time.
 
 ---
 

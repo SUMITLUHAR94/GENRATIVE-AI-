@@ -24,8 +24,8 @@ DATA_DIR.mkdir(parents=True, exist_ok=True)
 UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 CHROMA_DIR.mkdir(parents=True, exist_ok=True)
 
-APP_TITLE = "Study Bhooot"
-APP_SUBTITLE = "Just A Really Very Intelligent Study-mate"
+APP_TITLE = "SDA"
+APP_SUBTITLE = "Study & Discovery AI"
 APP_VERSION = "1.0.0"
 
 # Gemini & Embedding configuration

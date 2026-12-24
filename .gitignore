@@ -20,12 +20,14 @@ wheels/
 .installed.cfg
 *.egg
 
-# Virtual environments
+# Virtual environments & vendored deploy packages
 .venv/
 venv/
+vendor/
 ENV/
 env/
 .agents/
+.firebaserc
 
 # Environment variables & secrets
 .env
