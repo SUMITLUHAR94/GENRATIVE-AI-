@@ -223,8 +223,11 @@ class DocumentService:
         return self.db.list_documents()
 
     def get_document_content(self, document_id: str, max_chars: int = 30000) -> str:
-        """Retrieve (and cache) combined note text for a document from ChromaDB chunks."""
-        cache_key = (document_id, max_chars)
+        """Retrieve (and cache) combined note text for a document scoped to the active workspace."""
+        from database.db import get_current_workspace_id
+
+        ws_id = get_current_workspace_id()
+        cache_key = (ws_id, document_id, max_chars)
         cached = self._content_cache.get(cache_key)
         if cached is not None:
             self._content_cache.move_to_end(cache_key)
@@ -250,18 +253,21 @@ class DocumentService:
             total_len += len(piece)
         content = "".join(parts).strip()
         self._content_cache[cache_key] = content
-        if len(self._content_cache) > 32:
+        if len(self._content_cache) > 64:
             self._content_cache.popitem(last=False)
         return content
 
     def delete_document(self, document_id: str) -> bool:
-        """Delete a document from ChromaDB, disk uploads, and SQLite."""
+        """Delete a document from ChromaDB, disk uploads, and SQLite within the active workspace."""
+        from database.db import get_current_workspace_id
+
         doc = self.db.get_document_by_id(document_id)
         if not doc:
             return False
 
+        ws_id = get_current_workspace_id()
         self.chroma_service.delete_document_chunks(document_id)
-        for key in [k for k in self._content_cache if k[0] == document_id]:
+        for key in [k for k in self._content_cache if k[0] == ws_id and k[1] == document_id]:
             self._content_cache.pop(key, None)
 
         for candidate in self.upload_dir.glob(f"{document_id}_*"):

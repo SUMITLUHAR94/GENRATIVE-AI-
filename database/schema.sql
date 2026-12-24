@@ -2,18 +2,21 @@ PRAGMA foreign_keys = ON;
 
 CREATE TABLE IF NOT EXISTS documents (
     id TEXT PRIMARY KEY,
+    workspace_id TEXT NOT NULL DEFAULT 'default',
     filename TEXT NOT NULL,
-    file_hash TEXT NOT NULL UNIQUE,
+    file_hash TEXT NOT NULL,
     file_size INTEGER NOT NULL DEFAULT 0,
     upload_date TEXT NOT NULL,
     file_type TEXT NOT NULL,
     processing_status TEXT NOT NULL DEFAULT 'pending',
     page_count INTEGER NOT NULL DEFAULT 0,
-    chunk_count INTEGER NOT NULL DEFAULT 0
+    chunk_count INTEGER NOT NULL DEFAULT 0,
+    UNIQUE(workspace_id, file_hash)
 );
 
 CREATE TABLE IF NOT EXISTS quizzes (
     id TEXT PRIMARY KEY,
+    workspace_id TEXT NOT NULL DEFAULT 'default',
     quiz_name TEXT NOT NULL,
     document_id TEXT NOT NULL,
     difficulty TEXT NOT NULL,
@@ -25,6 +28,7 @@ CREATE TABLE IF NOT EXISTS quizzes (
 
 CREATE TABLE IF NOT EXISTS quiz_results (
     id TEXT PRIMARY KEY,
+    workspace_id TEXT NOT NULL DEFAULT 'default',
     quiz_id TEXT NOT NULL,
     total_questions INTEGER NOT NULL,
     correct_answers INTEGER NOT NULL,
@@ -46,6 +50,7 @@ CREATE TABLE IF NOT EXISTS quiz_answers (
 
 CREATE TABLE IF NOT EXISTS chat_history (
     id TEXT PRIMARY KEY,
+    workspace_id TEXT NOT NULL DEFAULT 'default',
     session_id TEXT NOT NULL,
     user_message TEXT NOT NULL,
     ai_response TEXT NOT NULL,
@@ -56,13 +61,16 @@ CREATE TABLE IF NOT EXISTS chat_history (
 );
 
 CREATE TABLE IF NOT EXISTS app_settings (
-    key TEXT PRIMARY KEY,
+    workspace_id TEXT NOT NULL DEFAULT 'default',
+    key TEXT NOT NULL,
     value TEXT NOT NULL,
-    updated_at TEXT NOT NULL
+    updated_at TEXT NOT NULL,
+    PRIMARY KEY (workspace_id, key)
 );
 
-CREATE INDEX IF NOT EXISTS idx_documents_hash ON documents(file_hash);
-CREATE INDEX IF NOT EXISTS idx_quizzes_document ON quizzes(document_id);
-CREATE INDEX IF NOT EXISTS idx_quiz_results_quiz ON quiz_results(quiz_id);
+CREATE INDEX IF NOT EXISTS idx_documents_ws_hash ON documents(workspace_id, file_hash);
+CREATE INDEX IF NOT EXISTS idx_documents_ws_date ON documents(workspace_id, upload_date);
+CREATE INDEX IF NOT EXISTS idx_quizzes_ws_document ON quizzes(workspace_id, document_id);
+CREATE INDEX IF NOT EXISTS idx_quiz_results_ws_quiz ON quiz_results(workspace_id, quiz_id);
 CREATE INDEX IF NOT EXISTS idx_quiz_answers_result ON quiz_answers(result_id);
-CREATE INDEX IF NOT EXISTS idx_chat_session ON chat_history(session_id);
+CREATE INDEX IF NOT EXISTS idx_chat_ws_session ON chat_history(workspace_id, session_id);

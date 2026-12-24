@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import os
 import re
+import secrets
 import threading
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
@@ -14,6 +15,8 @@ from typing import Any
 import uvicorn
 from starlette.applications import Starlette
 from starlette.concurrency import run_in_threadpool
+from starlette.middleware import Middleware
+from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.requests import Request
 from starlette.responses import FileResponse, JSONResponse, Response
 from starlette.routing import Route
@@ -35,7 +38,7 @@ from config import (
     SUMMARY_TYPES,
     get_sarvam_api_key,
 )
-from database.db import DatabaseManager
+from database.db import DatabaseManager, request_workspace
 from services.analytics_service import AnalyticsService
 from services.chroma_service import ChromaService
 from services.document_service import (
@@ -44,7 +47,7 @@ from services.document_service import (
     DuplicateDocumentError,
 )
 from services.embedding_service import EmbeddingService
-from services.gemini_service import GeminiService
+from services.gemini_service import GeminiService, request_gemini_key
 from services.quiz_service import QuizService, QuizServiceError
 from services.rag_service import RAGService, RAGServiceError
 from services.summary_service import SummaryService, SummaryServiceError
@@ -57,7 +60,7 @@ from utils.prompts import (
     infer_summary_sections_from_prompt,
     infer_summary_type_from_prompt,
 )
-from utils.validators import ValidationError, extract_json_payload
+from utils.validators import ValidationError, extract_json_payload, validate_api_key_format
 
 STUDY_HTML_PATH = BASE_DIR / "study.html"
 
@@ -233,7 +236,10 @@ async def api_list_documents(request: Request) -> JSONResponse:
 
 async def api_upload_documents(request: Request) -> JSONResponse:
     services = _get_services(request)
-    form = await request.form()
+    try:
+        form = await request.form()
+    except Exception as exc:
+        return JSONResponse({"error": f"Invalid upload request: {exc}"}, status_code=400)
     files = form.getlist("files")
     if not files:
         single = form.get("file")
@@ -434,7 +440,10 @@ async def api_generate_quiz(request: Request) -> JSONResponse:
         else raw_global
     )
     quiz_diff = str(body.get("quiz_difficulty", "Medium")).strip()
-    num_q = int(body.get("num_questions", 5) or 5)
+    try:
+        num_q = max(1, min(30, int(body.get("num_questions", 5) or 5)))
+    except (TypeError, ValueError):
+        return JSONResponse({"error": "Invalid question count."}, status_code=400)
 
     if not doc_id:
         return JSONResponse({"error": "Please select a study note."}, status_code=400)
@@ -465,6 +474,9 @@ async def api_retake_quiz(request: Request) -> JSONResponse:
 
     if not isinstance(source_quiz, dict) or not isinstance(questions_subset, list) or not questions_subset:
         return JSONResponse({"error": "No questions available for retake."}, status_code=400)
+    src_doc_id = str(source_quiz.get("document_id") or "").strip()
+    if not src_doc_id or not services.db.get_document_by_id(src_doc_id):
+        return JSONResponse({"error": "Source document was not found in your workspace."}, status_code=404)
 
     try:
         retake = services.quiz_service.create_retake_quiz(
@@ -487,7 +499,10 @@ async def api_submit_quiz(request: Request) -> JSONResponse:
     if not quiz_id or not isinstance(questions, list) or not questions:
         return JSONResponse({"error": "Invalid quiz submission payload."}, status_code=400)
 
-    user_answers = {int(k): str(v) for k, v in raw_answers.items()}
+    try:
+        user_answers = {int(k): str(v) for k, v in raw_answers.items()}
+    except (TypeError, ValueError, AttributeError):
+        return JSONResponse({"error": "Invalid answer mapping in quiz submission."}, status_code=400)
     try:
         result = services.quiz_service.grade_and_save_quiz(
             quiz_id=quiz_id,
@@ -505,7 +520,10 @@ async def api_submit_quiz(request: Request) -> JSONResponse:
 async def api_tutor_history(request: Request) -> JSONResponse:
     services = _get_services(request)
     session_id = request.query_params.get("session_id", "default_session")
-    limit = int(request.query_params.get("limit", "50"))
+    try:
+        limit = max(1, min(200, int(request.query_params.get("limit", "50"))))
+    except (TypeError, ValueError):
+        limit = 50
     history = services.db.get_chat_history(session_id=session_id, limit=limit)
     return JSONResponse({"history": history})
 
@@ -554,7 +572,10 @@ async def api_generate_flashcards(request: Request) -> JSONResponse:
     body = await _parse_json(request)
     doc_id = str(body.get("document_id", "")).strip()
     deck_mode = str(body.get("deck_mode", "Concept Q&A")).strip()
-    card_count = max(1, min(20, int(body.get("card_count", 8) or 8)))
+    try:
+        card_count = max(1, min(20, int(body.get("card_count", 8) or 8)))
+    except (TypeError, ValueError):
+        card_count = 8
     user_prompt = str(body.get("user_prompt", "")).strip()
     raw_diff = str(body.get("difficulty", "")).strip()
     difficulty = (
@@ -648,7 +669,7 @@ async def api_generate_cheatsheet(request: Request) -> JSONResponse:
 
     if not services.gemini_service.is_configured():
         return JSONResponse(
-            {"error": "Configure GEMINI_API_KEY in your .env file to extract AI cheat sheets."},
+            {"error": "Add your Gemini API key in Settings (saved only in your browser) or set GEMINI_API_KEY in .env to extract AI cheat sheets."},
             status_code=400,
         )
 
@@ -769,6 +790,41 @@ async def _app_lifespan(app_instance: Starlette):
     yield
 
 
+_WORKSPACE_COOKIE = "sb_workspace_id"
+_WORKSPACE_ID_RE = re.compile(r"^[a-f0-9]{32}$")
+
+
+class _RequestGeminiKeyMiddleware(BaseHTTPMiddleware):
+    """Isolate every browser/device workspace via cookie and bind optional per-request Gemini key."""
+
+    async def dispatch(self, request: Request, call_next):
+        raw_ws = (request.cookies.get(_WORKSPACE_COOKIE) or "").strip()
+        is_new_ws = not bool(_WORKSPACE_ID_RE.match(raw_ws))
+        ws_id = secrets.token_hex(16) if is_new_ws else raw_ws
+
+        raw_key = (request.headers.get("x-gemini-api-key") or "").strip()
+        with request_workspace(ws_id):
+            if raw_key and validate_api_key_format(raw_key):
+                with request_gemini_key(raw_key):
+                    response = await call_next(request)
+            else:
+                response = await call_next(request)
+
+        if is_new_ws and request.url.path != "/favicon.ico":
+            proto = (request.headers.get("x-forwarded-proto") or request.url.scheme or "").lower()
+            is_https = proto.split(",")[0].strip() == "https"
+            response.set_cookie(
+                key=_WORKSPACE_COOKIE,
+                value=ws_id,
+                max_age=365 * 24 * 60 * 60,
+                path="/",
+                httponly=True,
+                samesite="lax",
+                secure=is_https,
+            )
+        return response
+
+
 def create_app(services: ServiceContainer | None = None) -> Starlette:
     """Create the Starlette ASGI application."""
     routes = [
@@ -797,7 +853,11 @@ def create_app(services: ServiceContainer | None = None) -> Starlette:
         Route("/api/settings/test-gemini", api_test_gemini, methods=["POST"]),
         Route("/api/voice", api_tts_voice, methods=["POST"]),
     ]
-    application = Starlette(routes=routes, lifespan=_app_lifespan)
+    application = Starlette(
+        routes=routes,
+        middleware=[Middleware(_RequestGeminiKeyMiddleware)],
+        lifespan=_app_lifespan,
+    )
     application.state.services = services
     return application
 

@@ -134,9 +134,9 @@ def test_serves_bootstrap_single_file_study_html(tmp_path: Path):
     assert 'id="settingsScaleGroup"' in home.text
     assert 'id="saveSettingsBtn"' in home.text
     assert 'id="resetSettingsBtn"' in home.text
-    assert "<title>Study Bhooot - Just A Really Very Intelligent Study-mate</title>" in home.text
-    assert "Study Bhooot" in home.text
-    assert "Just A Really Very Intelligent Study-mate" in home.text
+    assert "<title>SDA: Study &amp; Discovery AI</title>" in home.text
+    assert "SDA" in home.text
+    assert "Study &amp; Discovery AI" in home.text
     assert "Studdy Bosss" not in home.text
     assert "Your Hard Time Partner" not in home.text
     assert 'id="topRightLogoBtn"' not in home.text
@@ -228,8 +228,8 @@ def test_full_api_workflow_upload_summary_quiz_tutor_flashcards_settings(tmp_pat
 
     boot = client.get("/api/bootstrap")
     assert boot.status_code == 200
-    assert boot.json()["app"]["title"] == "Study Bhooot"
-    assert boot.json()["app"]["subtitle"] == "Just A Really Very Intelligent Study-mate"
+    assert boot.json()["app"]["title"] == "SDA"
+    assert boot.json()["app"]["subtitle"] == "Study & Discovery AI"
     assert boot.json()["config"]["max_upload_size_mb"] == 250
     assert boot.json()["preferences"]["gemini_configured"] is True
 
@@ -456,7 +456,7 @@ def test_summary_pdf_exporter_multipage_parses_cleanly():
     assert len(reader.pages) >= 2
     first_text = reader.pages[0].extract_text()
     last_text = reader.pages[-1].extract_text()
-    assert "Study Bhooot - AI Summary" in first_text
+    assert "SDA: Study & Discovery AI - AI Summary" in first_text
     assert "Neural Networks Summary" in first_text
     assert "Concept 1:" in first_text
     assert f"Page {len(reader.pages)} of {len(reader.pages)}" in last_text
@@ -502,7 +502,7 @@ def test_voice_api_and_sarvam_tts_service(tmp_path: Path, monkeypatch):
     from services.voice_service import VoiceService, VoiceServiceError, detect_tts_language_code
 
     client, _ = _make_test_client(tmp_path)
-    ok = client.post("/api/voice", json={"text": "Hello Study Bhooot", "language": "en-IN"})
+    ok = client.post("/api/voice", json={"text": "Hello SDA: Study & Discovery AI", "language": "en-IN"})
     assert ok.status_code == 200
     assert ok.headers.get("content-type") == "audio/wav"
     assert ok.headers.get("x-voice-provider") == "sarvam"
@@ -513,7 +513,7 @@ def test_voice_api_and_sarvam_tts_service(tmp_path: Path, monkeypatch):
 
     assert detect_tts_language_code("નમસ્તે સ્ટડી ભૂત") == "gu-IN"
     assert detect_tts_language_code("नमस्ते स्टडी भूत") == "hi-IN"
-    assert detect_tts_language_code("Welcome to Study Bhooot") == "en-IN"
+    assert detect_tts_language_code("Welcome to SDA: Study & Discovery AI") == "en-IN"
 
     fake_resp = MagicMock()
     fake_resp.status_code = 200
