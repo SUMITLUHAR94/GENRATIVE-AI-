@@ -309,6 +309,14 @@ async def sitemap_xml(request: Request) -> Response:
     return Response(content=xml, media_type="application/xml; charset=utf-8")
 
 
+async def google_site_verification(request: Request) -> FileResponse:
+    return FileResponse(
+        _STATIC_DIR / "googlea34499d893ddd3c4.html",
+        media_type="text/html; charset=utf-8",
+        headers={"Cache-Control": "public, max-age=3600"},
+    )
+
+
 async def api_bootstrap(request: Request) -> JSONResponse:
     services = _get_services(request)
     return JSONResponse(
@@ -1000,7 +1008,7 @@ class _RequestGeminiKeyMiddleware(BaseHTTPMiddleware):
             else:
                 response = await call_next(request)
 
-        if is_new_ws and request.url.path not in ("/favicon.ico", "/manifest.json", "/sw.js", "/robots.txt", "/sitemap.xml") and not request.url.path.startswith("/static/"):
+        if is_new_ws and request.url.path not in ("/favicon.ico", "/manifest.json", "/sw.js", "/robots.txt", "/sitemap.xml", "/googlea34499d893ddd3c4.html") and not request.url.path.startswith("/static/"):
             proto = (request.headers.get("x-forwarded-proto") or request.url.scheme or "").lower()
             is_https = proto.split(",")[0].strip() == "https"
             response.set_cookie(
@@ -1025,6 +1033,7 @@ def create_app(services: ServiceContainer | None = None) -> Starlette:
         Route("/sw.js", service_worker_js, methods=["GET"]),
         Route("/robots.txt", robots_txt, methods=["GET"]),
         Route("/sitemap.xml", sitemap_xml, methods=["GET"]),
+        Route("/googlea34499d893ddd3c4.html", google_site_verification, methods=["GET"]),
         Route("/static/{filename}", static_asset, methods=["GET"]),
         Route("/api/bootstrap", api_bootstrap, methods=["GET"]),
         Route("/api/dashboard", api_dashboard, methods=["GET"]),
