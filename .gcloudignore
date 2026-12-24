@@ -21,3 +21,10 @@ data/*.sqlite
 data/*.sqlite3
 .firebaserc
 INTERNSHIP_REPORT.md
+android-app/
+.github/
+*.apk
+!static/SDA-Study-Discovery-AI.apk
+*.aab
+*.jks
+*.keystore

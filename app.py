@@ -264,8 +264,32 @@ _ALLOWED_STATIC_FILES = {
     "icon-512.png": "image/png",
     "icon-maskable-192.png": "image/png",
     "icon-maskable-512.png": "image/png",
+    "assetlinks.json": "application/json",
 }
 _PUBLIC_SITE_URL = "https://sda-kd.cloud.run"
+
+
+async def assetlinks_json(request: Request) -> FileResponse:
+    return FileResponse(
+        _STATIC_DIR / "assetlinks.json",
+        media_type="application/json",
+        headers={"Cache-Control": "public, max-age=3600"},
+    )
+
+
+async def download_android_apk(request: Request) -> Response:
+    apk_path = _STATIC_DIR / "SDA-Study-Discovery-AI.apk"
+    if not apk_path.is_file():
+        return Response("Android APK not available on this server.", status_code=404)
+    return FileResponse(
+        apk_path,
+        media_type="application/vnd.android.package-archive",
+        filename="SDA-Study-Discovery-AI.apk",
+        headers={
+            "Cache-Control": "public, max-age=3600",
+            "X-Content-Type-Options": "nosniff",
+        },
+    )
 
 
 async def manifest_json(request: Request) -> FileResponse:
@@ -1013,7 +1037,7 @@ class _RequestGeminiKeyMiddleware(BaseHTTPMiddleware):
             else:
                 response = await call_next(request)
 
-        if is_new_ws and request.url.path not in ("/favicon.ico", "/manifest.json", "/sw.js", "/robots.txt", "/sitemap.xml", "/googlea34499d893ddd3c4.html") and not request.url.path.startswith("/static/"):
+        if is_new_ws and request.url.path not in ("/favicon.ico", "/manifest.json", "/sw.js", "/robots.txt", "/sitemap.xml", "/googlea34499d893ddd3c4.html", "/.well-known/assetlinks.json", "/download/apk") and not request.url.path.startswith("/static/"):
             proto = (request.headers.get("x-forwarded-proto") or request.url.scheme or "").lower()
             is_https = proto.split(",")[0].strip() == "https"
             response.set_cookie(
@@ -1039,6 +1063,8 @@ def create_app(services: ServiceContainer | None = None) -> Starlette:
         Route("/robots.txt", robots_txt, methods=["GET"]),
         Route("/sitemap.xml", sitemap_xml, methods=["GET"]),
         Route("/googlea34499d893ddd3c4.html", google_site_verification, methods=["GET"]),
+        Route("/.well-known/assetlinks.json", assetlinks_json, methods=["GET"]),
+        Route("/download/apk", download_android_apk, methods=["GET"]),
         Route("/static/{filename}", static_asset, methods=["GET"]),
         Route("/api/bootstrap", api_bootstrap, methods=["GET"]),
         Route("/api/dashboard", api_dashboard, methods=["GET"]),

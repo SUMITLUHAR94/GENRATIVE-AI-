@@ -1147,6 +1147,92 @@ canvas {
   }
 }
 
+/* Approved Native-Style 5-Tab Mobile Bottom Navigation Bar */
+.sda-bottom-nav {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 1035;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  align-items: center;
+  gap: 0.12rem;
+  padding: 0.35rem 0.25rem calc(0.35rem + env(safe-area-inset-bottom, 0px));
+  background: var(--sb-sidebar);
+  border-top: 1px solid var(--sb-border);
+  box-shadow: 0 -6px 24px rgba(15, 23, 42, 0.08);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  transition: opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1), transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+html[data-bs-theme="dark"] .sda-bottom-nav {
+  background: rgba(20, 11, 13, 0.94);
+  box-shadow: 0 -8px 28px rgba(0, 0, 0, 0.45);
+}
+
+body.sda-splash-active .sda-bottom-nav {
+  opacity: 0;
+  transform: translateY(16px);
+  pointer-events: none;
+}
+
+.sda-bottom-tab {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--sb-muted);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.14rem;
+  min-height: 50px;
+  padding: 0.28rem 0.15rem;
+  border-radius: 12px;
+  font-size: 0.68rem;
+  font-weight: 600;
+  line-height: 1.1;
+  touch-action: manipulation;
+  transition: color 0.18s ease, background-color 0.18s ease, transform 0.15s ease;
+}
+
+.sda-bottom-tab i {
+  font-size: 1.18rem;
+  line-height: 1;
+}
+
+.sda-bottom-tab:active {
+  transform: scale(0.94);
+}
+
+.sda-bottom-tab.active {
+  color: #991b1b;
+  background: rgba(153, 27, 27, 0.11);
+}
+
+html[data-bs-theme="dark"] .sda-bottom-tab.active {
+  color: #fbbf24;
+  background: rgba(251, 191, 36, 0.14);
+}
+
+.sda-bottom-avatar .sda-avatar {
+  width: 22px;
+  height: 22px;
+  font-size: 0.68rem;
+  border-radius: 999px;
+}
+
+@media (max-width: 991.98px) {
+  .sb-main {
+    padding-bottom: calc(5.2rem + env(safe-area-inset-bottom, 0px)) !important;
+  }
+  #toastContainer {
+    bottom: calc(4.85rem + env(safe-area-inset-bottom, 0px)) !important;
+  }
+}
+
 /* Ember Compass Entry Splash Animation */
 @keyframes sdaSplashGlow {
   0%, 100% { transform: scale(0.92); opacity: 0.42; }
@@ -2228,6 +2314,31 @@ body.sda-splash-active .sb-shell {
     </main>
   </div>
 
+  <!-- Native-Style 5-Tab Mobile App Bottom Navigation -->
+  <nav class="sda-bottom-nav d-lg-none" id="mobileBottomNav" aria-label="App Navigation">
+    <button type="button" class="sda-bottom-tab active" data-page="Dashboard">
+      <i class="bi bi-house-door-fill"></i>
+      <span>Home</span>
+    </button>
+    <button type="button" class="sda-bottom-tab" data-page="Upload Notes">
+      <i class="bi bi-file-earmark-text-fill"></i>
+      <span>Notes</span>
+    </button>
+    <button type="button" class="sda-bottom-tab" data-page="Generate Quiz">
+      <i class="bi bi-patch-question-fill"></i>
+      <span>Quiz</span>
+    </button>
+    <button type="button" class="sda-bottom-tab" data-page="Ask AI Tutor">
+      <i class="bi bi-robot"></i>
+      <span>Tutor</span>
+    </button>
+    <button type="button" class="sda-bottom-tab" id="mobileBottomAccountBtn" aria-label="Account and Free AI">
+      <span class="sda-bottom-avatar d-none" id="mobileBottomAvatar"></span>
+      <i class="bi bi-person-circle" id="mobileBottomAuthIcon"></i>
+      <span id="mobileBottomAuthLabel">Account</span>
+    </button>
+  </nav>
+
   <!-- Quick Jump Command Palette Modal (Ctrl+K) -->
   <div class="modal fade" id="commandModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
@@ -2376,12 +2487,19 @@ body.sda-splash-active .sb-shell {
             <img src="/static/icon-192.png" alt="SDA AI icon" width="56" height="56" class="rounded-3 border flex-shrink-0" />
             <div>
               <div class="fw-bold">SDA: Study &amp; Discovery AI</div>
-              <div class="small text-body-secondary">Install on your phone or laptop home screen for one-tap fullscreen launch — no Play Store needed.</div>
+              <div class="small text-body-secondary">v1.0.0 · Ember Compass Edition · Google Sign-In, 5-tab bottom bar &amp; live sync.</div>
             </div>
           </div>
 
+          <a href="/download/apk" download="SDA-Study-Discovery-AI.apk" class="btn btn-primary w-100 py-2 mb-2 fw-semibold" id="pwaDownloadApkBtn">
+            <i class="bi bi-android2 me-1"></i>Download Android App (.apk · 350 KB)
+          </a>
+          <div class="form-text small mb-3 text-center">
+            Signed APK (<code>run.cloud.sda_kd.app</code>) · Android 6.0+ · Tap the downloaded file and allow "Install unknown apps" if asked.
+          </div>
+
           <button type="button" class="btn btn-success w-100 mb-3 d-none" id="pwaNativeInstallBtn">
-            <i class="bi bi-phone-fill me-1"></i>Install App Now
+            <i class="bi bi-phone-fill me-1"></i>Instant Install (No APK Needed)
           </button>
 
           <div class="alert alert-warning small py-2 mb-3 d-none" id="pwaInAppNotice">
@@ -3006,6 +3124,22 @@ body.sda-splash-active .sb-shell {
       }
     });
 
+    const bottomAvatar = document.getElementById("mobileBottomAvatar");
+    const bottomIcon = document.getElementById("mobileBottomAuthIcon");
+    const bottomLabel = document.getElementById("mobileBottomAuthLabel");
+    if (bottomLabel) bottomLabel.textContent = isSignedIn ? firstWord : "Account";
+    if (isSignedIn && bottomAvatar && bottomIcon) {
+      bottomIcon.classList.add("d-none");
+      bottomAvatar.classList.remove("d-none");
+      bottomAvatar.innerHTML = acct.picture
+        ? `<img src="${escapeHtml(acct.picture)}" alt="" class="sda-avatar" referrerpolicy="no-referrer" />`
+        : `<span class="sda-avatar">${escapeHtml(initial)}</span>`;
+    } else if (bottomAvatar && bottomIcon) {
+      bottomAvatar.classList.add("d-none");
+      bottomAvatar.innerHTML = "";
+      bottomIcon.classList.remove("d-none");
+    }
+
     const outView = document.getElementById("authSignedOutView");
     const inView = document.getElementById("authSignedInView");
     if (outView) outView.classList.toggle("d-none", isSignedIn);
@@ -3226,6 +3360,9 @@ body.sda-splash-active .sb-shell {
       sec.classList.toggle("d-none", sec.dataset.view !== pageName);
     });
     document.querySelectorAll(".sb-nav-btn").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.page === pageName);
+    });
+    document.querySelectorAll(".sda-bottom-tab[data-page]").forEach((btn) => {
       btn.classList.toggle("active", btn.dataset.page === pageName);
     });
 
@@ -4822,7 +4959,7 @@ body.sda-splash-active .sb-shell {
   function bindGlobalEvents() {
     // Sidebar navigation & difficulty & theme
     document.addEventListener("click", async (e) => {
-      const navBtn = e.target.closest(".sb-nav-btn");
+      const navBtn = e.target.closest(".sb-nav-btn, .sda-bottom-tab[data-page]");
       if (navBtn) return navigateTo(navBtn.dataset.page);
 
       const qaBtn = e.target.closest(".sb-qa-btn");
@@ -5299,7 +5436,7 @@ body.sda-splash-active .sb-shell {
     }
 
     // Wire Open buttons
-    ["openAuthModalBtn", "sidebarAuthBtn", "mobileDrawerAuthBtn", "dashOpenAuthBtn", "settingsOpenAuthBtn"].forEach((id) => {
+    ["openAuthModalBtn", "sidebarAuthBtn", "mobileDrawerAuthBtn", "mobileBottomAccountBtn", "dashOpenAuthBtn", "settingsOpenAuthBtn"].forEach((id) => {
       document.getElementById(id)?.addEventListener("click", openAuthModal);
     });
     ["openFreeAiModalBtn", "sidebarFreeAiBtn", "mobileDrawerFreeAiBtn", "dashOpenFreeAiBtn", "settingsOpenFreeAiBtn"].forEach((id) => {
@@ -5604,12 +5741,16 @@ body.sda-splash-active .sb-shell {
       }
     });
 
+    const isAppQuery = new URLSearchParams(window.location.search).get("source") === "app";
+    if (isStandalone || isAppQuery) {
+      document.body.classList.add("sda-app-mode");
+    }
     if (isStandalone && installedMsg) {
       installedMsg.classList.remove("d-none");
     }
 
     ["sidebarDownloadAppBtn", "mobileDrawerDownloadAppBtn", "settingsDownloadAppBtn", "dashDownloadAppBtn"].forEach((id) => {
-      document.getElementById(id)?.addEventListener("click", triggerInstall);
+      document.getElementById(id)?.addEventListener("click", openInstallModal);
     });
 
     if ("serviceWorker" in navigator) {

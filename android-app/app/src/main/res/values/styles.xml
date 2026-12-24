@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.SDALauncher" parent="android:Theme.Translucent.NoTitleBar">
+        <item name="android:windowBackground">@color/sda_obsidian</item>
+        <item name="android:statusBarColor">@color/sda_crimson</item>
+        <item name="android:navigationBarColor">@color/sda_obsidian</item>
+    </style>
+</resources>

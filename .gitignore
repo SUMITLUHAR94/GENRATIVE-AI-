@@ -51,3 +51,14 @@ data/*.sqlite3
 .DS_Store
 Thumbs.db
 .pytest_cache/
+
+# Android app build artifacts & signing secrets
+android-app/.gradle/
+android-app/build/
+android-app/app/build/
+android-app/local.properties
+*.apk
+*.aab
+*.jks
+*.keystore
+keystore.properties

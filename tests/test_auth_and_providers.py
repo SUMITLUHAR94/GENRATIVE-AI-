@@ -215,12 +215,28 @@ def test_pwa_and_seo_endpoints(tmp_path: Path):
     assert 'id="pwaInstallModal"' in page.text
     assert 'id="dashDownloadAppBtn"' in page.text
     assert 'id="pwaOpenChromeBtn"' in page.text
+    assert 'id="mobileBottomNav"' in page.text
+    assert 'id="mobileBottomAccountBtn"' in page.text
+    for tab_label in ("Home", "Notes", "Quiz", "Tutor", "Account"):
+        assert f">{tab_label}<" in page.text
     assert "window.__sdaDeferredInstallPrompt" in page.text
     assert 'xhr.setRequestHeader("Authorization"' in page.text
     assert "pdfHeaders = await buildAuthHeaders" in page.text
     assert "voiceHeaders = await buildAuthHeaders" in page.text
     assert m.json().get("id") == "/"
     assert m.json().get("prefer_related_applications") is False
+
+    dal = client.get("/.well-known/assetlinks.json")
+    assert dal.status_code == 200
+    assert dal.json()[0]["target"]["package_name"] == "run.cloud.sda_kd.app"
+
+    assert 'id="pwaDownloadApkBtn"' in page.text
+    assert 'href="/download/apk"' in page.text
+    apk = client.get("/download/apk")
+    assert apk.status_code == 200
+    assert apk.headers["content-type"] == "application/vnd.android.package-archive"
+    assert apk.content.startswith(b"PK\x03\x04")
+    assert len(apk.content) > 100_000
 
 
 def test_signed_in_upload_matches_summary_and_delete_workspace(tmp_path: Path):
