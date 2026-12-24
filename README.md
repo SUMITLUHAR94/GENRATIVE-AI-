@@ -2,13 +2,15 @@
 
 **Live Website:** https://study-bhooot-72414021361.asia-east1.run.app
 
-**SDA: Study & Discovery AI** *(formerly Study Buddy / Study Bhooot)* is a full-stack, mobile-responsive AI EdTech learning assistant built with **HTML5**, **CSS3**, **JavaScript**, **Bootstrap 5**, **Python (Starlette + Uvicorn)**, **Google Gemini (`google-genai`)**, **ChromaDB** *(with lightweight SQLite fallback)*, **Sentence Transformers** *(with lightweight pure-Python embedding fallback)*, and **SQLite**. Students can upload lecture notes (PDF, DOCX, TXT) in isolated per-device workspaces, generate tailored summaries with PDF export, take validated MCQ quizzes, practice with 3D active-recall flashcards, focus with a live Pomodoro timer, ask questions through a source-cited RAG AI Tutor, configure a browser-only Gemini API key in **Settings**, and track learning performance over time.
+**SDA: Study & Discovery AI** *(formerly Study Buddy / Study Bhooot)* is a full-stack, mobile-responsive AI EdTech learning assistant built with **HTML5**, **CSS3**, **JavaScript**, **Bootstrap 5**, **Python (Starlette + Uvicorn)**, **Firebase Auth**, **Google Gemini (`google-genai`) + Free OpenAI-Compatible Providers (Groq, OpenRouter, Mistral, Hugging Face)**, **ChromaDB** *(with lightweight SQLite fallback)*, **Sentence Transformers** *(with lightweight pure-Python embedding fallback)*, and **SQLite**. Students can sign in with **Google, Email, or Phone OTP** to sync workspaces across devices and receive an auto-generated **SDA Access ID**, upload lecture notes (PDF, DOCX, TXT) in isolated workspaces, generate tailored summaries with PDF export, take validated MCQ quizzes, practice with 3D active-recall flashcards, focus with a live Pomodoro timer, ask questions through a source-cited RAG AI Tutor, and connect free AI platforms from the **Connect Free AI** modal (no raw API key input inside **Settings**).
 
 ---
 
 ## Key Features
 
 - **Student Dashboard**: Real-time overview of uploaded documents, quizzes attempted, average score, overall progress, quick actions, and recent activity.
+- **Firebase Auth & SDA Access ID**: Sign in with **Google** (enabled out of the box), **Email/Password**, or **Phone SMS OTP** (enable in Firebase Console). Automatically provisions a unique personal **SDA Access ID** per verified account and scopes study data across devices.
+- **Multi-Platform Free AI Engine**: Use server **Inbuilt AI** (via `.env` / Secret Manager) or connect free-tier keys from **Google Gemini**, **Groq**, **OpenRouter**, **Mistral AI**, or **Hugging Face** in the separate **Connect Free AI** dialog.
 - **Notes Upload & Vector Indexing**: Drag-and-drop multi-file upload (`PDF`, `DOCX`, `TXT`) with SHA-256 duplicate prevention, empty/scanned PDF detection, page-level metadata extraction, Sentence Transformer embeddings, and persistent ChromaDB storage.
 - **AI Summary Generator**: Generate *Short*, *Medium*, *Detailed*, *Bullet Point*, or *Exam-Oriented* summaries with optional definitions, key concepts, keywords, exam points, and chapter-wise breakdowns.
 - **Automatic MCQ Quiz Generator**: Generates strictly validated 4-option MCQs (`5`, `10`, `15`, or `20` questions) at *Easy*, *Medium*, or *Hard* difficulty with automatic JSON retry, one-question-at-a-time interface, question navigation, explanations, and **Full / Incorrect-Only Quiz Retakes**.
@@ -16,7 +18,7 @@
 - **Global Difficulty Selector**: Switch between *Beginner*, *Intermediate*, and *Advanced* anytime to adapt summaries, quizzes, and tutor explanations.
 - **Active Recall Flashcards & Focus Studio**: 3D flip flashcards (`Again / Good / Easy`) with Anki CSV export, live Pomodoro timer, adaptive weak-topic study planner, and cheat-sheet extractor.
 - **Performance Analytics & Weak-Topic Analysis**: Interactive HTML5 Canvas charts for quiz trends and document-wise accuracy, weak-topic revision alerts, and full past-attempt review.
-- **Settings & Theming**: Light and Dark mode UI (`data-bs-theme`), persistent preferences, Gemini model configuration using the API key from `.env`, and chat/note management.
+- **Settings & Theming**: Clean Light and Dark mode UI (`data-bs-theme`), page scaling, account overview, and AI Engine status (no raw API key input box inside Settings).
 
 ---
 
@@ -26,7 +28,8 @@
 | --- | --- |
 | Frontend / UI | HTML5, CSS3, JavaScript, Bootstrap 5.3, Bootstrap Icons |
 | Backend / API | Python, Starlette (ASGI), Uvicorn |
-| AI / LLM | Google Gemini API (`google-genai` SDK) |
+| Auth | Firebase Authentication (Google, Email/Password, Phone OTP) |
+| AI / LLM | Inbuilt Server Keys + Google Gemini, Groq, OpenRouter, Mistral, Hugging Face |
 | Vector Database | ChromaDB (Persistent Local Client) |
 | Embeddings | Sentence Transformers (`all-MiniLM-L6-v2`) |
 | Document Parsing | `pypdf`, `python-docx` |

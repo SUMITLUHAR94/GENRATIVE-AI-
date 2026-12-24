@@ -1,0 +1,180 @@
+"""Tests for Firebase ID token verification, SDA Access IDs, multi-provider AI, and Settings UI."""
+
+from __future__ import annotations
+
+import base64
+import datetime
+import json
+import re
+import time
+from pathlib import Path
+from unittest.mock import MagicMock, patch
+
+from cryptography import x509
+from cryptography.hazmat.primitives import hashes, serialization
+from cryptography.hazmat.primitives.asymmetric import padding, rsa
+from cryptography.x509.oid import NameOID
+from starlette.testclient import TestClient
+
+import app as app_module
+from services.auth_service import verify_firebase_id_token, workspace_id_for_uid
+from services.gemini_service import GeminiService, request_ai_config
+
+
+def _make_test_cert_and_key():
+    key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+    subject = issuer = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "test-firebase")])
+    now = datetime.datetime.now(datetime.timezone.utc)
+    cert = (
+        x509.CertificateBuilder()
+        .subject_name(subject)
+        .issuer_name(issuer)
+        .public_key(key.public_key())
+        .serial_number(x509.random_serial_number())
+        .not_valid_before(now - datetime.timedelta(minutes=5))
+        .not_valid_after(now + datetime.timedelta(days=1))
+        .sign(key, hashes.SHA256())
+    )
+    pem = cert.public_bytes(serialization.Encoding.PEM).decode("utf-8")
+    return key, pem
+
+
+def _b64url(data: bytes) -> str:
+    return base64.urlsafe_b64encode(data).rstrip(b"=").decode("ascii")
+
+
+def _sign_jwt(private_key, payload: dict, kid: str = "test-kid") -> str:
+    header = {"alg": "RS256", "kid": kid, "typ": "JWT"}
+    h = _b64url(json.dumps(header).encode("utf-8"))
+    p = _b64url(json.dumps(payload).encode("utf-8"))
+    sig = private_key.sign(f"{h}.{p}".encode("ascii"), padding.PKCS1v15(), hashes.SHA256())
+    return f"{h}.{p}.{_b64url(sig)}"
+
+
+def test_verify_firebase_id_token_valid_and_invalid():
+    key, pem = _make_test_cert_and_key()
+    other_key, _ = _make_test_cert_and_key()
+    now = int(time.time())
+    certs = {"test-kid": pem}
+
+    valid_payload = {
+        "aud": "innate-zoo-f4flp",
+        "iss": "https://securetoken.google.com/innate-zoo-f4flp",
+        "sub": "firebase-uid-12345",
+        "email": "student@example.com",
+        "name": "Dev Student",
+        "iat": now - 10,
+        "exp": now + 3600,
+        "auth_time": now - 10,
+        "firebase": {"sign_in_provider": "google.com"},
+    }
+    tok = _sign_jwt(key, valid_payload)
+    user = verify_firebase_id_token(tok, project_id="innate-zoo-f4flp", certs_override=certs)
+    assert user is not None
+    assert user.uid == "firebase-uid-12345"
+    assert user.email == "student@example.com"
+    assert user.sign_in_provider == "google"
+
+    # Expired token rejected
+    expired = dict(valid_payload, exp=now - 120)
+    assert verify_firebase_id_token(_sign_jwt(key, expired), project_id="innate-zoo-f4flp", certs_override=certs) is None
+
+    # Wrong audience rejected
+    wrong_aud = dict(valid_payload, aud="other-project")
+    assert verify_firebase_id_token(_sign_jwt(key, wrong_aud), project_id="innate-zoo-f4flp", certs_override=certs) is None
+
+    # Forged signature rejected
+    forged = _sign_jwt(other_key, valid_payload)
+    assert verify_firebase_id_token(forged, project_id="innate-zoo-f4flp", certs_override=certs) is None
+
+
+def test_account_profile_auto_issues_and_rotates_sda_access_id(tmp_path: Path):
+    services = app_module.build_services(
+        db_path=tmp_path / "test.db",
+        chroma_dir=tmp_path / "chroma",
+    )
+    key, pem = _make_test_cert_and_key()
+    now = int(time.time())
+    tok = _sign_jwt(
+        key,
+        {
+            "aud": "innate-zoo-f4flp",
+            "iss": "https://securetoken.google.com/innate-zoo-f4flp",
+            "sub": "uid-alpha",
+            "email": "alpha@example.com",
+            "name": "Alpha",
+            "iat": now - 5,
+            "exp": now + 3600,
+            "firebase": {"sign_in_provider": "google.com"},
+        },
+    )
+
+    test_app = app_module.create_app(services=services)
+    client = TestClient(test_app)
+
+    # Unauthenticated account endpoint returns 401
+    assert client.get("/api/account/profile").status_code == 401
+
+    with patch("app.verify_firebase_id_token") as mock_verify:
+        mock_verify.side_effect = lambda t: verify_firebase_id_token(
+            t, project_id="innate-zoo-f4flp", certs_override={"test-kid": pem}
+        )
+        res = client.post(
+            "/api/account/profile",
+            headers={"Authorization": f"Bearer {tok}"},
+            json={"display_name": "Alpha Student"},
+        )
+        assert res.status_code == 200
+        acct = res.json()["account"]
+        assert acct["uid"] == "uid-alpha"
+        assert acct["sda_access_id"].startswith("sda_")
+        first_id = acct["sda_access_id"]
+
+        # Calling again preserves the same SDA Access ID
+        res2 = client.get("/api/account/profile", headers={"Authorization": f"Bearer {tok}"})
+        assert res2.status_code == 200
+        assert res2.json()["account"]["sda_access_id"] == first_id
+
+        # Rotate issues a new SDA Access ID
+        res3 = client.post("/api/account/rotate-access-id", headers={"Authorization": f"Bearer {tok}"})
+        assert res3.status_code == 200
+        rotated = res3.json()["account"]["sda_access_id"]
+        assert rotated.startswith("sda_") and rotated != first_id
+
+        # Workspace ID mapping is deterministic and distinct from raw UID
+        assert workspace_id_for_uid("uid-alpha").startswith("u_")
+        assert len(workspace_id_for_uid("uid-alpha")) == 32
+
+
+def test_multi_provider_groq_routing_does_not_leak():
+    svc = GeminiService()
+    mock_resp = MagicMock()
+    mock_resp.status_code = 200
+    mock_resp.json.return_value = {"choices": [{"message": {"content": "OK"}}]}
+
+    with patch("services.gemini_service.httpx.post", return_value=mock_resp) as mock_post:
+        with request_ai_config(provider="groq", api_key="gsk_test_key_1234567890", model="llama-3.1-8b-instant"):
+            ok, msg = svc.test_connection()
+            assert ok is True
+            assert "Groq" in msg
+            called_url = mock_post.call_args[0][0]
+            assert "api.groq.com/openai/v1/chat/completions" in called_url
+            assert mock_post.call_args[1]["json"]["model"] == "llama-3.1-8b-instant"
+
+    # Outside request context, key must NOT leak onto shared service instance
+    assert svc.active_provider != "groq"
+
+
+def test_settings_view_has_no_api_key_input_and_modals_exist():
+    html = Path("study.html").read_text(encoding="utf-8")
+    m = re.search(r'<section class="sb-view[^"]*" data-view="Settings">([\s\S]*?)</section>', html)
+    assert m is not None
+    settings_html = m.group(1)
+    assert 'type="password"' not in settings_html
+    assert "settingsGeminiKeyInput" not in settings_html
+    assert "Account &amp; AI Engine" in settings_html
+    assert 'id="authModal"' in html
+    assert 'id="freeAiModal"' in html
+    assert "Continue with Google" in html
+    assert "Phone OTP" in html
+    assert "Groq" in html and "OpenRouter" in html

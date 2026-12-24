@@ -22,6 +22,7 @@ from starlette.responses import FileResponse, JSONResponse, Response
 from starlette.routing import Route
 
 from config import (
+    AI_PROVIDERS,
     APP_SUBTITLE,
     APP_TITLE,
     APP_VERSION,
@@ -36,10 +37,18 @@ from config import (
     QUIZ_DIFFICULTIES,
     QUIZ_QUESTION_COUNTS,
     SUMMARY_TYPES,
+    get_public_ai_providers,
     get_sarvam_api_key,
 )
 from database.db import DatabaseManager, request_workspace
 from services.analytics_service import AnalyticsService
+from services.auth_service import (
+    get_current_user,
+    load_firebase_client_config,
+    request_user,
+    verify_firebase_id_token,
+    workspace_id_for_uid,
+)
 from services.chroma_service import ChromaService
 from services.document_service import (
     DocumentProcessingError,
@@ -47,7 +56,7 @@ from services.document_service import (
     DuplicateDocumentError,
 )
 from services.embedding_service import EmbeddingService
-from services.gemini_service import GeminiService, request_gemini_key
+from services.gemini_service import GeminiService, request_ai_config, request_gemini_key
 from services.quiz_service import QuizService, QuizServiceError
 from services.rag_service import RAGService, RAGServiceError
 from services.summary_service import SummaryService, SummaryServiceError
@@ -142,13 +151,58 @@ def _read_preferences(services: ServiceContainer) -> dict[str, Any]:
     ui_scale = db.get_setting("ui_scale", "normal")
     if ui_scale not in ("compact", "normal", "large"):
         ui_scale = "normal"
+    raw_status = services.gemini_service.active_status() if hasattr(services.gemini_service, "active_status") else None
+    configured = bool(services.gemini_service.is_configured())
+    model_name = str(services.gemini_service.model_name or DEFAULT_GEMINI_MODEL)
+    ai_status = raw_status if isinstance(raw_status, dict) else {
+        "configured": configured,
+        "provider": "gemini" if configured else "auto",
+        "provider_name": "Gemini" if configured else "Inbuilt AI",
+        "model": model_name,
+        "source": "inbuilt" if configured else "none",
+    }
     return {
         "default_difficulty": diff,
         "theme": theme,
         "ui_scale": ui_scale,
-        "gemini_configured": services.gemini_service.is_configured(),
-        "gemini_model": services.gemini_service.model_name or DEFAULT_GEMINI_MODEL,
+        "gemini_configured": configured,
+        "gemini_model": model_name,
+        "ai_status": ai_status,
         "sarvam_configured": bool(get_sarvam_api_key()),
+    }
+
+
+def _get_or_create_account_payload(
+    services: ServiceContainer,
+    *,
+    display_name: str = "",
+    email: str = "",
+    phone_number: str = "",
+    preferred_ai_provider: str | None = None,
+) -> dict[str, Any] | None:
+    user = get_current_user()
+    if user is None:
+        return None
+    ws_id = workspace_id_for_uid(user.uid)
+    row = services.db.upsert_user_account(
+        uid=user.uid,
+        workspace_id=ws_id,
+        display_name=display_name or user.name,
+        email=user.email or email,
+        phone_number=user.phone_number or phone_number,
+        provider=user.sign_in_provider,
+        preferred_ai_provider=preferred_ai_provider,
+    )
+    return {
+        "uid": row.get("uid", user.uid),
+        "sda_access_id": row.get("sda_access_id", ""),
+        "display_name": row.get("display_name", user.name),
+        "email": row.get("email", user.email),
+        "phone_number": row.get("phone_number", user.phone_number),
+        "picture": user.picture,
+        "provider": row.get("provider", user.sign_in_provider),
+        "preferred_ai_provider": row.get("preferred_ai_provider", "auto"),
+        "created_at": row.get("created_at", ""),
     }
 
 
@@ -213,7 +267,10 @@ async def api_bootstrap(request: Request) -> JSONResponse:
                 "quiz_question_counts": QUIZ_QUESTION_COUNTS,
                 "summary_types": SUMMARY_TYPES,
                 "max_upload_size_mb": MAX_UPLOAD_SIZE_MB,
+                "ai_providers": get_public_ai_providers(),
+                "firebase": load_firebase_client_config(),
             },
+            "account": _get_or_create_account_payload(services),
             "preferences": _read_preferences(services),
             "dashboard": services.analytics_service.get_dashboard_summary(),
             "documents": services.document_service.list_documents(),
@@ -669,7 +726,7 @@ async def api_generate_cheatsheet(request: Request) -> JSONResponse:
 
     if not services.gemini_service.is_configured():
         return JSONResponse(
-            {"error": "Add your Gemini API key in Settings (saved only in your browser) or set GEMINI_API_KEY in .env to extract AI cheat sheets."},
+            {"error": "No AI provider is active yet. Open 'Connect Free AI' to link a free key (Gemini, Groq, OpenRouter, Mistral, or Hugging Face) or configure an inbuilt server key."},
             status_code=400,
         )
 
@@ -736,7 +793,59 @@ async def api_save_settings(request: Request) -> JSONResponse:
 async def api_test_gemini(request: Request) -> JSONResponse:
     services = _get_services(request)
     ok, msg = await run_in_threadpool(services.gemini_service.test_connection)
-    return JSONResponse({"ok": ok, "message": msg}, status_code=200 if ok else 400)
+    raw_status = services.gemini_service.active_status() if hasattr(services.gemini_service, "active_status") else None
+    status = raw_status if isinstance(raw_status, dict) else {"configured": bool(ok)}
+    return JSONResponse({"ok": ok, "message": msg, "ai_status": status}, status_code=200 if ok else 400)
+
+
+async def api_account_profile(request: Request) -> JSONResponse:
+    """Return or update the signed-in Firebase user's profile and auto-issued SDA Access ID."""
+    user = get_current_user()
+    if user is None:
+        return JSONResponse({"error": "Please sign in first to manage your SDA account."}, status_code=401)
+    services = _get_services(request)
+    if request.method == "POST":
+        body = await _parse_json(request)
+        pref = str(body.get("preferred_ai_provider") or "").strip().lower()
+        if pref and pref not in AI_PROVIDERS:
+            pref = "auto"
+        account = _get_or_create_account_payload(
+            services,
+            display_name=str(body.get("display_name") or ""),
+            email=str(body.get("email") or ""),
+            phone_number=str(body.get("phone_number") or ""),
+            preferred_ai_provider=pref or None,
+        )
+        return JSONResponse({"account": account, "preferences": _read_preferences(services)})
+    return JSONResponse({"account": _get_or_create_account_payload(services), "preferences": _read_preferences(services)})
+
+
+async def api_account_rotate_access_id(request: Request) -> JSONResponse:
+    """Rotate the signed-in user's personal SDA Access ID."""
+    user = get_current_user()
+    if user is None:
+        return JSONResponse({"error": "Please sign in first to rotate your SDA Access ID."}, status_code=401)
+    services = _get_services(request)
+    # Ensure account exists before rotating
+    _get_or_create_account_payload(services)
+    row = services.db.rotate_sda_access_id(user.uid)
+    if not row:
+        return JSONResponse({"error": "Account not found."}, status_code=404)
+    return JSONResponse(
+        {
+            "account": {
+                "uid": row["uid"],
+                "sda_access_id": row["sda_access_id"],
+                "display_name": row["display_name"],
+                "email": row["email"],
+                "phone_number": row["phone_number"],
+                "picture": user.picture,
+                "provider": row["provider"],
+                "preferred_ai_provider": row["preferred_ai_provider"],
+                "created_at": row["created_at"],
+            }
+        }
+    )
 
 
 async def api_tts_voice(request: Request) -> Response:
@@ -795,17 +904,40 @@ _WORKSPACE_ID_RE = re.compile(r"^[a-f0-9]{32}$")
 
 
 class _RequestGeminiKeyMiddleware(BaseHTTPMiddleware):
-    """Isolate every browser/device workspace via cookie and bind optional per-request Gemini key."""
+    """Scope workspace by verified Firebase UID (or guest cookie) and bind per-request AI config."""
 
     async def dispatch(self, request: Request, call_next):
+        verified_user = None
+        auth_header = (request.headers.get("authorization") or "").strip()
+        if auth_header.lower().startswith("bearer "):
+            raw_token = auth_header[7:].strip()
+            if raw_token:
+                verified_user = await run_in_threadpool(verify_firebase_id_token, raw_token)
+
         raw_ws = (request.cookies.get(_WORKSPACE_COOKIE) or "").strip()
         is_new_ws = not bool(_WORKSPACE_ID_RE.match(raw_ws))
-        ws_id = secrets.token_hex(16) if is_new_ws else raw_ws
+        guest_ws_id = secrets.token_hex(16) if is_new_ws else raw_ws
+        ws_id = workspace_id_for_uid(verified_user.uid) if verified_user else guest_ws_id
 
-        raw_key = (request.headers.get("x-gemini-api-key") or "").strip()
-        with request_workspace(ws_id):
-            if raw_key and validate_api_key_format(raw_key):
-                with request_gemini_key(raw_key):
+        # Multi-platform per-request AI headers (legacy X-Gemini-Api-Key still supported)
+        raw_provider = (request.headers.get("x-ai-provider") or "").strip().lower()
+        raw_model = (request.headers.get("x-ai-model") or "").strip()
+        raw_ai_key = (request.headers.get("x-ai-api-key") or "").strip()
+        raw_legacy_key = (request.headers.get("x-gemini-api-key") or "").strip()
+
+        chosen_key = ""
+        chosen_provider = raw_provider if raw_provider in AI_PROVIDERS else ""
+        if raw_ai_key and validate_api_key_format(raw_ai_key):
+            chosen_key = raw_ai_key
+            if not chosen_provider or chosen_provider == "auto":
+                chosen_provider = "gemini"
+        elif raw_legacy_key and validate_api_key_format(raw_legacy_key):
+            chosen_key = raw_legacy_key
+            chosen_provider = "gemini"
+
+        with request_user(verified_user), request_workspace(ws_id):
+            if chosen_key or chosen_provider or raw_model:
+                with request_ai_config(provider=chosen_provider, api_key=chosen_key, model=raw_model):
                     response = await call_next(request)
             else:
                 response = await call_next(request)
@@ -815,7 +947,7 @@ class _RequestGeminiKeyMiddleware(BaseHTTPMiddleware):
             is_https = proto.split(",")[0].strip() == "https"
             response.set_cookie(
                 key=_WORKSPACE_COOKIE,
-                value=ws_id,
+                value=guest_ws_id,
                 max_age=365 * 24 * 60 * 60,
                 path="/",
                 httponly=True,
@@ -833,6 +965,8 @@ def create_app(services: ServiceContainer | None = None) -> Starlette:
         Route("/favicon.ico", favicon_empty, methods=["GET"]),
         Route("/api/bootstrap", api_bootstrap, methods=["GET"]),
         Route("/api/dashboard", api_dashboard, methods=["GET"]),
+        Route("/api/account/profile", api_account_profile, methods=["GET", "POST"]),
+        Route("/api/account/rotate-access-id", api_account_rotate_access_id, methods=["POST"]),
         Route("/api/documents", api_list_documents, methods=["GET"]),
         Route("/api/documents/upload", api_upload_documents, methods=["POST"]),
         Route("/api/documents/{doc_id}/chunks", api_document_chunks, methods=["GET"]),
@@ -851,6 +985,7 @@ def create_app(services: ServiceContainer | None = None) -> Starlette:
         Route("/api/performance/{result_id}", api_performance_detail, methods=["GET"]),
         Route("/api/settings", api_save_settings, methods=["POST"]),
         Route("/api/settings/test-gemini", api_test_gemini, methods=["POST"]),
+        Route("/api/ai/test", api_test_gemini, methods=["POST"]),
         Route("/api/voice", api_tts_voice, methods=["POST"]),
     ]
     application = Starlette(

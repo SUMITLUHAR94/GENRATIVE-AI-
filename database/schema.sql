@@ -68,9 +68,23 @@ CREATE TABLE IF NOT EXISTS app_settings (
     PRIMARY KEY (workspace_id, key)
 );
 
+CREATE TABLE IF NOT EXISTS user_accounts (
+    uid TEXT PRIMARY KEY,
+    workspace_id TEXT NOT NULL UNIQUE,
+    sda_access_id TEXT NOT NULL UNIQUE,
+    display_name TEXT NOT NULL DEFAULT '',
+    email TEXT NOT NULL DEFAULT '',
+    phone_number TEXT NOT NULL DEFAULT '',
+    provider TEXT NOT NULL DEFAULT 'google',
+    preferred_ai_provider TEXT NOT NULL DEFAULT 'auto',
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+
 CREATE INDEX IF NOT EXISTS idx_documents_ws_hash ON documents(workspace_id, file_hash);
 CREATE INDEX IF NOT EXISTS idx_documents_ws_date ON documents(workspace_id, upload_date);
 CREATE INDEX IF NOT EXISTS idx_quizzes_ws_document ON quizzes(workspace_id, document_id);
 CREATE INDEX IF NOT EXISTS idx_quiz_results_ws_quiz ON quiz_results(workspace_id, quiz_id);
 CREATE INDEX IF NOT EXISTS idx_quiz_answers_result ON quiz_answers(result_id);
 CREATE INDEX IF NOT EXISTS idx_chat_ws_session ON chat_history(workspace_id, session_id);
+CREATE INDEX IF NOT EXISTS idx_user_accounts_ws ON user_accounts(workspace_id);

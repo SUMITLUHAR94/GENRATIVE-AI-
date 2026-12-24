@@ -105,3 +105,149 @@ def get_sarvam_api_key(session_override: str | None = None) -> str:
     if val and val not in {"your_sarvam_api_key_here", "your_api_key_here"}:
         return val
     return ""
+
+
+# Multi-platform free-tier AI provider registry (OpenAI-compatible + native Gemini)
+AI_PROVIDERS: dict[str, dict[str, object]] = {
+    "auto": {
+        "id": "auto",
+        "name": "SDA Inbuilt AI (Auto)",
+        "short_name": "Inbuilt AI",
+        "badge": "Built-in",
+        "protocol": "auto",
+        "base_url": "",
+        "key_url": "",
+        "env_vars": (),
+        "default_model": "",
+        "models": [],
+        "description": "Uses the server's inbuilt AI key when configured (Gemini, Groq, OpenRouter, Mistral, or Hugging Face).",
+    },
+    "gemini": {
+        "id": "gemini",
+        "name": "Google Gemini (Free Tier)",
+        "short_name": "Gemini",
+        "badge": "Free Tier",
+        "protocol": "gemini",
+        "base_url": "",
+        "key_url": "https://aistudio.google.com/apikey",
+        "env_vars": ("GEMINI_API_KEY", "GOOGLE_API_KEY", "api_key"),
+        "default_model": DEFAULT_GEMINI_MODEL,
+        "models": ["gemini-2.5-flash", "gemini-2.5-flash-lite"],
+        "description": "Fast multimodal AI from Google AI Studio with generous free tier.",
+    },
+    "groq": {
+        "id": "groq",
+        "name": "Groq Cloud (Free & Fast)",
+        "short_name": "Groq",
+        "badge": "Free Tier",
+        "protocol": "openai",
+        "base_url": "https://api.groq.com/openai/v1",
+        "key_url": "https://console.groq.com/keys",
+        "env_vars": ("GROQ_API_KEY",),
+        "default_model": "llama-3.3-70b-versatile",
+        "models": ["llama-3.3-70b-versatile", "llama-3.1-8b-instant"],
+        "description": "Ultra-fast open models (Llama 3.3) with free API key from Groq Console.",
+    },
+    "openrouter": {
+        "id": "openrouter",
+        "name": "OpenRouter (Free Models)",
+        "short_name": "OpenRouter",
+        "badge": "Free Models",
+        "protocol": "openai",
+        "base_url": "https://openrouter.ai/api/v1",
+        "key_url": "https://openrouter.ai/keys",
+        "env_vars": ("OPENROUTER_API_KEY",),
+        "default_model": "meta-llama/llama-3.3-70b-instruct:free",
+        "models": [
+            "meta-llama/llama-3.3-70b-instruct:free",
+            "google/gemma-3-27b-it:free",
+            "deepseek/deepseek-chat:free",
+        ],
+        "description": "One key for multiple free open-source models across providers.",
+    },
+    "mistral": {
+        "id": "mistral",
+        "name": "Mistral AI (Free Experiment)",
+        "short_name": "Mistral",
+        "badge": "Free Tier",
+        "protocol": "openai",
+        "base_url": "https://api.mistral.ai/v1",
+        "key_url": "https://console.mistral.ai/api-keys",
+        "env_vars": ("MISTRAL_API_KEY",),
+        "default_model": "mistral-small-latest",
+        "models": ["mistral-small-latest", "open-mistral-nemo"],
+        "description": "Strong multilingual reasoning models with Mistral's free experiment plan.",
+    },
+    "huggingface": {
+        "id": "huggingface",
+        "name": "Hugging Face (Free Inference)",
+        "short_name": "Hugging Face",
+        "badge": "Free Tier",
+        "protocol": "openai",
+        "base_url": "https://router.huggingface.co/v1",
+        "key_url": "https://huggingface.co/settings/tokens",
+        "env_vars": ("HF_API_KEY", "HUGGINGFACE_API_KEY"),
+        "default_model": "Qwen/Qwen2.5-7B-Instruct",
+        "models": ["Qwen/Qwen2.5-7B-Instruct", "meta-llama/Llama-3.1-8B-Instruct"],
+        "description": "Free inference router tokens from Hugging Face account settings.",
+    },
+}
+
+_PLACEHOLDER_KEYS = {
+    "your_api_key_here",
+    "your_actual_gemini_api_key",
+    "your_sarvam_api_key_here",
+    "your_groq_api_key_here",
+    "your_openrouter_api_key_here",
+}
+
+
+def get_provider_env_key(provider_id: str) -> str:
+    """Return a configured server-side env API key for a given provider ID."""
+    meta = AI_PROVIDERS.get(provider_id)
+    if not meta:
+        return ""
+    for env_var in meta.get("env_vars", ()):
+        val = os.getenv(str(env_var), "").strip().strip('"').strip("'")
+        if val and val not in _PLACEHOLDER_KEYS:
+            return val
+    return ""
+
+
+def get_inbuilt_ai_provider() -> tuple[str, str, str]:
+    """Return (provider_id, api_key, default_model) for the first configured inbuilt server key."""
+    for pid in ("gemini", "groq", "openrouter", "mistral", "huggingface"):
+        key = get_provider_env_key(pid)
+        if key:
+            meta = AI_PROVIDERS[pid]
+            model = str(meta["default_model"])
+            if pid == "gemini":
+                model = get_gemini_model()
+            return pid, key, model
+    return "", "", ""
+
+
+def get_public_ai_providers() -> list[dict[str, object]]:
+    """Return frontend-safe provider metadata (never exposes secret values)."""
+    items: list[dict[str, object]] = []
+    for pid, meta in AI_PROVIDERS.items():
+        server_configured = (
+            bool(get_inbuilt_ai_provider()[0])
+            if pid == "auto"
+            else bool(get_provider_env_key(pid))
+        )
+        items.append(
+            {
+                "id": pid,
+                "name": meta["name"],
+                "short_name": meta["short_name"],
+                "badge": meta["badge"],
+                "key_url": meta["key_url"],
+                "default_model": meta["default_model"],
+                "models": list(meta["models"]),
+                "description": meta["description"],
+                "server_configured": server_configured,
+            }
+        )
+    return items
+

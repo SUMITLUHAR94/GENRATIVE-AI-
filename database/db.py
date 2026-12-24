@@ -559,3 +559,102 @@ class DatabaseManager:
                 """,
                 (ws_id, key, str(value), updated_at),
             )
+
+    # ------------------------------------------------------------------
+    # User Accounts (Firebase-authenticated profiles + SDA Access ID)
+    # ------------------------------------------------------------------
+    def get_user_account(self, uid: str) -> dict[str, Any] | None:
+        with self.get_connection() as conn:
+            row = conn.execute(
+                "SELECT * FROM user_accounts WHERE uid = ?",
+                (uid,),
+            ).fetchone()
+            return dict(row) if row else None
+
+    def upsert_user_account(
+        self,
+        *,
+        uid: str,
+        workspace_id: str,
+        display_name: str = "",
+        email: str = "",
+        phone_number: str = "",
+        provider: str = "google",
+        preferred_ai_provider: str | None = None,
+    ) -> dict[str, Any]:
+        """Create or update a verified user account, auto-provisioning an SDA Access ID once."""
+        import secrets
+
+        now = _utc_now_iso()
+        with self.get_connection() as conn:
+            existing = conn.execute(
+                "SELECT * FROM user_accounts WHERE uid = ?",
+                (uid,),
+            ).fetchone()
+            if existing is None:
+                access_id = f"sda_{secrets.token_hex(12)}"
+                pref_provider = (preferred_ai_provider or "auto").strip() or "auto"
+                conn.execute(
+                    """
+                    INSERT INTO user_accounts (
+                        uid, workspace_id, sda_access_id, display_name, email,
+                        phone_number, provider, preferred_ai_provider, created_at, updated_at
+                    )
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    (
+                        uid,
+                        workspace_id,
+                        access_id,
+                        display_name.strip()[:120],
+                        email.strip()[:160],
+                        phone_number.strip()[:40],
+                        provider.strip()[:40] or "google",
+                        pref_provider[:40],
+                        now,
+                        now,
+                    ),
+                )
+            else:
+                new_name = display_name.strip()[:120] or str(existing["display_name"] or "")
+                new_email = email.strip()[:160] or str(existing["email"] or "")
+                new_phone = phone_number.strip()[:40] or str(existing["phone_number"] or "")
+                new_provider = provider.strip()[:40] or str(existing["provider"] or "google")
+                new_pref = (
+                    (preferred_ai_provider or "").strip()[:40]
+                    or str(existing["preferred_ai_provider"] or "auto")
+                )
+                conn.execute(
+                    """
+                    UPDATE user_accounts
+                    SET display_name = ?, email = ?, phone_number = ?,
+                        provider = ?, preferred_ai_provider = ?, updated_at = ?
+                    WHERE uid = ?
+                    """,
+                    (new_name, new_email, new_phone, new_provider, new_pref, now, uid),
+                )
+            row = conn.execute(
+                "SELECT * FROM user_accounts WHERE uid = ?",
+                (uid,),
+            ).fetchone()
+            return dict(row) if row else {}
+
+    def rotate_sda_access_id(self, uid: str) -> dict[str, Any] | None:
+        """Issue a fresh personal SDA Access ID for an existing verified account."""
+        import secrets
+
+        now = _utc_now_iso()
+        new_id = f"sda_{secrets.token_hex(12)}"
+        with self.get_connection() as conn:
+            cur = conn.execute(
+                "UPDATE user_accounts SET sda_access_id = ?, updated_at = ? WHERE uid = ?",
+                (new_id, now, uid),
+            )
+            if cur.rowcount == 0:
+                return None
+            row = conn.execute(
+                "SELECT * FROM user_accounts WHERE uid = ?",
+                (uid,),
+            ).fetchone()
+            return dict(row) if row else None
+

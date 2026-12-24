@@ -1341,6 +1341,84 @@ body.sda-splash-active .sb-shell {
     pointer-events: auto !important;
   }
 }
+    /* Account, Auth & Free AI Platform UI */
+    .sda-avatar {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      object-fit: cover;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(135deg, #c0392b, #e67e22);
+      color: #fff;
+      font-size: 0.7rem;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+    .sda-avatar-lg {
+      width: 52px;
+      height: 52px;
+      font-size: 1.25rem;
+    }
+    .sda-provider-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+      gap: 0.65rem;
+    }
+    .sda-provider-card {
+      text-align: left;
+      border: 1px solid var(--bs-border-color);
+      border-radius: 0.85rem;
+      padding: 0.75rem 0.85rem;
+      background: var(--bs-body-bg);
+      color: inherit;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+      cursor: pointer;
+    }
+    .sda-provider-card:hover {
+      border-color: rgba(var(--bs-primary-rgb), 0.55);
+    }
+    .sda-provider-card.active {
+      border-color: var(--bs-primary);
+      background: rgba(var(--bs-primary-rgb), 0.08);
+      box-shadow: 0 0 0 2px rgba(var(--bs-primary-rgb), 0.16);
+    }
+    .sda-access-box {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.84rem;
+      background: var(--bs-tertiary-bg);
+      border: 1px dashed var(--bs-border-color);
+      border-radius: 0.65rem;
+      padding: 0.55rem 0.75rem;
+      word-break: break-all;
+    }
+    .sda-google-btn {
+      background: #fff;
+      color: #1f1f1f;
+      border: 1px solid #dadce0;
+      font-weight: 600;
+      min-height: 44px;
+    }
+    .sda-google-btn:hover {
+      background: #f7f8f8;
+      color: #111;
+    }
+    [data-bs-theme="dark"] .sda-google-btn {
+      background: #1f1f1f;
+      color: #f1f3f4;
+      border-color: #3c4043;
+    }
+    @media (max-width: 575.98px) {
+      .sb-topbar .btn {
+        min-height: 36px;
+        padding-left: 0.55rem !important;
+        padding-right: 0.55rem !important;
+      }
+      .sda-provider-grid {
+        grid-template-columns: 1fr;
+      }
+    }
   </style>
 </head>
 <body class="sda-splash-active">
@@ -1405,7 +1483,15 @@ body.sda-splash-active .sb-shell {
           <span class="sb-badge sb-badge-info w-100 text-center">⏱️ Focus: <strong id="sidebarTimerTextDesktop">25:00</strong></span>
         </div>
         <div>Notes Indexed: <strong id="statDocsDesktop">0</strong></div>
-        <div>Gemini API: <strong id="statApiDesktop">Checking...</strong></div>
+        <div>AI Engine: <strong id="statApiDesktop">Checking...</strong></div>
+        <div class="d-flex gap-1 mt-2">
+          <button type="button" class="btn btn-sm btn-outline-primary flex-fill" id="sidebarAuthBtn">
+            <i class="bi bi-person-circle me-1"></i>Sign In
+          </button>
+          <button type="button" class="btn btn-sm btn-outline-secondary" id="sidebarFreeAiBtn" title="Connect Free AI Platform" aria-label="Connect Free AI Platform">
+            <i class="bi bi-cpu"></i>
+          </button>
+        </div>
       </div>
     </aside>
 
@@ -1428,9 +1514,19 @@ body.sda-splash-active .sb-shell {
             <button type="button" class="btn btn-sm sb-seg-btn flex-fill" data-theme="Dark">🌙 Dark</button>
           </div>
         </div>
-        <div class="small text-body-secondary mt-auto">
-          <div>Notes Indexed: <strong id="statDocsMobile">0</strong></div>
-          <div>Gemini API: <strong id="statApiMobile">Checking...</strong></div>
+        <div class="small text-body-secondary mt-auto d-flex flex-column gap-2">
+          <div>
+            <div>Notes Indexed: <strong id="statDocsMobile">0</strong></div>
+            <div>AI Engine: <strong id="statApiMobile">Checking...</strong></div>
+          </div>
+          <div class="d-flex gap-2">
+            <button type="button" class="btn btn-sm btn-outline-primary flex-fill" id="mobileDrawerAuthBtn">
+              <i class="bi bi-person-circle me-1"></i>Sign In
+            </button>
+            <button type="button" class="btn btn-sm btn-outline-secondary flex-fill" id="mobileDrawerFreeAiBtn">
+              <i class="bi bi-cpu me-1"></i>Free AI
+            </button>
+          </div>
         </div>
       </div>
     </div>
@@ -1445,16 +1541,24 @@ body.sda-splash-active .sb-shell {
             <span class="text-body-secondary d-none d-sm-inline">/</span>
             <strong class="text-truncate" id="topbarViewName">Dashboard</strong>
           </div>
-          <div class="d-flex align-items-center gap-2 ms-auto flex-shrink-0">
+          <div class="d-flex align-items-center gap-1 gap-sm-2 ms-auto flex-shrink-0">
             <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-2 px-sm-3" id="openCmdPaletteBtn" title="Quick Jump (Ctrl+K)" aria-label="Quick Jump">
-              <i class="bi bi-search"></i><span class="d-none d-sm-inline ms-1">Quick Jump</span><kbd class="ms-1 d-none d-lg-inline">Ctrl+K</kbd>
+              <i class="bi bi-search"></i><span class="d-none d-md-inline ms-1">Quick Jump</span><kbd class="ms-1 d-none d-xl-inline">Ctrl+K</kbd>
             </button>
-            <div class="sb-seg-group sb-scale-group d-flex align-items-center gap-1" id="uiScaleGroup" title="Adjust page scale">
+            <button type="button" class="btn btn-sm btn-outline-warning rounded-pill px-2 px-sm-3 d-inline-flex align-items-center gap-1" id="openFreeAiModalBtn" title="AI Engine & Free Platforms" aria-label="Connect Free AI">
+              <i class="bi bi-cpu"></i><span class="d-none d-sm-inline" id="topbarAiLabel">AI Engine</span>
+            </button>
+            <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-2 px-sm-3 d-inline-flex align-items-center gap-1" id="openAuthModalBtn" title="Account & Sign In" aria-label="Sign In">
+              <span id="topbarAuthAvatar" class="d-none"></span>
+              <i class="bi bi-person-circle" id="topbarAuthIcon"></i>
+              <span class="d-none d-sm-inline" id="topbarAuthLabel">Sign In</span>
+            </button>
+            <div class="sb-seg-group sb-scale-group d-none d-md-flex align-items-center gap-1" id="uiScaleGroup" title="Adjust page scale">
               <button type="button" class="btn btn-sm sb-seg-btn" data-scale="compact">A-</button>
               <button type="button" class="btn btn-sm sb-seg-btn active" data-scale="normal">A</button>
               <button type="button" class="btn btn-sm sb-seg-btn" data-scale="large">A+</button>
             </div>
-            <button type="button" class="btn btn-sm btn-primary rounded-pill px-3 sb-qa-btn d-none d-sm-inline-flex align-items-center" data-go="Study Studio">
+            <button type="button" class="btn btn-sm btn-primary rounded-pill px-3 sb-qa-btn d-none d-xl-inline-flex align-items-center" data-go="Study Studio">
               📖 Study Studio
             </button>
           </div>
@@ -1474,12 +1578,17 @@ body.sda-splash-active .sb-shell {
 
           <div class="alert alert-warning d-none mb-4 d-flex flex-wrap align-items-center justify-content-between gap-2" id="dashApiWarning">
             <span>
-              <i class="bi bi-exclamation-triangle-fill me-2"></i>
-              Gemini API key is not configured yet. Add your key in <strong>Settings</strong> (saved only in your browser) to enable AI Summaries, Quizzes, and the AI Tutor.
+              <i class="bi bi-cpu-fill me-2"></i>
+              No AI engine is connected yet. Open <strong>Connect Free AI</strong> to link a free key (Gemini, Groq, OpenRouter, Mistral, or Hugging Face) or sign in to manage your account.
             </span>
-            <button type="button" class="btn btn-sm btn-warning fw-semibold text-nowrap sb-qa-btn" data-go="Settings">
-              <i class="bi bi-key-fill me-1"></i>Add Key in Settings
-            </button>
+            <div class="d-flex flex-wrap gap-2">
+              <button type="button" class="btn btn-sm btn-warning fw-semibold text-nowrap" id="dashOpenFreeAiBtn">
+                <i class="bi bi-cpu me-1"></i>Connect Free AI
+              </button>
+              <button type="button" class="btn btn-sm btn-outline-dark fw-semibold text-nowrap" id="dashOpenAuthBtn">
+                <i class="bi bi-person-circle me-1"></i>Sign In
+              </button>
+            </div>
           </div>
 
           <div class="row g-3 mb-4">
@@ -2040,24 +2149,23 @@ body.sda-splash-active .sb-shell {
 
           <div class="sb-card mt-4">
             <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
-              <h5 class="fw-bold mb-0"><i class="bi bi-key-fill me-2 text-primary"></i>Gemini API Key <span class="badge rounded-pill text-bg-light border fw-normal ms-1">Saved in browser only</span></h5>
-              <span class="sb-badge" id="settingsGeminiStatus">Missing Key</span>
+              <h5 class="fw-bold mb-0"><i class="bi bi-person-badge-fill me-2 text-primary"></i>Account &amp; AI Engine</h5>
+              <span class="sb-badge" id="settingsAiEngineBadge">Checking...</span>
             </div>
-            <p class="small text-body-secondary mb-3">
-              Paste your free <a href="https://aistudio.google.com/" target="_blank" rel="noopener noreferrer">Google AI Studio</a> key to enable AI Summaries, Quizzes, Cheat Sheets, AI-powered Flashcards, and the AI Tutor. It is stored <strong>only in this browser</strong> (never saved on the server or shared with other users).
+            <p class="small text-body-secondary mb-3" id="settingsAccountSummary">
+              Sign in with Google, Email, or Phone to sync your study space across devices and get your auto-generated <strong>SDA Access ID</strong>. Manage free AI platforms from the separate <strong>Connect Free AI</strong> dialog.
             </p>
-            <div class="input-group mb-2">
-              <input type="password" class="form-control" id="settingsGeminiKeyInput" placeholder="Paste your Gemini API key..." autocomplete="off" spellcheck="false" />
-              <button type="button" class="btn btn-outline-secondary" id="toggleGeminiKeyBtn" title="Show or hide API key" aria-label="Show or hide API key">
-                <i class="bi bi-eye"></i>
-              </button>
+            <div class="d-none mb-3" id="settingsAccessIdWrap">
+              <div class="small fw-semibold mb-1">Your SDA Access ID <span class="text-body-secondary fw-normal">(personal account ID — not a Google/Groq key)</span></div>
+              <div class="d-flex flex-wrap align-items-center gap-2">
+                <code class="sda-access-box flex-grow-1" id="settingsAccessIdVal">—</code>
+                <button type="button" class="btn btn-sm btn-outline-secondary" id="settingsCopyAccessIdBtn"><i class="bi bi-clipboard me-1"></i>Copy</button>
+              </div>
             </div>
-            <div class="d-flex flex-wrap gap-2 mt-3">
-              <button type="button" class="btn btn-primary btn-sm px-3" id="saveGeminiKeyBtn"><i class="bi bi-check2-circle me-1"></i>Save Key</button>
-              <button type="button" class="btn btn-outline-primary btn-sm px-3" id="testGeminiKeyBtn"><i class="bi bi-wifi me-1"></i>Test Connection</button>
-              <button type="button" class="btn btn-outline-danger btn-sm px-3" id="clearGeminiKeyBtn"><i class="bi bi-trash3 me-1"></i>Clear Key</button>
+            <div class="d-flex flex-wrap gap-2">
+              <button type="button" class="btn btn-primary btn-sm px-3" id="settingsOpenAuthBtn"><i class="bi bi-person-circle me-1"></i>Sign In / Account</button>
+              <button type="button" class="btn btn-outline-primary btn-sm px-3" id="settingsOpenFreeAiBtn"><i class="bi bi-cpu me-1"></i>Connect Free AI</button>
             </div>
-            <div class="small mt-2 d-none" id="settingsGeminiTestMsg" role="status"></div>
           </div>
 
           <div class="sb-card mt-4 d-flex flex-wrap align-items-center justify-content-between gap-2">
@@ -2083,6 +2191,181 @@ body.sda-splash-active .sb-shell {
         <div class="modal-body">
           <input type="text" class="form-control mb-3" id="cmdSearchInput" placeholder="Type a tool or note name..." />
           <div class="list-group" id="cmdResultsList"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Account & Sign In Modal (Google / Email / Phone) -->
+  <div class="modal fade" id="authModal" tabindex="-1" aria-labelledby="authModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content sb-modal-content">
+        <div class="modal-header border-bottom">
+          <h6 class="modal-title fw-bold" id="authModalLabel"><i class="bi bi-shield-lock-fill me-2 text-primary"></i>SDA Account &amp; Sign In</h6>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <!-- Signed-Out View -->
+          <div id="authSignedOutView">
+            <p class="small text-body-secondary mb-3">
+              Sign in to sync notes across devices and auto-generate your personal <strong>SDA Access ID</strong>.
+            </p>
+            <button type="button" class="btn sda-google-btn w-100 d-flex align-items-center justify-content-center gap-2 mb-3" id="authGoogleBtn">
+              <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+                <path fill="#4285F4" d="M23.52 12.27c0-.85-.08-1.68-.22-2.48H12v4.69h6.46c-.28 1.5-1.12 2.77-2.39 3.62v3.01h3.87c2.26-2.08 3.58-5.15 3.58-8.84z"/>
+                <path fill="#34A853" d="M12 24c3.24 0 5.95-1.07 7.93-2.9l-3.87-3.01c-1.07.72-2.44 1.15-4.06 1.15-3.12 0-5.77-2.11-6.72-4.95H1.28v3.11C3.25 21.31 7.31 24 12 24z"/>
+                <path fill="#FBBC05" d="M5.28 14.29A7.18 7.18 0 0 1 4.9 12c0-.8.14-1.57.38-2.29V6.6H1.28A12 12 0 0 0 0 12c0 1.94.46 3.77 1.28 5.4l4-3.11z"/>
+                <path fill="#EA4335" d="M12 4.76c1.76 0 3.34.61 4.58 1.8l3.44-3.44C17.95 1.19 15.24 0 12 0 7.31 0 3.25 2.69 1.28 6.6l4 3.11C6.23 6.87 8.88 4.76 12 4.76z"/>
+              </svg>
+              Continue with Google
+            </button>
+
+            <div class="text-center small text-body-secondary mb-3">— or use Email / Phone —</div>
+
+            <ul class="nav nav-pills nav-fill gap-2 mb-3" role="tablist">
+              <li class="nav-item" role="presentation">
+                <button class="nav-link active py-2" data-bs-toggle="pill" data-bs-target="#authEmailPane" type="button" role="tab">
+                  <i class="bi bi-envelope-fill me-1"></i>Email
+                </button>
+              </li>
+              <li class="nav-item" role="presentation">
+                <button class="nav-link py-2" data-bs-toggle="pill" data-bs-target="#authPhonePane" type="button" role="tab">
+                  <i class="bi bi-phone-fill me-1"></i>Phone OTP
+                </button>
+              </li>
+            </ul>
+
+            <div class="tab-content">
+              <div class="tab-pane fade show active" id="authEmailPane" role="tabpanel">
+                <div class="mb-2">
+                  <label class="form-label small mb-1" for="authEmailNameInput">Full Name <span class="text-body-secondary">(for new accounts)</span></label>
+                  <input type="text" class="form-control" id="authEmailNameInput" placeholder="Your name" autocomplete="name" />
+                </div>
+                <div class="mb-2">
+                  <label class="form-label small mb-1" for="authEmailInput">Email Address</label>
+                  <input type="email" class="form-control" id="authEmailInput" placeholder="you@example.com" autocomplete="email" />
+                </div>
+                <div class="mb-3">
+                  <label class="form-label small mb-1" for="authPasswordInput">Password</label>
+                  <input type="password" class="form-control" id="authPasswordInput" placeholder="At least 6 characters" autocomplete="current-password" />
+                </div>
+                <div class="d-flex flex-wrap gap-2">
+                  <button type="button" class="btn btn-primary flex-fill" id="authEmailSignInBtn">Sign In</button>
+                  <button type="button" class="btn btn-outline-primary flex-fill" id="authEmailSignUpBtn">Create Account</button>
+                </div>
+                <div class="small text-body-secondary mt-2">
+                  Requires <strong>Email/Password</strong> enabled in Firebase Console → Authentication → Sign-in method.
+                </div>
+              </div>
+
+              <div class="tab-pane fade" id="authPhonePane" role="tabpanel">
+                <div class="mb-2">
+                  <label class="form-label small mb-1" for="authPhoneInput">Phone Number (with country code)</label>
+                  <input type="tel" class="form-control" id="authPhoneInput" placeholder="+91 98765 43210" autocomplete="tel" />
+                </div>
+                <div id="sdaRecaptchaContainer" class="mb-2"></div>
+                <button type="button" class="btn btn-primary w-100 mb-3" id="authSendOtpBtn">Send SMS OTP</button>
+
+                <div class="d-none" id="authOtpWrap">
+                  <label class="form-label small mb-1" for="authOtpInput">6-digit Verification Code</label>
+                  <div class="input-group">
+                    <input type="text" class="form-control" id="authOtpInput" placeholder="123456" inputmode="numeric" maxlength="6" />
+                    <button type="button" class="btn btn-success" id="authVerifyOtpBtn">Verify &amp; Sign In</button>
+                  </div>
+                </div>
+                <div class="small text-body-secondary mt-2">
+                  Phone SMS OTP requires <strong>Phone</strong> enabled in Firebase Console (Blaze plan for real SMS).
+                </div>
+              </div>
+            </div>
+
+            <div class="alert alert-danger small mt-3 mb-0 d-none" id="authErrorBanner" role="alert"></div>
+            <div class="mt-2 d-none" id="authBrowserFallbackWrap">
+              <a href="#" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-secondary w-100" id="authOpenInBrowserLink">
+                <i class="bi bi-box-arrow-up-right me-1"></i>Open in Browser to Sign In
+              </a>
+            </div>
+          </div>
+
+          <!-- Signed-In View -->
+          <div id="authSignedInView" class="d-none">
+            <div class="d-flex align-items-center gap-3 mb-3">
+              <div id="profileAvatarWrap"></div>
+              <div class="min-w-0">
+                <div class="fw-bold text-truncate" id="profileName">Student</div>
+                <div class="small text-body-secondary text-truncate" id="profileContact">—</div>
+                <span class="badge rounded-pill text-bg-light border mt-1" id="profileProviderBadge">Google</span>
+              </div>
+            </div>
+
+            <div class="mb-3">
+              <label class="form-label small fw-semibold mb-1">Auto-Generated SDA Access ID</label>
+              <div class="d-flex flex-wrap align-items-center gap-2">
+                <code class="sda-access-box flex-grow-1" id="profileAccessId">—</code>
+                <button type="button" class="btn btn-sm btn-outline-secondary" id="profileCopyAccessIdBtn"><i class="bi bi-clipboard me-1"></i>Copy</button>
+                <button type="button" class="btn btn-sm btn-outline-warning" id="profileRotateAccessIdBtn"><i class="bi bi-arrow-repeat me-1"></i>New ID</button>
+              </div>
+              <div class="form-text">
+                Identifies your account across devices for SDA's inbuilt AI engine. Real third-party keys (Gemini, Groq, OpenRouter) can only be issued from each provider's own console.
+              </div>
+            </div>
+
+            <div class="d-flex flex-wrap gap-2">
+              <button type="button" class="btn btn-outline-primary flex-fill" id="profileOpenFreeAiBtn"><i class="bi bi-cpu me-1"></i>Connect Free AI</button>
+              <button type="button" class="btn btn-outline-danger flex-fill" id="authSignOutBtn"><i class="bi bi-box-arrow-right me-1"></i>Sign Out</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Connect Free AI Platforms Modal (separate from Settings) -->
+  <div class="modal fade" id="freeAiModal" tabindex="-1" aria-labelledby="freeAiModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+      <div class="modal-content sb-modal-content">
+        <div class="modal-header border-bottom">
+          <h6 class="modal-title fw-bold" id="freeAiModalLabel"><i class="bi bi-cpu-fill me-2 text-primary"></i>Connect Free AI Platform</h6>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <p class="small text-body-secondary mb-3">
+            Choose <strong>SDA Inbuilt AI</strong> (zero setup when server key is active) or connect a <strong>free API key</strong> from any supported platform below. Keys stay <strong>only in this browser</strong> (never saved on the server).
+          </p>
+
+          <div class="sda-provider-grid mb-3" id="freeAiProviderGrid"></div>
+
+          <div class="border rounded-3 p-3 bg-body-tertiary">
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+              <strong id="freeAiSelectedTitle">SDA Inbuilt AI (Auto)</strong>
+              <a href="#" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-primary d-none" id="freeAiGetKeyLink">
+                Get Free Key <i class="bi bi-box-arrow-up-right ms-1"></i>
+              </a>
+            </div>
+            <p class="small text-body-secondary mb-3" id="freeAiSelectedDesc"></p>
+
+            <div class="mb-3 d-none" id="freeAiModelWrap">
+              <label class="form-label small fw-semibold mb-1" for="freeAiModelSelect">Model</label>
+              <select class="form-select" id="freeAiModelSelect"></select>
+            </div>
+
+            <div class="mb-3 d-none" id="freeAiKeyWrap">
+              <label class="form-label small fw-semibold mb-1" for="freeAiKeyInput">Free API Key <span class="text-body-secondary fw-normal">(stored locally in this browser only)</span></label>
+              <div class="input-group">
+                <input type="password" class="form-control" id="freeAiKeyInput" placeholder="Paste your free API key..." autocomplete="off" spellcheck="false" />
+                <button type="button" class="btn btn-outline-secondary" id="freeAiToggleKeyBtn" aria-label="Show or hide key">
+                  <i class="bi bi-eye"></i>
+                </button>
+              </div>
+            </div>
+
+            <div class="d-flex flex-wrap gap-2">
+              <button type="button" class="btn btn-primary btn-sm px-3" id="freeAiSaveBtn"><i class="bi bi-check2-circle me-1"></i>Save &amp; Use</button>
+              <button type="button" class="btn btn-outline-primary btn-sm px-3" id="freeAiTestBtn"><i class="bi bi-wifi me-1"></i>Test Connection</button>
+              <button type="button" class="btn btn-outline-danger btn-sm px-3" id="freeAiClearBtn"><i class="bi bi-trash3 me-1"></i>Clear Key</button>
+            </div>
+            <div class="small mt-2 d-none" id="freeAiStatusMsg" role="status"></div>
+          </div>
         </div>
       </div>
     </div>
@@ -2556,52 +2839,194 @@ body.sda-splash-active .sb-shell {
     toast.show();
   }
 
-  const SB_GEMINI_KEY_STORAGE = "sb_gemini_api_key";
+  const SB_GEMINI_KEY_STORAGE = "sb_gemini_api_key"; // legacy migration key
+  const SB_AI_CONFIG_STORAGE = "sda_ai_config_v1";
+
+  function loadStoredAiConfig() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(SB_AI_CONFIG_STORAGE) || "null");
+      if (raw && typeof raw === "object") {
+        return {
+          provider: String(raw.provider || "auto").toLowerCase(),
+          keys: raw.keys && typeof raw.keys === "object" ? raw.keys : {},
+          models: raw.models && typeof raw.models === "object" ? raw.models : {},
+        };
+      }
+    } catch {}
+    const legacy = (localStorage.getItem(SB_GEMINI_KEY_STORAGE) || "").trim();
+    if (legacy) {
+      return { provider: "gemini", keys: { gemini: legacy }, models: {} };
+    }
+    return { provider: "auto", keys: {}, models: {} };
+  }
+
+  function saveStoredAiConfig(cfg) {
+    try {
+      localStorage.setItem(SB_AI_CONFIG_STORAGE, JSON.stringify(cfg));
+      if (cfg.keys?.gemini) {
+        localStorage.setItem(SB_GEMINI_KEY_STORAGE, cfg.keys.gemini);
+      } else {
+        localStorage.removeItem(SB_GEMINI_KEY_STORAGE);
+      }
+    } catch {}
+  }
+
+  function getActiveAiSelection() {
+    const cfg = loadStoredAiConfig();
+    const prov = cfg.provider || "auto";
+    const key = prov === "auto" ? "" : String(cfg.keys?.[prov] || "").trim();
+    const model = prov === "auto" ? "" : String(cfg.models?.[prov] || "").trim();
+    return { provider: prov, key, model, allKeys: cfg.keys || {}, allModels: cfg.models || {} };
+  }
 
   function getBrowserGeminiKey() {
-    try {
-      return (localStorage.getItem(SB_GEMINI_KEY_STORAGE) || "").trim();
-    } catch {
-      return "";
-    }
+    const sel = getActiveAiSelection();
+    return sel.key || "";
+  }
+
+  function getProviderList() {
+    const list = state.config?.ai_providers;
+    if (Array.isArray(list) && list.length) return list;
+    return [
+      { id: "auto", name: "SDA Inbuilt AI (Auto)", short_name: "Inbuilt AI", badge: "Built-in", key_url: "", default_model: "", models: [], description: "Uses the server's inbuilt AI key when configured.", server_configured: Boolean(state.preferences?.gemini_configured) },
+    ];
   }
 
   function isGeminiReady() {
-    return Boolean(state.preferences?.gemini_configured || getBrowserGeminiKey());
+    const sel = getActiveAiSelection();
+    if (sel.provider !== "auto" && sel.key) return true;
+    return Boolean(state.preferences?.gemini_configured || state.preferences?.ai_status?.configured);
+  }
+
+  function getActiveAiDisplayLabel() {
+    const sel = getActiveAiSelection();
+    const list = getProviderList();
+    if (sel.provider !== "auto" && sel.key) {
+      const meta = list.find((p) => p.id === sel.provider);
+      return meta ? meta.short_name : sel.provider;
+    }
+    if (state.preferences?.ai_status?.configured) {
+      return state.preferences.ai_status.provider_name || "Inbuilt AI";
+    }
+    return "Connect AI";
+  }
+
+  function syncAccountUI() {
+    const acct = state.account || null;
+    const isSignedIn = Boolean(acct && acct.uid);
+    const displayName = isSignedIn ? (acct.display_name || acct.email || acct.phone_number || "Account") : "Sign In";
+    const firstWord = displayName.split(/[\s@]+/)[0].slice(0, 14) || "Account";
+    const initial = (displayName || "U").trim().charAt(0).toUpperCase();
+
+    const topLabel = document.getElementById("topbarAuthLabel");
+    const topIcon = document.getElementById("topbarAuthIcon");
+    const topAvatar = document.getElementById("topbarAuthAvatar");
+    const topBtn = document.getElementById("openAuthModalBtn");
+    if (topLabel) topLabel.textContent = isSignedIn ? firstWord : "Sign In";
+    if (topBtn) {
+      topBtn.classList.toggle("btn-outline-primary", !isSignedIn);
+      topBtn.classList.toggle("btn-primary", isSignedIn);
+    }
+    if (isSignedIn && topAvatar && topIcon) {
+      topIcon.classList.add("d-none");
+      topAvatar.classList.remove("d-none");
+      if (acct.picture) {
+        topAvatar.innerHTML = `<img src="${escapeHtml(acct.picture)}" alt="" class="sda-avatar" referrerpolicy="no-referrer" />`;
+      } else {
+        topAvatar.innerHTML = `<span class="sda-avatar">${escapeHtml(initial)}</span>`;
+      }
+    } else if (topAvatar && topIcon) {
+      topAvatar.classList.add("d-none");
+      topAvatar.innerHTML = "";
+      topIcon.classList.remove("d-none");
+    }
+
+    ["sidebarAuthBtn", "mobileDrawerAuthBtn"].forEach((id) => {
+      const btn = document.getElementById(id);
+      if (btn) {
+        btn.innerHTML = isSignedIn
+          ? `<i class="bi bi-person-check-fill me-1"></i>${escapeHtml(firstWord)}`
+          : `<i class="bi bi-person-circle me-1"></i>Sign In`;
+      }
+    });
+
+    const outView = document.getElementById("authSignedOutView");
+    const inView = document.getElementById("authSignedInView");
+    if (outView) outView.classList.toggle("d-none", isSignedIn);
+    if (inView) inView.classList.toggle("d-none", !isSignedIn);
+
+    if (isSignedIn) {
+      const pName = document.getElementById("profileName");
+      const pContact = document.getElementById("profileContact");
+      const pBadge = document.getElementById("profileProviderBadge");
+      const pAccess = document.getElementById("profileAccessId");
+      const pAvatar = document.getElementById("profileAvatarWrap");
+      if (pName) pName.textContent = acct.display_name || "SDA Student";
+      if (pContact) pContact.textContent = acct.email || acct.phone_number || acct.uid;
+      if (pBadge) {
+        const provLabel = acct.provider === "phone" ? "Phone OTP" : acct.provider === "email" ? "Email Account" : "Google Account";
+        pBadge.textContent = provLabel;
+      }
+      if (pAccess) pAccess.textContent = acct.sda_access_id || "—";
+      if (pAvatar) {
+        pAvatar.innerHTML = acct.picture
+          ? `<img src="${escapeHtml(acct.picture)}" alt="" class="sda-avatar sda-avatar-lg" referrerpolicy="no-referrer" />`
+          : `<span class="sda-avatar sda-avatar-lg">${escapeHtml(initial)}</span>`;
+      }
+    }
+
+    const sSummary = document.getElementById("settingsAccountSummary");
+    const sWrap = document.getElementById("settingsAccessIdWrap");
+    const sVal = document.getElementById("settingsAccessIdVal");
+    if (isSignedIn) {
+      if (sSummary) {
+        sSummary.innerHTML = `Signed in as <strong>${escapeHtml(acct.display_name || acct.email || acct.phone_number || "Student")}</strong> (${escapeHtml(acct.provider || "google")}). Your study workspace syncs across devices.`;
+      }
+      if (sWrap) sWrap.classList.remove("d-none");
+      if (sVal) sVal.textContent = acct.sda_access_id || "—";
+    } else {
+      if (sSummary) {
+        sSummary.innerHTML = `Sign in with Google, Email, or Phone to sync your study space across devices and get your auto-generated <strong>SDA Access ID</strong>. Manage free AI platforms from the separate <strong>Connect Free AI</strong> dialog.`;
+      }
+      if (sWrap) sWrap.classList.add("d-none");
+    }
   }
 
   function syncGeminiKeyUI() {
-    const browserKey = getBrowserGeminiKey();
-    const serverReady = Boolean(state.preferences?.gemini_configured);
-    const input = document.getElementById("settingsGeminiKeyInput");
-    if (input && input.value !== browserKey && document.activeElement !== input) {
-      input.value = browserKey;
+    const ready = isGeminiReady();
+    const label = getActiveAiDisplayLabel();
+    const topAiBtn = document.getElementById("openFreeAiModalBtn");
+    const topAiLabel = document.getElementById("topbarAiLabel");
+    if (topAiLabel) topAiLabel.textContent = label;
+    if (topAiBtn) {
+      topAiBtn.classList.toggle("btn-outline-success", ready);
+      topAiBtn.classList.toggle("btn-outline-warning", !ready);
     }
-    const statusBadge = document.getElementById("settingsGeminiStatus");
-    if (statusBadge) {
-      if (browserKey) {
-        statusBadge.textContent = "Saved in Browser";
-        statusBadge.className = "sb-badge text-bg-success";
-      } else if (serverReady) {
-        statusBadge.textContent = "Server Ready";
-        statusBadge.className = "sb-badge text-bg-success";
-      } else {
-        statusBadge.textContent = "Missing Key";
-        statusBadge.className = "sb-badge";
-      }
+    const settingsBadge = document.getElementById("settingsAiEngineBadge");
+    if (settingsBadge) {
+      settingsBadge.textContent = ready ? label : "Not Connected";
+      settingsBadge.className = ready ? "sb-badge text-bg-success" : "sb-badge";
     }
-    const clearBtn = document.getElementById("clearGeminiKeyBtn");
-    if (clearBtn) clearBtn.disabled = !browserKey;
     const warn = document.getElementById("dashApiWarning");
-    if (warn) warn.classList.toggle("d-none", isGeminiReady());
+    if (warn) warn.classList.toggle("d-none", ready);
+    syncAccountUI();
     updateSidebarStatus();
   }
 
   async function apiFetch(url, options = {}) {
-    const browserKey = getBrowserGeminiKey();
+    const sel = getActiveAiSelection();
     const headers = new Headers(options.headers || {});
-    if (browserKey && !headers.has("X-Gemini-Api-Key")) {
-      headers.set("X-Gemini-Api-Key", browserKey);
+    if (state.firebaseIdToken && !headers.has("Authorization")) {
+      headers.set("Authorization", `Bearer ${state.firebaseIdToken}`);
+    }
+    if (sel.provider && !headers.has("X-AI-Provider")) {
+      headers.set("X-AI-Provider", sel.provider);
+    }
+    if (sel.model && !headers.has("X-AI-Model")) {
+      headers.set("X-AI-Model", sel.model);
+    }
+    if (sel.key && !headers.has("X-AI-Api-Key")) {
+      headers.set("X-AI-Api-Key", sel.key);
     }
     const resp = await fetch(url, { ...options, headers });
     const data = await resp.json().catch(() => ({}));
@@ -2681,7 +3106,7 @@ body.sda-splash-active .sb-shell {
 
   function updateSidebarStatus() {
     const docCount = state.documents.length;
-    const apiText = isGeminiReady() ? "Ready" : "Missing Key";
+    const apiText = isGeminiReady() ? getActiveAiDisplayLabel() : "Not Connected";
     ["Desktop", "Mobile"].forEach((suffix) => {
       const dEl = document.getElementById(`statDocs${suffix}`);
       const aEl = document.getElementById(`statApi${suffix}`);
@@ -4468,56 +4893,477 @@ body.sda-splash-active .sb-shell {
       loadAttemptDetail(e.target.value);
     });
 
-    // Settings
-    const geminiKeyInput = document.getElementById("settingsGeminiKeyInput");
-    const geminiTestMsg = document.getElementById("settingsGeminiTestMsg");
-    const showGeminiTestStatus = (text, kind = "info") => {
-      if (!geminiTestMsg) return;
-      geminiTestMsg.textContent = text;
-      geminiTestMsg.className = `small mt-2 text-${kind}`;
+    // ------------------------------------------------------------------
+    // Account, Firebase Auth (Google / Email / Phone) & Free AI Modal
+    // ------------------------------------------------------------------
+    let freeAiSelectedId = loadStoredAiConfig().provider || "auto";
+    let firebaseCtx = null;
+    let firebaseLoadPromise = null;
+    let phoneConfirmationResult = null;
+    let phoneRecaptchaVerifier = null;
+
+    function showAuthError(msg, showFallback = false) {
+      const banner = document.getElementById("authErrorBanner");
+      const wrap = document.getElementById("authBrowserFallbackWrap");
+      const link = document.getElementById("authOpenInBrowserLink");
+      if (banner) {
+        if (msg) {
+          banner.textContent = msg;
+          banner.classList.remove("d-none");
+        } else {
+          banner.classList.add("d-none");
+        }
+      }
+      if (wrap && link) {
+        const u = new URL(window.location.href);
+        if (u.hostname === "127.0.0.1") u.hostname = "localhost";
+        link.href = u.toString();
+        wrap.classList.toggle("d-none", !showFallback);
+      }
+    }
+
+    function friendlyAuthError(err) {
+      const code = String(err?.code || "");
+      const msg = String(err?.message || err || "Authentication failed.");
+      if (code === "auth/operation-not-allowed") {
+        if (msg.toLowerCase().includes("phone") || msg.toLowerCase().includes("sms")) {
+          return "Phone SMS login isn't enabled yet. Turn on Phone in Firebase Console → Authentication → Sign-in method (requires Blaze plan for real SMS), or use Google Sign-In.";
+        }
+        return "This sign-in method isn't enabled yet. Enable Email/Password in Firebase Console → Authentication → Sign-in method, or use Google Sign-In right now.";
+      }
+      if (code === "auth/popup-blocked" || code === "auth/popup-closed-by-user" || code === "auth/cancelled-popup-request") {
+        return "Popup was blocked or closed. Use the link below to open SDA in a full browser tab and sign in.";
+      }
+      if (code === "auth/unauthorized-domain") {
+        return "This domain isn't authorized for sign-in yet. Open the live Cloud Run URL to sign in (or wait ~60s and reload).";
+      }
+      if (code === "auth/invalid-credential" || code === "auth/wrong-password" || code === "auth/user-not-found") {
+        return "Incorrect email or password. Double-check or click Create Account.";
+      }
+      if (code === "auth/email-already-in-use") {
+        return "An account with this email already exists. Click Sign In instead.";
+      }
+      if (code === "auth/weak-password") {
+        return "Password must be at least 6 characters long.";
+      }
+      if (code === "auth/invalid-phone-number") {
+        return "Enter a valid phone number with country code, e.g. +919876543210.";
+      }
+      if (code === "auth/invalid-verification-code") {
+        return "Invalid 6-digit OTP code. Please check and try again.";
+      }
+      if (code === "auth/billing-not-enabled") {
+        return "SMS OTP requires Firebase Blaze billing. Use Google Sign-In or Email for free, or upgrade the project.";
+      }
+      return msg;
+    }
+
+    async function refreshWorkspaceAfterAuth() {
+      try {
+        const boot = await apiFetch("/api/bootstrap");
+        state.config = boot.config || state.config;
+        state.preferences = boot.preferences || state.preferences;
+        state.documents = boot.documents || [];
+        state.account = boot.account || null;
+        state.dashboard = boot.dashboard || {};
+        state.dashboardDirty = false;
+        populateDocumentSelects();
+        renderDashboard(state.dashboard);
+        syncGeminiKeyUI();
+        if (state.currentPage === "My Performance") await loadPerformanceView?.();
+        if (state.currentPage === "Ask AI Tutor") await loadTutorHistory?.();
+      } catch (err) {
+        console.warn("Workspace refresh after auth failed:", err);
+      }
+    }
+
+    async function ensureFirebaseAuth() {
+      if (firebaseCtx) return firebaseCtx;
+      if (firebaseLoadPromise) return firebaseLoadPromise;
+      firebaseLoadPromise = (async () => {
+        const fbCfg = state.config?.firebase || {};
+        if (!fbCfg.apiKey || !fbCfg.projectId) {
+          throw new Error("Firebase client configuration is not available on this server.");
+        }
+        const [appMod, authMod] = await Promise.all([
+          import("https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js"),
+          import("https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js"),
+        ]);
+        const app = appMod.getApps().length ? appMod.getApps()[0] : appMod.initializeApp(fbCfg);
+        const auth = authMod.getAuth(app);
+        firebaseCtx = { app, auth, authMod };
+
+        authMod.onAuthStateChanged(auth, async (fbUser) => {
+          if (fbUser) {
+            try {
+              state.firebaseIdToken = await fbUser.getIdToken();
+              const res = await apiFetch("/api/account/profile", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                  display_name: fbUser.displayName || "",
+                  email: fbUser.email || "",
+                  phone_number: fbUser.phoneNumber || "",
+                }),
+              });
+              state.account = res.account || null;
+              await refreshWorkspaceAfterAuth();
+            } catch (err) {
+              console.warn("Failed syncing Firebase account:", err);
+            }
+          } else {
+            state.firebaseIdToken = "";
+            state.account = null;
+            syncGeminiKeyUI();
+          }
+        });
+        return firebaseCtx;
+      })().catch((err) => {
+        firebaseLoadPromise = null;
+        throw err;
+      });
+      return firebaseLoadPromise;
+    }
+
+    function openAuthModal() {
+      showAuthError("", false);
+      const isEmbedded = window.self !== window.top;
+      if (isEmbedded && !state.account) {
+        showAuthError("Embedded preview detected — Google popups may be blocked here.", true);
+      }
+      const el = document.getElementById("authModal");
+      if (el) bootstrap.Modal.getOrCreateInstance(el).show();
+      // Dismiss mobile drawer if open
+      const drawerEl = document.getElementById("mobileSidebar");
+      if (drawerEl) bootstrap.Offcanvas.getInstance(drawerEl)?.hide();
+      ensureFirebaseAuth().catch(() => {});
+    }
+
+    function showFreeAiStatus(text, kind = "info") {
+      const msgEl = document.getElementById("freeAiStatusMsg");
+      if (!msgEl) return;
+      msgEl.textContent = text;
+      msgEl.className = `small mt-2 text-${kind}`;
+    }
+
+    function renderFreeAiProviderCards() {
+      const grid = document.getElementById("freeAiProviderGrid");
+      if (!grid) return;
+      const providers = getProviderList();
+      const stored = loadStoredAiConfig();
+      grid.innerHTML = providers
+        .map((p) => {
+          const isActive = p.id === freeAiSelectedId;
+          const hasBrowserKey = p.id !== "auto" && Boolean((stored.keys?.[p.id] || "").trim());
+          const pill = hasBrowserKey
+            ? `<span class="badge text-bg-success">Saved</span>`
+            : p.server_configured
+              ? `<span class="badge text-bg-primary">Inbuilt Ready</span>`
+              : `<span class="badge text-bg-light border">${escapeHtml(p.badge || "Free")}</span>`;
+          return `
+            <button type="button" class="sda-provider-card ${isActive ? "active" : ""}" data-provider-id="${escapeHtml(p.id)}">
+              <div class="d-flex align-items-center justify-content-between gap-2 mb-1">
+                <strong class="small">${escapeHtml(p.short_name)}</strong>
+                ${pill}
+              </div>
+              <div class="small text-body-secondary text-truncate">${escapeHtml(p.id === "auto" ? "Server inbuilt key" : (p.default_model || ""))}</div>
+            </button>
+          `;
+        })
+        .join("");
+
+      grid.querySelectorAll("[data-provider-id]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          freeAiSelectedId = btn.dataset.providerId || "auto";
+          renderFreeAiSelectionDetail();
+          renderFreeAiProviderCards();
+        });
+      });
+    }
+
+    function renderFreeAiSelectionDetail() {
+      const providers = getProviderList();
+      const stored = loadStoredAiConfig();
+      const meta = providers.find((p) => p.id === freeAiSelectedId) || providers[0];
+      if (!meta) return;
+
+      const title = document.getElementById("freeAiSelectedTitle");
+      const desc = document.getElementById("freeAiSelectedDesc");
+      const link = document.getElementById("freeAiGetKeyLink");
+      const modelWrap = document.getElementById("freeAiModelWrap");
+      const modelSel = document.getElementById("freeAiModelSelect");
+      const keyWrap = document.getElementById("freeAiKeyWrap");
+      const keyInput = document.getElementById("freeAiKeyInput");
+      const clearBtn = document.getElementById("freeAiClearBtn");
+
+      if (title) title.textContent = meta.name;
+      if (desc) desc.textContent = meta.description || "";
+      if (link) {
+        if (meta.key_url) {
+          link.href = meta.key_url;
+          link.classList.remove("d-none");
+        } else {
+          link.classList.add("d-none");
+        }
+      }
+      if (modelWrap && modelSel) {
+        const models = Array.isArray(meta.models) ? meta.models : [];
+        if (models.length && meta.id !== "auto") {
+          modelWrap.classList.remove("d-none");
+          const savedModel = stored.models?.[meta.id] || meta.default_model || models[0];
+          modelSel.innerHTML = models
+            .map((m) => `<option value="${escapeHtml(m)}" ${m === savedModel ? "selected" : ""}>${escapeHtml(m)}</option>`)
+            .join("");
+        } else {
+          modelWrap.classList.add("d-none");
+        }
+      }
+      if (keyWrap && keyInput) {
+        const isAuto = meta.id === "auto";
+        keyWrap.classList.toggle("d-none", isAuto);
+        keyInput.value = isAuto ? "" : (stored.keys?.[meta.id] || "");
+        keyInput.placeholder = `Paste your free ${meta.short_name} API key...`;
+      }
+      if (clearBtn) {
+        clearBtn.disabled = meta.id === "auto" || !(stored.keys?.[meta.id] || "").trim();
+      }
+    }
+
+    function openFreeAiModal() {
+      freeAiSelectedId = loadStoredAiConfig().provider || "auto";
+      renderFreeAiProviderCards();
+      renderFreeAiSelectionDetail();
+      const msgEl = document.getElementById("freeAiStatusMsg");
+      if (msgEl) msgEl.classList.add("d-none");
+      const el = document.getElementById("freeAiModal");
+      if (el) bootstrap.Modal.getOrCreateInstance(el).show();
+      const drawerEl = document.getElementById("mobileSidebar");
+      if (drawerEl) bootstrap.Offcanvas.getInstance(drawerEl)?.hide();
+    }
+
+    // Wire Open buttons
+    ["openAuthModalBtn", "sidebarAuthBtn", "mobileDrawerAuthBtn", "dashOpenAuthBtn", "settingsOpenAuthBtn"].forEach((id) => {
+      document.getElementById(id)?.addEventListener("click", openAuthModal);
+    });
+    ["openFreeAiModalBtn", "sidebarFreeAiBtn", "mobileDrawerFreeAiBtn", "dashOpenFreeAiBtn", "settingsOpenFreeAiBtn"].forEach((id) => {
+      document.getElementById(id)?.addEventListener("click", openFreeAiModal);
+    });
+    document.getElementById("profileOpenFreeAiBtn")?.addEventListener("click", () => {
+      bootstrap.Modal.getInstance(document.getElementById("authModal"))?.hide();
+      openFreeAiModal();
+    });
+
+    // Google Sign-In
+    document.getElementById("authGoogleBtn")?.addEventListener("click", async () => {
+      showAuthError("", false);
+      const u = new URL(window.location.href);
+      if (u.hostname === "127.0.0.1") {
+        u.hostname = "localhost";
+        window.location.replace(u.toString());
+        return;
+      }
+      try {
+        const { auth, authMod } = await ensureFirebaseAuth();
+        const provider = new authMod.GoogleAuthProvider();
+        await authMod.signInWithPopup(auth, provider);
+        showToast("Signed in with Google! Your SDA Access ID is ready.", "success");
+      } catch (err) {
+        const code = String(err?.code || "");
+        const needsFallback = ["auth/popup-blocked", "auth/popup-closed-by-user", "auth/cancelled-popup-request", "auth/unauthorized-domain"].includes(code);
+        showAuthError(friendlyAuthError(err), needsFallback);
+      }
+    });
+
+    // Email Sign-In / Sign-Up
+    document.getElementById("authEmailSignInBtn")?.addEventListener("click", async () => {
+      showAuthError("", false);
+      const email = (document.getElementById("authEmailInput")?.value || "").trim();
+      const pass = document.getElementById("authPasswordInput")?.value || "";
+      if (!email || !pass) {
+        showAuthError("Enter both your email address and password.");
+        return;
+      }
+      try {
+        const { auth, authMod } = await ensureFirebaseAuth();
+        await authMod.signInWithEmailAndPassword(auth, email, pass);
+        showToast("Signed in with Email!", "success");
+      } catch (err) {
+        showAuthError(friendlyAuthError(err), false);
+      }
+    });
+
+    document.getElementById("authEmailSignUpBtn")?.addEventListener("click", async () => {
+      showAuthError("", false);
+      const name = (document.getElementById("authEmailNameInput")?.value || "").trim();
+      const email = (document.getElementById("authEmailInput")?.value || "").trim();
+      const pass = document.getElementById("authPasswordInput")?.value || "";
+      if (!email || pass.length < 6) {
+        showAuthError("Enter a valid email and a password of at least 6 characters.");
+        return;
+      }
+      try {
+        const { auth, authMod } = await ensureFirebaseAuth();
+        const cred = await authMod.createUserWithEmailAndPassword(auth, email, pass);
+        if (name) {
+          await authMod.updateProfile(cred.user, { displayName: name });
+        }
+        state.firebaseIdToken = await cred.user.getIdToken(true);
+        const res = await apiFetch("/api/account/profile", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ display_name: name, email }),
+        });
+        state.account = res.account || state.account;
+        syncAccountUI();
+        showToast("Account created! Your SDA Access ID is ready.", "success");
+      } catch (err) {
+        showAuthError(friendlyAuthError(err), false);
+      }
+    });
+
+    // Phone SMS OTP
+    document.getElementById("authSendOtpBtn")?.addEventListener("click", async () => {
+      showAuthError("", false);
+      const phone = (document.getElementById("authPhoneInput")?.value || "").replace(/\s+/g, "");
+      if (!/^\+\d{10,15}$/.test(phone)) {
+        showAuthError("Enter your phone number with country code, e.g. +919876543210.");
+        return;
+      }
+      try {
+        const { auth, authMod } = await ensureFirebaseAuth();
+        if (!phoneRecaptchaVerifier) {
+          phoneRecaptchaVerifier = new authMod.RecaptchaVerifier(auth, "sdaRecaptchaContainer", {
+            size: "normal",
+          });
+        }
+        phoneConfirmationResult = await authMod.signInWithPhoneNumber(auth, phone, phoneRecaptchaVerifier);
+        document.getElementById("authOtpWrap")?.classList.remove("d-none");
+        showToast("OTP sent via SMS!", "info");
+      } catch (err) {
+        showAuthError(friendlyAuthError(err), false);
+      }
+    });
+
+    document.getElementById("authVerifyOtpBtn")?.addEventListener("click", async () => {
+      showAuthError("", false);
+      const code = (document.getElementById("authOtpInput")?.value || "").trim();
+      if (!phoneConfirmationResult || code.length < 6) {
+        showAuthError("Send the OTP first, then enter the 6-digit code.");
+        return;
+      }
+      try {
+        await phoneConfirmationResult.confirm(code);
+        showToast("Phone verified! Signed in.", "success");
+      } catch (err) {
+        showAuthError(friendlyAuthError(err), false);
+      }
+    });
+
+    // Sign Out
+    document.getElementById("authSignOutBtn")?.addEventListener("click", async () => {
+      try {
+        if (firebaseCtx) await firebaseCtx.authMod.signOut(firebaseCtx.auth);
+        state.firebaseIdToken = "";
+        state.account = null;
+        await refreshWorkspaceAfterAuth();
+        showToast("Signed out.", "info");
+      } catch (err) {
+        showToast(err.message || "Sign out failed.", "danger");
+      }
+    });
+
+    // Copy / Rotate SDA Access ID
+    const copyAccessId = async () => {
+      const val = state.account?.sda_access_id || "";
+      if (!val) return;
+      try {
+        await navigator.clipboard.writeText(val);
+        showToast("SDA Access ID copied!", "success");
+      } catch {
+        showToast("Select and copy the ID manually.", "info");
+      }
     };
-    document.getElementById("toggleGeminiKeyBtn")?.addEventListener("click", (e) => {
-      if (!geminiKeyInput) return;
-      const isHidden = geminiKeyInput.type === "password";
-      geminiKeyInput.type = isHidden ? "text" : "password";
+    document.getElementById("profileCopyAccessIdBtn")?.addEventListener("click", copyAccessId);
+    document.getElementById("settingsCopyAccessIdBtn")?.addEventListener("click", copyAccessId);
+    document.getElementById("profileRotateAccessIdBtn")?.addEventListener("click", async () => {
+      try {
+        const res = await apiFetch("/api/account/rotate-access-id", { method: "POST" });
+        state.account = res.account || state.account;
+        syncAccountUI();
+        showToast("New SDA Access ID generated!", "success");
+      } catch (err) {
+        showToast(err.message || "Could not rotate ID.", "danger");
+      }
+    });
+
+    // Free AI Platforms Modal Actions
+    document.getElementById("freeAiToggleKeyBtn")?.addEventListener("click", (e) => {
+      const inp = document.getElementById("freeAiKeyInput");
+      if (!inp) return;
+      const isHidden = inp.type === "password";
+      inp.type = isHidden ? "text" : "password";
       const icon = e.currentTarget.querySelector("i");
       if (icon) icon.className = isHidden ? "bi bi-eye-slash" : "bi bi-eye";
     });
-    document.getElementById("saveGeminiKeyBtn")?.addEventListener("click", () => {
-      const val = (geminiKeyInput?.value || "").trim();
-      if (!val) {
-        showGeminiTestStatus("Please paste a valid Gemini API key first.", "danger");
-        return;
+    document.getElementById("freeAiSaveBtn")?.addEventListener("click", () => {
+      const stored = loadStoredAiConfig();
+      stored.provider = freeAiSelectedId;
+      if (freeAiSelectedId !== "auto") {
+        const val = (document.getElementById("freeAiKeyInput")?.value || "").trim();
+        const modelVal = document.getElementById("freeAiModelSelect")?.value || "";
+        if (val && (val.length < 20 || /\s/.test(val))) {
+          showFreeAiStatus("That key looks invalid (too short or contains spaces).", "danger");
+          return;
+        }
+        if (val) stored.keys[freeAiSelectedId] = val;
+        if (modelVal) stored.models[freeAiSelectedId] = modelVal;
       }
-      if (val.length < 20 || /\s/.test(val)) {
-        showGeminiTestStatus("That doesn't look like a valid Gemini API key (too short or contains spaces).", "danger");
-        return;
-      }
-      localStorage.setItem(SB_GEMINI_KEY_STORAGE, val);
+      saveStoredAiConfig(stored);
+      renderFreeAiProviderCards();
+      renderFreeAiSelectionDetail();
       syncGeminiKeyUI();
-      showGeminiTestStatus("Saved locally in this browser. Click Test Connection to verify.", "success");
-      showToast("Gemini API key saved in this browser.", "success");
+      showFreeAiStatus(
+        freeAiSelectedId === "auto"
+          ? "Switched to SDA Inbuilt AI (server key)."
+          : "Saved locally in this browser. Click Test Connection to verify.",
+        "success"
+      );
+      showToast("AI platform preference saved.", "success");
     });
-    document.getElementById("testGeminiKeyBtn")?.addEventListener("click", async () => {
-      const candidate = (geminiKeyInput?.value || "").trim() || getBrowserGeminiKey();
-      const headers = candidate ? { "X-Gemini-Api-Key": candidate } : {};
-      showGeminiTestStatus("Testing connection to Gemini...", "secondary");
+    document.getElementById("freeAiTestBtn")?.addEventListener("click", async () => {
+      const modelVal = document.getElementById("freeAiModelSelect")?.value || "";
+      const keyVal = (document.getElementById("freeAiKeyInput")?.value || "").trim();
+      const headers = { "X-AI-Provider": freeAiSelectedId };
+      if (freeAiSelectedId !== "auto") {
+        if (modelVal) headers["X-AI-Model"] = modelVal;
+        if (keyVal) headers["X-AI-Api-Key"] = keyVal;
+      }
+      showFreeAiStatus("Testing connection...", "secondary");
       try {
-        const res = await apiFetch("/api/settings/test-gemini", { method: "POST", headers });
-        showGeminiTestStatus(res.message || "Connected successfully!", "success");
-        showToast("Gemini connection verified!", "success");
+        const res = await apiFetch("/api/ai/test", { method: "POST", headers });
+        showFreeAiStatus(res.message || "Connected successfully!", "success");
+        showToast("AI connection verified!", "success");
       } catch (err) {
-        showGeminiTestStatus(err.message || "Connection test failed.", "danger");
+        showFreeAiStatus(err.message || "Connection test failed.", "danger");
         showToast(err.message || "Connection test failed.", "danger");
       }
     });
-    document.getElementById("clearGeminiKeyBtn")?.addEventListener("click", () => {
-      localStorage.removeItem(SB_GEMINI_KEY_STORAGE);
-      if (geminiKeyInput) geminiKeyInput.value = "";
+    document.getElementById("freeAiClearBtn")?.addEventListener("click", () => {
+      if (freeAiSelectedId === "auto") return;
+      const stored = loadStoredAiConfig();
+      delete stored.keys[freeAiSelectedId];
+      if (stored.provider === freeAiSelectedId) stored.provider = "auto";
+      saveStoredAiConfig(stored);
+      const inp = document.getElementById("freeAiKeyInput");
+      if (inp) inp.value = "";
+      renderFreeAiProviderCards();
+      renderFreeAiSelectionDetail();
       syncGeminiKeyUI();
-      showGeminiTestStatus("Cleared browser Gemini API key.", "secondary");
-      showToast("Cleared saved Gemini API key from this browser.", "info");
+      showFreeAiStatus("Cleared saved browser key for this platform.", "secondary");
+      showToast("Cleared saved browser key.", "info");
     });
+
+    // Settings appearance save/reset (no API key input in Settings)
     document.getElementById("saveSettingsBtn").addEventListener("click", async () => {
       try {
         await persistAppearanceSettings();
@@ -4541,6 +5387,9 @@ body.sda-splash-active .sb-shell {
         renderPerformanceCharts(state.perfData);
       }
     });
+
+    // Expose background Firebase initializer for init()
+    state._initFirebase = ensureFirebaseAuth;
   }
 
   async function init() {
@@ -4551,12 +5400,18 @@ body.sda-splash-active .sb-shell {
         document.title = `${boot.app.title}: ${boot.app.subtitle || "Study & Discovery AI"}`;
       }
       state.config = boot.config || {};
+      state.account = boot.account || null;
       state.preferences = boot.preferences || {};
       state.documents = boot.documents || [];
       const limitLabel = document.getElementById("uploadLimitLabel");
       if (limitLabel) limitLabel.textContent = `${state.config.max_upload_size_mb || 250} MB`;
       state.theme = state.preferences.theme || "Light";
       state.uiScale = localStorage.getItem("sb_ui_scale") || state.preferences.ui_scale || "normal";
+
+      // Silently restore Firebase session in background (never blocks splash screen)
+      if (state.config?.firebase?.apiKey && typeof state._initFirebase === "function") {
+        setTimeout(() => { state._initFirebase().catch(() => {}); }, 200);
+      }
 
       renderSidebarControls();
       renderQuizConfigPills();
