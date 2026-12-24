@@ -3425,6 +3425,20 @@ body.sda-splash-active .sb-shell {
   // ------------------------------------------------------------------
   // Upload Notes
   // ------------------------------------------------------------------
+  async function snapshotFileInMemory(file) {
+    // Reading <= 25 MB files immediately avoids Android content:// ERR_UPLOAD_FILE_CHANGED failures
+    if (!file || typeof file.arrayBuffer !== "function" || file.size > 25 * 1024 * 1024) {
+      return file;
+    }
+    try {
+      const buf = await file.arrayBuffer();
+      const mime = file.type || (file.name.toLowerCase().endsWith(".pdf") ? "application/pdf" : "application/octet-stream");
+      return new File([buf], file.name, { type: mime, lastModified: file.lastModified || Date.now() });
+    } catch {
+      return file;
+    }
+  }
+
   function setSelectedFiles(fileList) {
     const maxMb = Number(state.config.max_upload_size_mb || 250);
     const maxBytes = maxMb * 1024 * 1024;
@@ -3434,6 +3448,9 @@ body.sda-splash-active .sb-shell {
       if (f.size > maxBytes) {
         showToast(`'${f.name}' exceeds the ${maxMb} MB limit and was skipped.`, "warning");
       } else {
+        if (f.size > 30 * 1024 * 1024) {
+          showToast(`'${f.name}' is over 30 MB. Cloud Run limits uploads to ~32 MB per file.`, "warning");
+        }
         accepted.push(f);
       }
     }
@@ -3453,13 +3470,22 @@ body.sda-splash-active .sb-shell {
         ${state.selectedFiles
           .map(
             (f) =>
-              `<li class="list-group-item d-flex justify-content-between align-items-center">
-                <span><i class="bi bi-file-earmark-text me-2 text-primary"></i>${escapeHtml(f.name)}</span>
-                <span class="badge text-bg-secondary rounded-pill">${formatBytes(f.size)}</span>
+              `<li class="list-group-item d-flex justify-content-between align-items-center gap-2">
+                <span class="min-w-0 text-truncate"><i class="bi bi-file-earmark-text me-2 text-primary"></i>${escapeHtml(f.name)}</span>
+                <span class="badge text-bg-secondary rounded-pill flex-shrink-0">${formatBytes(f.size)}</span>
               </li>`
           )
           .join("")}
       </ul>`;
+
+    // Eagerly buffer small/medium files into memory so Android content:// URIs never go stale
+    Promise.all(accepted.map((f) => snapshotFileInMemory(f)))
+      .then((buffered) => {
+        if (state.selectedFiles.length === accepted.length && accepted.every((f, i) => state.selectedFiles[i] === f)) {
+          state.selectedFiles = buffered;
+        }
+      })
+      .catch(() => {});
   }
 
   function renderDocumentLibrary() {
@@ -3492,32 +3518,81 @@ body.sda-splash-active .sb-shell {
   }
 
   async function uploadSingleFileWithProgress(file, onProgress) {
-    const authToken = await getFreshFirebaseIdToken();
-    return new Promise((resolve, reject) => {
-      const xhr = new XMLHttpRequest();
-      const fd = new FormData();
-      fd.append("files", file);
-      xhr.open("POST", "/api/documents/upload");
-      if (authToken) {
-        xhr.setRequestHeader("Authorization", `Bearer ${authToken}`);
+    const safeFile = await snapshotFileInMemory(file);
+    let uploadBlob = safeFile;
+    if (safeFile && typeof safeFile.arrayBuffer === "function" && safeFile.size <= 25 * 1024 * 1024) {
+      try {
+        const bytes = await safeFile.arrayBuffer();
+        const mime = safeFile.type || (file.name.toLowerCase().endsWith(".pdf") ? "application/pdf" : "application/octet-stream");
+        uploadBlob = new Blob([bytes], { type: mime });
+      } catch {
+        throw new Error(`Could not read '${file.name}' from your device. Please pick it again from Files or Downloads.`);
       }
-      xhr.upload.onprogress = (ev) => {
-        if (ev.lengthComputable && typeof onProgress === "function") {
-          onProgress(ev.loaded / Math.max(1, ev.total));
+    }
+
+    const rawToken = await getFreshFirebaseIdToken();
+    const authToken = String(rawToken || "").replace(/\s+/g, "");
+
+    const buildFormData = () => {
+      const fd = new FormData();
+      fd.append("files", uploadBlob, file.name);
+      return fd;
+    };
+
+    const runXhr = () =>
+      new Promise((resolve, reject) => {
+        const xhr = new XMLHttpRequest();
+        xhr.open("POST", "/api/documents/upload");
+        xhr.withCredentials = true;
+        xhr.timeout = 120000;
+        if (authToken) {
+          try {
+            xhr.setRequestHeader("Authorization", `Bearer ${authToken}`);
+          } catch {}
         }
-      };
-      xhr.onload = () => {
-        let data = {};
-        try {
-          data = JSON.parse(xhr.responseText || "{}");
-        } catch {
-          data = {};
-        }
-        resolve({ status: xhr.status, data });
-      };
-      xhr.onerror = () => reject(new Error(`Network error uploading ${file.name}`));
-      xhr.send(fd);
-    });
+        xhr.upload.onprogress = (ev) => {
+          if (ev.lengthComputable && typeof onProgress === "function") {
+            onProgress(ev.loaded / Math.max(1, ev.total));
+          }
+        };
+        xhr.onload = () => {
+          let data = {};
+          try {
+            data = JSON.parse(xhr.responseText || "{}");
+          } catch {
+            data = {};
+          }
+          resolve({ status: xhr.status, data });
+        };
+        xhr.ontimeout = () => reject(new Error(`Upload timed out for ${file.name}. Check your connection and try again.`));
+        xhr.onerror = () => reject(new Error(`XHR_NET_ERROR`));
+        xhr.send(buildFormData());
+      });
+
+    try {
+      return await runXhr();
+    } catch (xhrErr) {
+      if (xhrErr && xhrErr.message !== "XHR_NET_ERROR") {
+        throw xhrErr;
+      }
+      // Automatic fallback via fetch (handles mobile WebView/5G XHR glitches)
+      try {
+        const headers = new Headers();
+        if (authToken) headers.set("Authorization", `Bearer ${authToken}`);
+        const resp = await fetch("/api/documents/upload", {
+          method: "POST",
+          headers,
+          body: buildFormData(),
+          credentials: "same-origin",
+        });
+        const data = await resp.json().catch(() => ({}));
+        if (typeof onProgress === "function") onProgress(1);
+        return { status: resp.status, data };
+      } catch (fetchErr) {
+        const detail = fetchErr && fetchErr.message ? ` (${fetchErr.message})` : "";
+        throw new Error(`Network error uploading ${file.name}${detail}. Please check your internet and try picking the file again.`);
+      }
+    }
   }
 
   async function processUploads() {
