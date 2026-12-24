@@ -251,6 +251,64 @@ async def favicon_empty(request: Request) -> Response:
     return Response(status_code=204)
 
 
+_STATIC_DIR = BASE_DIR / "static"
+_ALLOWED_STATIC_FILES = {
+    "manifest.json": "application/manifest+json",
+    "sw.js": "application/javascript",
+    "icon-192.png": "image/png",
+    "icon-512.png": "image/png",
+    "icon-maskable-192.png": "image/png",
+    "icon-maskable-512.png": "image/png",
+}
+_PUBLIC_SITE_URL = "https://sda-kd.cloud.run"
+
+
+async def manifest_json(request: Request) -> FileResponse:
+    return FileResponse(
+        _STATIC_DIR / "manifest.json",
+        media_type="application/manifest+json",
+        headers={"Cache-Control": "public, max-age=3600"},
+    )
+
+
+async def service_worker_js(request: Request) -> FileResponse:
+    return FileResponse(
+        _STATIC_DIR / "sw.js",
+        media_type="application/javascript",
+        headers={"Cache-Control": "no-cache", "Service-Worker-Allowed": "/"},
+    )
+
+
+async def static_asset(request: Request) -> Response:
+    name = str(request.path_params.get("filename") or "")
+    mime = _ALLOWED_STATIC_FILES.get(name)
+    if not mime:
+        return Response(status_code=404)
+    path = _STATIC_DIR / name
+    if not path.is_file():
+        return Response(status_code=404)
+    return FileResponse(path, media_type=mime, headers={"Cache-Control": "public, max-age=86400"})
+
+
+async def robots_txt(request: Request) -> Response:
+    body = f"User-agent: *\nAllow: /\nDisallow: /api/\nSitemap: {_PUBLIC_SITE_URL}/sitemap.xml\n"
+    return Response(content=body, media_type="text/plain; charset=utf-8")
+
+
+async def sitemap_xml(request: Request) -> Response:
+    xml = (
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+        "  <url>\n"
+        f"    <loc>{_PUBLIC_SITE_URL}/</loc>\n"
+        "    <changefreq>weekly</changefreq>\n"
+        "    <priority>1.0</priority>\n"
+        "  </url>\n"
+        "</urlset>\n"
+    )
+    return Response(content=xml, media_type="application/xml; charset=utf-8")
+
+
 async def api_bootstrap(request: Request) -> JSONResponse:
     services = _get_services(request)
     return JSONResponse(
@@ -942,7 +1000,7 @@ class _RequestGeminiKeyMiddleware(BaseHTTPMiddleware):
             else:
                 response = await call_next(request)
 
-        if is_new_ws and request.url.path != "/favicon.ico":
+        if is_new_ws and request.url.path not in ("/favicon.ico", "/manifest.json", "/sw.js", "/robots.txt", "/sitemap.xml") and not request.url.path.startswith("/static/"):
             proto = (request.headers.get("x-forwarded-proto") or request.url.scheme or "").lower()
             is_https = proto.split(",")[0].strip() == "https"
             response.set_cookie(
@@ -963,6 +1021,11 @@ def create_app(services: ServiceContainer | None = None) -> Starlette:
         Route("/", index_page, methods=["GET"]),
         Route("/study.html", index_page, methods=["GET"]),
         Route("/favicon.ico", favicon_empty, methods=["GET"]),
+        Route("/manifest.json", manifest_json, methods=["GET"]),
+        Route("/sw.js", service_worker_js, methods=["GET"]),
+        Route("/robots.txt", robots_txt, methods=["GET"]),
+        Route("/sitemap.xml", sitemap_xml, methods=["GET"]),
+        Route("/static/{filename}", static_asset, methods=["GET"]),
         Route("/api/bootstrap", api_bootstrap, methods=["GET"]),
         Route("/api/dashboard", api_dashboard, methods=["GET"]),
         Route("/api/account/profile", api_account_profile, methods=["GET", "POST"]),

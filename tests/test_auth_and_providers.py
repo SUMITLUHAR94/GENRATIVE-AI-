@@ -178,3 +178,38 @@ def test_settings_view_has_no_api_key_input_and_modals_exist():
     assert "Continue with Google" in html
     assert "Phone OTP" in html
     assert "Groq" in html and "OpenRouter" in html
+
+
+def test_pwa_and_seo_endpoints(tmp_path: Path):
+    services = app_module.build_services(
+        db_path=tmp_path / "pwa.db",
+        chroma_dir=tmp_path / "chroma",
+    )
+    client = TestClient(app_module.create_app(services=services))
+
+    m = client.get("/manifest.json")
+    assert m.status_code == 200
+    assert m.json()["short_name"] == "SDA AI"
+    assert m.json()["display"] == "standalone"
+
+    sw = client.get("/sw.js")
+    assert sw.status_code == 200
+    assert "serviceWorker" not in sw.text and "fetch" in sw.text
+
+    icon = client.get("/static/icon-192.png")
+    assert icon.status_code == 200 and icon.headers["content-type"].startswith("image/png")
+
+    # Allowlist blocks arbitrary files
+    assert client.get("/static/app.py").status_code == 404
+
+    rob = client.get("/robots.txt")
+    assert rob.status_code == 200 and "https://sda-kd.cloud.run/sitemap.xml" in rob.text
+
+    sm = client.get("/sitemap.xml")
+    assert sm.status_code == 200 and "<loc>https://sda-kd.cloud.run/</loc>" in sm.text
+
+    page = client.get("/")
+    assert 'rel="manifest" href="/manifest.json"' in page.text
+    assert 'rel="canonical" href="https://sda-kd.cloud.run/"' in page.text
+    assert 'id="pwaInstallModal"' in page.text
+
