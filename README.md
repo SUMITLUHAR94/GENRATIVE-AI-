@@ -1,6 +1,6 @@
 # SDA: Study & Discovery AI
 
-**Live Website:** https://study-bhooot-72414021361.asia-east1.run.app
+**Live Website:** https://sda-kd.cloud.run *(backup URL: https://study-bhooot-72414021361.asia-east1.run.app)*
 
 **SDA: Study & Discovery AI** *(formerly Study Buddy / Study Bhooot)* is a full-stack, mobile-responsive AI EdTech learning assistant built with **HTML5**, **CSS3**, **JavaScript**, **Bootstrap 5**, **Python (Starlette + Uvicorn)**, **Firebase Auth**, **Google Gemini (`google-genai`) + Free OpenAI-Compatible Providers (Groq, OpenRouter, Mistral, Hugging Face)**, **ChromaDB** *(with lightweight SQLite fallback)*, **Sentence Transformers** *(with lightweight pure-Python embedding fallback)*, and **SQLite**. Students can sign in with **Google, Email, or Phone OTP** to sync workspaces across devices and receive an auto-generated **SDA Access ID**, upload lecture notes (PDF, DOCX, TXT) in isolated workspaces, generate tailored summaries with PDF export, take validated MCQ quizzes, practice with 3D active-recall flashcards, focus with a live Pomodoro timer, ask questions through a source-cited RAG AI Tutor, and connect free AI platforms from the **Connect Free AI** modal (no raw API key input inside **Settings**).
 

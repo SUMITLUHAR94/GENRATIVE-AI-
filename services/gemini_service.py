@@ -227,7 +227,7 @@ class GeminiService:
             "Content-Type": "application/json",
         }
         if provider_id == "openrouter":
-            headers["HTTP-Referer"] = "https://study-bhooot-72414021361.asia-east1.run.app"
+            headers["HTTP-Referer"] = "https://sda-kd.cloud.run"
             headers["X-Title"] = "SDA: Study & Discovery AI"
 
         sys_msg = (
