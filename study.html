@@ -5006,14 +5006,17 @@ body.sda-splash-active .sb-shell {
       }
     }
 
-    function friendlyAuthError(err) {
+    function friendlyAuthError(err, method = "google") {
       const code = String(err?.code || "");
       const msg = String(err?.message || err || "Authentication failed.");
       if (code === "auth/operation-not-allowed") {
-        if (msg.toLowerCase().includes("phone") || msg.toLowerCase().includes("sms")) {
-          return "Phone SMS login isn't enabled yet. Turn on Phone in Firebase Console → Authentication → Sign-in method (requires Blaze plan for real SMS), or use Google Sign-In.";
+        if (method === "phone" || msg.toLowerCase().includes("phone") || msg.toLowerCase().includes("sms")) {
+          return "Phone SMS login isn't enabled yet in Firebase. Open Firebase Console → Authentication → Sign-in method → enable Phone (requires Blaze billing for real SMS), or use Google / Email Sign-In.";
         }
-        return "This sign-in method isn't enabled yet. Enable Email/Password in Firebase Console → Authentication → Sign-in method, or use Google Sign-In right now.";
+        if (method === "email") {
+          return "Email/Password login isn't enabled yet in Firebase. Open Firebase Console → Authentication → Sign-in method → enable Email/Password (free), or use Google Sign-In right now.";
+        }
+        return "This sign-in method isn't enabled yet in Firebase Console → Authentication → Sign-in method. Please use Google Sign-In right now.";
       }
       if (code === "auth/popup-blocked" || code === "auth/popup-closed-by-user" || code === "auth/cancelled-popup-request") {
         return "Popup was blocked or closed. Use the link below to open SDA in a full browser tab and sign in.";
@@ -5254,7 +5257,7 @@ body.sda-splash-active .sb-shell {
       } catch (err) {
         const code = String(err?.code || "");
         const needsFallback = ["auth/popup-blocked", "auth/popup-closed-by-user", "auth/cancelled-popup-request", "auth/unauthorized-domain"].includes(code);
-        showAuthError(friendlyAuthError(err), needsFallback);
+        showAuthError(friendlyAuthError(err, "google"), needsFallback);
       }
     });
 
@@ -5272,7 +5275,7 @@ body.sda-splash-active .sb-shell {
         await authMod.signInWithEmailAndPassword(auth, email, pass);
         showToast("Signed in with Email!", "success");
       } catch (err) {
-        showAuthError(friendlyAuthError(err), false);
+        showAuthError(friendlyAuthError(err, "email"), false);
       }
     });
 
@@ -5301,7 +5304,7 @@ body.sda-splash-active .sb-shell {
         syncAccountUI();
         showToast("Account created! Your SDA Access ID is ready.", "success");
       } catch (err) {
-        showAuthError(friendlyAuthError(err), false);
+        showAuthError(friendlyAuthError(err, "email"), false);
       }
     });
 
@@ -5324,7 +5327,15 @@ body.sda-splash-active .sb-shell {
         document.getElementById("authOtpWrap")?.classList.remove("d-none");
         showToast("OTP sent via SMS!", "info");
       } catch (err) {
-        showAuthError(friendlyAuthError(err), false);
+        try {
+          if (phoneRecaptchaVerifier) {
+            phoneRecaptchaVerifier.clear();
+            phoneRecaptchaVerifier = null;
+            const c = document.getElementById("sdaRecaptchaContainer");
+            if (c) c.innerHTML = "";
+          }
+        } catch {}
+        showAuthError(friendlyAuthError(err, "phone"), false);
       }
     });
 
@@ -5339,7 +5350,7 @@ body.sda-splash-active .sb-shell {
         await phoneConfirmationResult.confirm(code);
         showToast("Phone verified! Signed in.", "success");
       } catch (err) {
-        showAuthError(friendlyAuthError(err), false);
+        showAuthError(friendlyAuthError(err, "phone"), false);
       }
     });
 
