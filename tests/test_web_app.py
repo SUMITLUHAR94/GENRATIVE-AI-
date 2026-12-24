@@ -548,6 +548,68 @@ def test_voice_api_and_sarvam_tts_service(tmp_path: Path, monkeypatch):
         no_key_svc.synthesize_wav("નમસ્તે")
 
 
+def test_gemini_tts_pcm_to_wav_and_header_routing(tmp_path: Path, monkeypatch):
+    import base64
+    from unittest.mock import MagicMock
+
+    from services.voice_service import VoiceService, pcm_to_wav_bytes
+
+    fake_pcm = b"\x00\x01" * 240
+    wav_direct = pcm_to_wav_bytes(fake_pcm, sample_rate=24000)
+    assert wav_direct.startswith(b"RIFF") and b"WAVE" in wav_direct[:16]
+
+    fake_resp = MagicMock()
+    fake_resp.status_code = 200
+    fake_resp.json.return_value = {
+        "candidates": [
+            {
+                "content": {
+                    "parts": [
+                        {
+                            "inlineData": {
+                                "mimeType": "audio/L16;codec=pcm;rate=24000",
+                                "data": base64.b64encode(fake_pcm).decode("ascii"),
+                            }
+                        }
+                    ]
+                }
+            }
+        ]
+    }
+    captured: dict = {}
+
+    def _fake_post(url, headers=None, json=None, timeout=None):
+        captured["url"] = url
+        captured["headers"] = headers
+        captured["json"] = json
+        return fake_resp
+
+    monkeypatch.setattr("services.voice_service.httpx.post", _fake_post)
+
+    svc = VoiceService(api_key="")
+    wav_bytes, lang, provider = svc.synthesize_wav("Hello from SDA", gemini_api_key="test_gemini_tts_key")
+    assert provider == "gemini"
+    assert lang == "en-IN"
+    assert wav_bytes.startswith(b"RIFF")
+    assert "gemini-2.5-flash-preview-tts:generateContent" in captured["url"]
+    assert captured["headers"]["x-goog-api-key"] == "test_gemini_tts_key"
+    assert captured["json"]["generationConfig"]["responseModalities"] == ["AUDIO"]
+
+    # Also test /api/voice forwarding X-Gemini-TTS-Key header end-to-end
+    client, _ = _make_test_client(tmp_path)
+    client.app.state.services.voice_service = VoiceService(api_key="")
+    api_resp = client.post(
+        "/api/voice",
+        headers={"X-Gemini-TTS-Key": "header_gemini_key"},
+        json={"text": "Explain RAG", "language": "en-IN"},
+    )
+    assert api_resp.status_code == 200
+    assert api_resp.headers["content-type"] == "audio/wav"
+    assert api_resp.headers["x-voice-provider"] == "gemini"
+    assert api_resp.content.startswith(b"RIFF")
+    assert captured["headers"]["x-goog-api-key"] == "header_gemini_key"
+
+
 def test_multilingual_prompt_understanding_hindi_gujarati_english():
     from utils.prompts import (
         build_rag_tutor_prompt,

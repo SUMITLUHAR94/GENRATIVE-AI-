@@ -15,6 +15,8 @@ import android.os.Environment;
 import android.os.Handler;
 import android.os.Looper;
 import android.provider.MediaStore;
+import android.speech.tts.TextToSpeech;
+import android.speech.tts.UtteranceProgressListener;
 import android.util.Base64;
 import android.util.TypedValue;
 import android.view.Gravity;
@@ -45,14 +47,15 @@ import org.json.JSONObject;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.OutputStream;
+import java.util.Locale;
 
 /**
  * Standalone native Android application container for SDA: Study & Discovery AI.
  *
  * Runs the entire app inside its own Android window and process (no Chrome browser shell),
  * with native Ember Compass splash overlay, Android 15 edge-to-edge safe-area insets,
- * native PDF/DOCX/TXT file chooser, native Downloads export, offline retry UI,
- * and a 1-tap Google Sign-In bridge.
+ * native PDF/DOCX/TXT file chooser, native Downloads export, native TTS fallback,
+ * offline retry UI, and a 1-tap Google Sign-In bridge.
  */
 public class MainActivity extends Activity {
 
@@ -74,6 +77,8 @@ public class MainActivity extends Activity {
     private View offlineOverlay;
     private boolean splashDismissed = false;
     private ValueCallback<Uri[]> filePathCallback;
+    private TextToSpeech ttsEngine;
+    private boolean ttsReady = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -158,6 +163,7 @@ public class MainActivity extends Activity {
         shell.requestApplyInsets();
 
         configureWebView();
+        initNativeTts();
 
         // Failsafe: hide native splash overlay even on very slow mobile connections
         mainHandler.postDelayed(this::dismissSplash, 5000L);
@@ -168,6 +174,40 @@ public class MainActivity extends Activity {
             webView.loadUrl(resolveInitialUrl(getIntent()));
         }
         handleIncomingAuthIntent(getIntent());
+    }
+
+    private void initNativeTts() {
+        try {
+            ttsEngine = new TextToSpeech(this, status -> {
+                if (status == TextToSpeech.SUCCESS && ttsEngine != null) {
+                    ttsReady = true;
+                    ttsEngine.setOnUtteranceProgressListener(new UtteranceProgressListener() {
+                        @Override
+                        public void onStart(String utteranceId) {}
+
+                        @Override
+                        public void onDone(String utteranceId) {
+                            mainHandler.post(() -> {
+                                if (webView != null) {
+                                    webView.evaluateJavascript("if (window.__sdaOnNativeSpeechDone) { window.__sdaOnNativeSpeechDone(); }", null);
+                                }
+                            });
+                        }
+
+                        @Override
+                        public void onError(String utteranceId) {
+                            mainHandler.post(() -> {
+                                if (webView != null) {
+                                    webView.evaluateJavascript("if (window.__sdaOnNativeSpeechDone) { window.__sdaOnNativeSpeechDone(); }", null);
+                                }
+                            });
+                        }
+                    });
+                }
+            });
+        } catch (Throwable ignored) {
+            ttsReady = false;
+        }
     }
 
     private void applySystemBarColors(int statusColor, int navColor) {
@@ -269,6 +309,14 @@ public class MainActivity extends Activity {
     @Override
     protected void onDestroy() {
         mainHandler.removeCallbacksAndMessages(null);
+        if (ttsEngine != null) {
+            try {
+                ttsEngine.stop();
+                ttsEngine.shutdown();
+            } catch (Throwable ignored) {}
+            ttsEngine = null;
+            ttsReady = false;
+        }
         if (webView != null) {
             webView.destroy();
             webView = null;
@@ -289,7 +337,7 @@ public class MainActivity extends Activity {
         s.setBuiltInZoomControls(false);
         s.setMediaPlaybackRequiresUserGesture(false);
         s.setCacheMode(WebSettings.LOAD_DEFAULT);
-        s.setUserAgentString(s.getUserAgentString() + " SDAApp/1.3.0");
+        s.setUserAgentString(s.getUserAgentString() + " SDAApp/1.4.0");
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
             s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         }
@@ -566,7 +614,42 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public String getAppVersion() {
-            return "1.3.0";
+            return "1.4.0";
+        }
+
+        @JavascriptInterface
+        public boolean speakText(final String text, final String langCode) {
+            if (!ttsReady || ttsEngine == null || text == null || text.trim().isEmpty()) {
+                return false;
+            }
+            mainHandler.post(() -> {
+                if (ttsEngine == null || !ttsReady) return;
+                try {
+                    if (langCode != null && !langCode.trim().isEmpty()) {
+                        Locale loc = Locale.forLanguageTag(langCode.trim());
+                        int res = ttsEngine.isLanguageAvailable(loc);
+                        if (res >= TextToSpeech.LANG_AVAILABLE) {
+                            ttsEngine.setLanguage(loc);
+                        } else {
+                            ttsEngine.setLanguage(Locale.forLanguageTag("en-IN"));
+                        }
+                    }
+                    String trimmed = text.length() > 3600 ? text.substring(0, 3600) : text;
+                    ttsEngine.speak(trimmed, TextToSpeech.QUEUE_FLUSH, null, "sda_tts_" + System.currentTimeMillis());
+                } catch (Throwable ignored) {}
+            });
+            return true;
+        }
+
+        @JavascriptInterface
+        public void stopSpeech() {
+            mainHandler.post(() -> {
+                if (ttsEngine != null) {
+                    try {
+                        ttsEngine.stop();
+                    } catch (Throwable ignored) {}
+                }
+            });
         }
 
         @JavascriptInterface

@@ -37,6 +37,7 @@ from config import (
     QUIZ_DIFFICULTIES,
     QUIZ_QUESTION_COUNTS,
     SUMMARY_TYPES,
+    get_gemini_api_key,
     get_public_ai_providers,
     get_sarvam_api_key,
 )
@@ -173,6 +174,7 @@ def _read_preferences(services: ServiceContainer) -> dict[str, Any]:
         "gemini_configured": configured,
         "gemini_model": model_name,
         "ai_status": ai_status,
+        "gemini_tts_configured": bool(get_gemini_api_key()),
         "sarvam_configured": bool(get_sarvam_api_key()),
     }
 
@@ -955,15 +957,34 @@ async def api_account_rotate_access_id(request: Request) -> JSONResponse:
 
 
 async def api_tts_voice(request: Request) -> Response:
-    """Synthesize spoken WAV audio via Sarvam AI (Hindi, Gujarati, English) or SAPI fallback."""
+    """Synthesize spoken WAV audio via Gemini TTS or Sarvam AI (Hindi, Gujarati, English)."""
     services = _get_services(request)
     body = await _parse_json(request)
     text = str(body.get("text", "")).strip()
     language = str(body.get("language", "")).strip() or None
     if not text:
         return JSONResponse({"error": "No text provided for voice synthesis."}, status_code=400)
+
+    gemini_key = (request.headers.get("x-gemini-tts-key") or "").strip()
+    if not gemini_key:
+        req_provider = (request.headers.get("x-ai-provider") or "").strip().lower()
+        req_key = (
+            request.headers.get("x-ai-api-key")
+            or request.headers.get("x-gemini-api-key")
+            or ""
+        ).strip()
+        if req_key and (req_provider in ("", "gemini", "auto") or req_key.startswith(("AIza", "AQ."))):
+            gemini_key = req_key
+    if not gemini_key:
+        gemini_key = get_gemini_api_key()
+
     try:
-        result = await run_in_threadpool(services.voice_service.synthesize_wav, text, language)
+        try:
+            result = await run_in_threadpool(
+                services.voice_service.synthesize_wav, text, language, gemini_key or None
+            )
+        except TypeError:
+            result = await run_in_threadpool(services.voice_service.synthesize_wav, text, language)
         if isinstance(result, tuple):
             wav_bytes, lang_code, provider = result
         else:

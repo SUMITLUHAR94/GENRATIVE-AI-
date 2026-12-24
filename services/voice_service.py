@@ -1,16 +1,22 @@
-"""Text-to-speech synthesis service powered by Sarvam AI with Windows SAPI fallback."""
+"""Text-to-speech synthesis service powered by Gemini TTS and Sarvam AI with SAPI fallback."""
 
 from __future__ import annotations
 
 import base64
+import io
+import re
 import subprocess
 import sys
+import wave
 
 import httpx
 
 from config import SARVAM_TTS_MODEL, SARVAM_TTS_SPEAKER, get_sarvam_api_key
 
 SARVAM_TTS_URL = "https://api.sarvam.ai/text-to-speech"
+GEMINI_TTS_MODEL = "gemini-2.5-flash-preview-tts"
+GEMINI_TTS_VOICE = "Kore"
+GEMINI_TTS_URL = f"https://generativelanguage.googleapis.com/v1beta/models/{GEMINI_TTS_MODEL}:generateContent"
 
 _SUPPORTED_TTS_LANGS = {
     "en-IN",
@@ -59,8 +65,24 @@ try {
 """.strip()
 
 
+def pcm_to_wav_bytes(
+    pcm_bytes: bytes,
+    sample_rate: int = 24000,
+    channels: int = 1,
+    sample_width: int = 2,
+) -> bytes:
+    """Wrap raw 16-bit signed PCM audio into a playable RIFF/WAVE container."""
+    buf = io.BytesIO()
+    with wave.open(buf, "wb") as wf:
+        wf.setnchannels(channels)
+        wf.setsampwidth(sample_width)
+        wf.setframerate(sample_rate)
+        wf.writeframes(pcm_bytes)
+    return buf.getvalue()
+
+
 def detect_tts_language_code(text: str, explicit_lang: str | None = None) -> str:
-    """Detect Sarvam AI BCP-47 language tag (hi-IN, gu-IN, en-IN, etc.) from text."""
+    """Detect BCP-47 language tag (hi-IN, gu-IN, en-IN, etc.) from text."""
     sample = (text or "")[:3000]
     counts: dict[str, int] = {}
     for ch in sample:
@@ -89,7 +111,7 @@ class VoiceServiceError(Exception):
 
 
 class VoiceService:
-    """Synthesizes spoken WAV audio via Sarvam AI API (Hindi, Gujarati, English) with SAPI fallback."""
+    """Synthesizes spoken WAV audio via Gemini TTS or Sarvam AI with Windows SAPI fallback."""
 
     MAX_CHARS = 2400
 
@@ -109,6 +131,69 @@ class VoiceService:
 
     def is_sarvam_configured(self) -> bool:
         return bool(self.api_key)
+
+    def _synthesize_with_gemini(
+        self,
+        text: str,
+        gemini_api_key: str,
+        voice_name: str = GEMINI_TTS_VOICE,
+    ) -> bytes:
+        payload = {
+            "contents": [{"parts": [{"text": text}]}],
+            "generationConfig": {
+                "responseModalities": ["AUDIO"],
+                "speechConfig": {
+                    "voiceConfig": {
+                        "prebuiltVoiceConfig": {
+                            "voiceName": voice_name,
+                        }
+                    }
+                },
+            },
+        }
+        try:
+            resp = httpx.post(
+                GEMINI_TTS_URL,
+                headers={
+                    "x-goog-api-key": gemini_api_key.strip(),
+                    "Content-Type": "application/json",
+                },
+                json=payload,
+                timeout=35.0,
+            )
+        except Exception as exc:
+            raise VoiceServiceError(f"Gemini TTS request failed: {exc}") from exc
+
+        if resp.status_code >= 400:
+            detail = resp.text.strip()[:260]
+            raise VoiceServiceError(f"Gemini TTS error ({resp.status_code}): {detail}")
+
+        try:
+            data = resp.json()
+            parts = data["candidates"][0]["content"]["parts"]
+            inline = next((p["inlineData"] for p in parts if "inlineData" in p), None)
+            if not inline or not inline.get("data"):
+                raise ValueError("Missing inline audio data in Gemini response.")
+            raw_bytes = base64.b64decode(inline["data"])
+            mime_type = str(inline.get("mimeType") or "").lower()
+        except Exception as exc:
+            raise VoiceServiceError(f"Invalid Gemini TTS audio payload: {exc}") from exc
+
+        if not raw_bytes:
+            raise VoiceServiceError("Gemini TTS returned empty audio.")
+        if "wav" in mime_type or raw_bytes.startswith(b"RIFF"):
+            return raw_bytes
+
+        sample_rate = 24000
+        rate_match = re.search(r"rate=(\d+)", mime_type)
+        if rate_match:
+            try:
+                parsed = int(rate_match.group(1))
+                if 8000 <= parsed <= 48000:
+                    sample_rate = parsed
+            except ValueError:
+                pass
+        return pcm_to_wav_bytes(raw_bytes, sample_rate=sample_rate)
 
     def _synthesize_with_sarvam(self, text: str, language_code: str) -> bytes:
         key = self.api_key
@@ -152,7 +237,9 @@ class VoiceService:
 
     def _synthesize_with_windows_sapi(self, text: str) -> bytes:
         if sys.platform != "win32":
-            raise VoiceServiceError("Configure SARVAM_API_KEY in .env for voice synthesis.")
+            raise VoiceServiceError(
+                "Connect a Gemini API key in Free AI (or set SARVAM_API_KEY in .env) for voice synthesis."
+            )
         try:
             proc = subprocess.run(
                 [
@@ -187,7 +274,12 @@ class VoiceService:
             raise VoiceServiceError("Voice engine returned non-WAV audio data.")
         return wav_bytes
 
-    def synthesize_wav(self, text: str, language: str | None = None) -> tuple[bytes, str, str]:
+    def synthesize_wav(
+        self,
+        text: str,
+        language: str | None = None,
+        gemini_api_key: str | None = None,
+    ) -> tuple[bytes, str, str]:
         """Synthesize spoken WAV audio and return (wav_bytes, language_code, provider)."""
         clean = " ".join((text or "").split()).strip()
         if not clean:
@@ -196,12 +288,23 @@ class VoiceService:
         trimmed = clean[: self.MAX_CHARS]
         lang_code = detect_tts_language_code(trimmed, explicit_lang=language)
 
+        cleaned_gemini_key = (gemini_api_key or "").strip()
+        if cleaned_gemini_key:
+            try:
+                wav_bytes = self._synthesize_with_gemini(trimmed, cleaned_gemini_key)
+                return wav_bytes, lang_code, "gemini"
+            except VoiceServiceError:
+                if self.api_key:
+                    wav_bytes = self._synthesize_with_sarvam(trimmed, lang_code)
+                    return wav_bytes, lang_code, "sarvam"
+                raise
+
         if self.api_key:
             wav_bytes = self._synthesize_with_sarvam(trimmed, lang_code)
             return wav_bytes, lang_code, "sarvam"
 
         if lang_code != "en-IN":
             raise VoiceServiceError(
-                f"Configure SARVAM_API_KEY in .env to enable Sarvam AI voice for {lang_code}."
+                f"Connect a Gemini API key in Free AI (or set SARVAM_API_KEY in .env) for {lang_code} voice."
             )
         return self._synthesize_with_windows_sapi(trimmed), lang_code, "sapi"

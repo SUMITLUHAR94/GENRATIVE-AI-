@@ -3012,12 +3012,12 @@ body.sda-splash-active .sb-shell {
             <img src="/static/icon-192.png" alt="SDA AI icon" width="56" height="56" class="rounded-3 border flex-shrink-0" />
             <div>
               <div class="fw-bold">SDA: Study &amp; Discovery AI</div>
-              <div class="small text-body-secondary">v1.3.0 · Standalone Android App · Full header fix, 5 themes &amp; 3 layouts.</div>
+              <div class="small text-body-secondary">v1.4.0 · Standalone Android App · Gemini Voice Response, header fix &amp; 5 themes.</div>
             </div>
           </div>
 
           <a href="/download/apk" download="SDA-Study-Discovery-AI.apk" class="btn btn-primary w-100 py-2 mb-2 fw-semibold" id="pwaDownloadApkBtn">
-            <i class="bi bi-android2 me-1"></i>Download Android App (.apk · v1.3.0)
+            <i class="bi bi-android2 me-1"></i>Download Android App (.apk · v1.4.0)
           </a>
           <div class="form-text small mb-3 text-center">
             Standalone signed APK (<code>run.cloud.sda_kd.app</code>) · Runs in its own app window (not Chrome) · Android 6.0+.
@@ -3282,6 +3282,11 @@ body.sda-splash-active .sb-shell {
         }
       } catch (_) {}
     }
+    if (window.SDAAndroid && typeof window.SDAAndroid.stopSpeech === "function") {
+      try {
+        window.SDAAndroid.stopSpeech();
+      } catch (_) {}
+    }
     if (state.speechActiveBtn) {
       state.speechActiveBtn.classList.remove("is-speaking");
       if (state.speechActiveBtn.dataset.idleHtml) {
@@ -3292,6 +3297,83 @@ body.sda-splash-active .sb-shell {
     return cancelledActive;
   }
 
+  window.__sdaOnNativeSpeechDone = () => {
+    stopVoiceSpeech();
+  };
+
+  function getSavedGeminiTtsKey() {
+    try {
+      const sel = typeof getActiveAiSelection === "function" ? getActiveAiSelection() : null;
+      if (sel) {
+        const direct = String(sel.allKeys?.gemini || "").trim();
+        if (direct) return direct;
+        if (sel.provider === "gemini" && sel.key) return String(sel.key).trim();
+      }
+      return String(localStorage.getItem(SB_GEMINI_KEY_STORAGE) || "").trim();
+    } catch {
+      return "";
+    }
+  }
+
+  function speakWithDeviceFallback(btnEl, cleanText, token, langCode) {
+    // 1. Native Android TextToSpeech inside standalone APK
+    if (window.SDAAndroid && typeof window.SDAAndroid.speakText === "function") {
+      try {
+        setVoiceBtnActive(btnEl);
+        const started = window.SDAAndroid.speakText(cleanText, langCode || "en-IN");
+        if (started) return true;
+      } catch (_) {}
+    }
+    // 2. Browser Web Speech API (Chrome / Edge / Safari / Desktop)
+    const hasWebSpeech = "speechSynthesis" in window && typeof SpeechSynthesisUtterance !== "undefined";
+    if (!hasWebSpeech) return false;
+
+    const voice = pickVoiceForLang(langCode);
+    const chunks = splitSpeechChunks(cleanText);
+    if (!chunks.length) return false;
+
+    setVoiceBtnActive(btnEl);
+    let idx = 0;
+    let useDefaultLocaleFallback = false;
+    const speakNext = () => {
+      if (token !== state.speechToken) return;
+      if (idx >= chunks.length) {
+        stopVoiceSpeech();
+        return;
+      }
+      const chunkText = chunks[idx];
+      const utter = new SpeechSynthesisUtterance(chunkText);
+      state.currentUtterance = utter;
+      if (!useDefaultLocaleFallback) {
+        if (voice) {
+          utter.voice = voice;
+          utter.lang = voice.lang;
+        } else if (langCode && !langCode.startsWith("en")) {
+          utter.lang = langCode;
+        }
+      }
+      utter.rate = 1.0;
+      utter.onend = () => {
+        if (token !== state.speechToken) return;
+        idx += 1;
+        speakNext();
+      };
+      utter.onerror = (ev) => {
+        if (token !== state.speechToken) return;
+        const errCode = ev?.error || "unavailable";
+        if (!useDefaultLocaleFallback && errCode === "language-unavailable") {
+          useDefaultLocaleFallback = true;
+          speakNext();
+          return;
+        }
+        stopVoiceSpeech();
+      };
+      window.speechSynthesis.speak(utter);
+    };
+    speakNext();
+    return true;
+  }
+
   function setVoiceBtnActive(btnEl) {
     if (!btnEl) return;
     if (!btnEl.dataset.idleHtml) btnEl.dataset.idleHtml = btnEl.innerHTML;
@@ -3300,19 +3382,22 @@ body.sda-splash-active .sb-shell {
     state.speechActiveBtn = btnEl;
   }
 
-  async function playVoiceAudioFallback(btnEl, cleanText, token) {
+  async function playVoiceAudioFallback(btnEl, cleanText, token, allowDeviceFallback = true) {
     const audioChunks = splitSpeechChunks(cleanText, 700);
     if (!audioChunks.length) {
       stopVoiceSpeech();
       return;
     }
     const ttsLang = detectSpeechLang(cleanText, true);
+    const geminiTtsKey = getSavedGeminiTtsKey();
     setVoiceBtnActive(btnEl);
 
     for (let i = 0; i < audioChunks.length; i += 1) {
       if (token !== state.speechToken) return;
       try {
-        const voiceHeaders = await buildAuthHeaders({ "Content-Type": "application/json" });
+        const extra = { "Content-Type": "application/json" };
+        if (geminiTtsKey) extra["X-Gemini-TTS-Key"] = geminiTtsKey;
+        const voiceHeaders = await buildAuthHeaders(extra);
         const resp = await fetch("/api/voice", {
           method: "POST",
           headers: voiceHeaders,
@@ -3358,10 +3443,13 @@ body.sda-splash-active .sb-shell {
           });
         });
       } catch (err) {
-        if (token === state.speechToken) {
-          stopVoiceSpeech();
-          showToast(err.message || "Voice audio unavailable.", "warning");
+        if (token !== state.speechToken) return;
+        if (allowDeviceFallback && i === 0) {
+          const spoke = speakWithDeviceFallback(btnEl, cleanText, token, detectSpeechLang(cleanText, false));
+          if (spoke) return;
         }
+        stopVoiceSpeech();
+        showToast(err.message || "Voice audio unavailable. Connect a Gemini API key in Free AI.", "warning");
         return;
       }
     }
@@ -3381,74 +3469,27 @@ body.sda-splash-active .sb-shell {
     }
 
     const token = state.speechToken;
+    const geminiKeyReady = Boolean(getSavedGeminiTtsKey() || state.preferences?.gemini_tts_configured);
     const sarvamReady = Boolean(state.preferences?.sarvam_configured);
-    const hasWebSpeech = "speechSynthesis" in window && typeof SpeechSynthesisUtterance !== "undefined";
-    const voices = hasWebSpeech ? (window.speechSynthesis.getVoices() || []) : [];
+    const langCode = detectSpeechLang(cleanText, false);
 
-    // Use Sarvam AI TTS (Hindi, Gujarati, English) when configured, else prefer browser Web Speech (works on mobile Chrome even before getVoices() populates)
-    if (sarvamReady || !hasWebSpeech) {
-      playVoiceAudioFallback(btnEl, cleanText, token);
+    // 1. Prefer Gemini TTS (using user's saved Gemini API key or server key) or Sarvam AI
+    if (geminiKeyReady || sarvamReady) {
+      playVoiceAudioFallback(btnEl, cleanText, token, true);
       return;
     }
 
-    const langCode = detectSpeechLang(cleanText, false);
-    const voice = pickVoiceForLang(langCode);
-    const chunks = splitSpeechChunks(cleanText);
-    if (!chunks.length) return;
-
-    setVoiceBtnActive(btnEl);
-
-    let idx = 0;
-    let useDefaultLocaleFallback = false;
-    const speakNext = () => {
-      if (token !== state.speechToken) return;
-      if (idx >= chunks.length) {
-        stopVoiceSpeech();
-        return;
+    // 2. Otherwise use zero-key native Android TTS (APK) or browser Web Speech immediately
+    const startDevice = () => {
+      const ok = speakWithDeviceFallback(btnEl, cleanText, token, langCode);
+      if (!ok) {
+        playVoiceAudioFallback(btnEl, cleanText, token, false);
       }
-      const chunkText = chunks[idx];
-      const utter = new SpeechSynthesisUtterance(chunkText);
-      state.currentUtterance = utter;
-      if (!useDefaultLocaleFallback) {
-        if (voice) {
-          utter.voice = voice;
-          utter.lang = voice.lang;
-        } else if (langCode && !langCode.startsWith("en")) {
-          utter.lang = langCode;
-        }
-      }
-      utter.rate = 1.0;
-      const startedAt = performance.now();
-      utter.onend = () => {
-        if (token !== state.speechToken) return;
-        const elapsedMs = performance.now() - startedAt;
-        if (idx === 0 && chunkText.length >= 15 && elapsedMs < 90) {
-          playVoiceAudioFallback(btnEl, cleanText, token);
-          return;
-        }
-        idx += 1;
-        speakNext();
-      };
-      utter.onerror = (ev) => {
-        if (token !== state.speechToken) return;
-        const errCode = ev?.error || "unavailable";
-        if (!useDefaultLocaleFallback && errCode === "language-unavailable") {
-          useDefaultLocaleFallback = true;
-          speakNext();
-          return;
-        }
-        if (errCode !== "canceled" && errCode !== "interrupted") {
-          playVoiceAudioFallback(btnEl, cleanText, token);
-          return;
-        }
-        stopVoiceSpeech();
-      };
-      window.speechSynthesis.speak(utter);
     };
     if (cancelledPrev) {
-      setTimeout(speakNext, 60);
+      setTimeout(startDevice, 60);
     } else {
-      speakNext();
+      startDevice();
     }
   }
   // ------------------------------------------------------------------
