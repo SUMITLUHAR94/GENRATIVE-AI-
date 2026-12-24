@@ -202,7 +202,7 @@ public class MainActivity extends Activity {
         s.setBuiltInZoomControls(false);
         s.setMediaPlaybackRequiresUserGesture(false);
         s.setCacheMode(WebSettings.LOAD_DEFAULT);
-        s.setUserAgentString(s.getUserAgentString() + " SDAApp/1.1.0");
+        s.setUserAgentString(s.getUserAgentString() + " SDAApp/1.2.0");
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
             s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         }
@@ -479,7 +479,24 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public String getAppVersion() {
-            return "1.1.0";
+            return "1.2.0";
+        }
+
+        @JavascriptInterface
+        public void setThemeColors(final String statusHex, final String navHex) {
+            mainHandler.post(() -> {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+                    try {
+                        if (statusHex != null && !statusHex.isEmpty()) {
+                            getWindow().setStatusBarColor(Color.parseColor(statusHex));
+                        }
+                        if (navHex != null && !navHex.isEmpty()) {
+                            getWindow().setNavigationBarColor(Color.parseColor(navHex));
+                        }
+                    } catch (IllegalArgumentException ignored) {
+                    }
+                }
+            });
         }
 
         @JavascriptInterface

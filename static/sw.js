@@ -1,5 +1,5 @@
 /* Service worker for SDA: Study & Discovery AI (installable PWA shell; never caches /api/* user data) */
-const CACHE_NAME = "sda-shell-v4";
+const CACHE_NAME = "sda-shell-v5";
 const STATIC_ASSETS = [
   "/manifest.json",
   "/static/icon-192.png",

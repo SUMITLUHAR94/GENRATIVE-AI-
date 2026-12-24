@@ -179,6 +179,13 @@ def test_settings_view_has_no_api_key_input_and_modals_exist():
     assert "Phone OTP" not in html
     assert "authEmailPane" not in html
     assert "Groq" in html and "OpenRouter" in html
+    for pal in ("ember", "oxford", "botanical", "indigo", "sepia"):
+        assert f'data-palette="{pal}"' in settings_html
+    for lay in ("classic", "bento", "split"):
+        assert f'data-layout="{lay}"' in settings_html
+    assert 'id="bentoTopNav"' in html
+    assert 'id="splitReaderPane"' in html
+    assert "setThemeColors" in html
 
 
 def test_pwa_and_seo_endpoints(tmp_path: Path):

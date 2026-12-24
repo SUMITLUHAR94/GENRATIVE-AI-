@@ -154,7 +154,7 @@ def test_serves_bootstrap_single_file_study_html(tmp_path: Path):
     assert 'id="kpiProgress"' in home.text
     assert "#b91c1c" in home.text
     assert "#d97706" in home.text
-    assert "#6366f1" not in home.text.lower()
+    assert 'data-sda-palette="indigo"' in home.text
     assert 'id="summaryCustomPrompt"' in home.text
     assert "sets style, depth" not in home.text
     assert "ગુજરાતીમાં સરળ સારાંશ" not in home.text

@@ -106,6 +106,239 @@
   --bs-link-hover-color: #fde68a;
 }
 
+/* ==================================================================
+   5 Study-Related Color Palettes (Light + Dark = 10 Combinations)
+   ================================================================== */
+:root,
+html[data-sda-palette="ember"] {
+  --sb-hero-grad: linear-gradient(125deg, #7f1d1d 0%, #b91c1c 48%, #d97706 100%);
+  --sb-hero-shadow: 0 14px 30px -8px rgba(153, 27, 27, 0.38);
+  --sb-hero-border: rgba(253, 224, 71, 0.35);
+  --sb-bg-glow-1: rgba(185, 28, 28, 0.13);
+  --sb-bg-glow-2: rgba(234, 179, 8, 0.14);
+}
+html[data-sda-palette="ember"][data-bs-theme="dark"] {
+  --sb-primary: #f59e0b;
+  --sb-nav-active-bg: rgba(245, 158, 11, 0.16);
+  --sb-nav-active-fg: #fde68a;
+}
+
+/* Oxford Library — Classic University Navy & Brass */
+html[data-sda-palette="oxford"][data-bs-theme="light"] {
+  --sb-bg: #f4f7fc;
+  --sb-surface: #ffffff;
+  --sb-card: #ffffff;
+  --sb-sidebar: #edf2fa;
+  --sb-text: #0f172a;
+  --sb-muted: #475569;
+  --sb-border: #cbd5e1;
+  --sb-primary: #1e3a8a;
+  --sb-secondary: #1d4ed8;
+  --sb-gold: #b45309;
+  --sb-accent: #1d4ed8;
+  --sb-soft: rgba(30, 58, 138, 0.08);
+  --sb-soft-gold: rgba(180, 83, 9, 0.12);
+  --sb-shadow: 0 8px 24px rgba(15, 23, 42, 0.07);
+  --bs-primary: #1e3a8a;
+  --bs-primary-rgb: 30, 58, 138;
+  --bs-link-color: #1e3a8a;
+  --bs-link-color-rgb: 30, 58, 138;
+  --bs-link-hover-color: #1d4ed8;
+  --sb-hero-grad: linear-gradient(125deg, #172554 0%, #1e3a8a 55%, #1d4ed8 100%);
+  --sb-hero-shadow: 0 14px 30px -8px rgba(30, 58, 138, 0.34);
+  --sb-hero-border: rgba(147, 197, 253, 0.35);
+  --sb-bg-glow-1: rgba(30, 58, 138, 0.10);
+  --sb-bg-glow-2: rgba(180, 83, 9, 0.08);
+}
+html[data-sda-palette="oxford"][data-bs-theme="dark"] {
+  --sb-bg: #0b1120;
+  --sb-surface: #131c31;
+  --sb-card: rgba(19, 28, 49, 0.96);
+  --sb-sidebar: #0f172a;
+  --sb-text: #f1f5f9;
+  --sb-muted: #94a3b8;
+  --sb-border: rgba(96, 165, 250, 0.24);
+  --sb-primary: #3b82f6;
+  --sb-secondary: #1e40af;
+  --sb-gold: #60a5fa;
+  --sb-accent: #93c5fd;
+  --sb-soft: rgba(59, 130, 246, 0.16);
+  --sb-soft-gold: rgba(96, 165, 250, 0.14);
+  --sb-shadow: 0 12px 30px rgba(0, 0, 0, 0.55);
+  --bs-primary: #3b82f6;
+  --bs-primary-rgb: 59, 130, 246;
+  --bs-link-color: #93c5fd;
+  --bs-link-color-rgb: 147, 197, 253;
+  --bs-link-hover-color: #bfdbfe;
+  --sb-hero-grad: linear-gradient(125deg, #172554 0%, #1e3a8a 60%, #2563eb 100%);
+  --sb-hero-shadow: 0 14px 30px -8px rgba(15, 23, 42, 0.55);
+  --sb-hero-border: rgba(96, 165, 250, 0.30);
+  --sb-bg-glow-1: rgba(37, 99, 235, 0.14);
+  --sb-bg-glow-2: rgba(245, 158, 11, 0.08);
+}
+
+/* Botanical Focus — Calm Forest Sage & Mint */
+html[data-sda-palette="botanical"][data-bs-theme="light"] {
+  --sb-bg: #f3f8f4;
+  --sb-surface: #ffffff;
+  --sb-card: #ffffff;
+  --sb-sidebar: #e9f2ec;
+  --sb-text: #102418;
+  --sb-muted: #446350;
+  --sb-border: #c5dacb;
+  --sb-primary: #166534;
+  --sb-secondary: #047857;
+  --sb-gold: #059669;
+  --sb-accent: #047857;
+  --sb-soft: rgba(22, 101, 52, 0.08);
+  --sb-soft-gold: rgba(5, 150, 105, 0.12);
+  --sb-shadow: 0 8px 24px rgba(16, 36, 24, 0.07);
+  --bs-primary: #166534;
+  --bs-primary-rgb: 22, 101, 52;
+  --bs-link-color: #166534;
+  --bs-link-color-rgb: 22, 101, 52;
+  --bs-link-hover-color: #047857;
+  --sb-hero-grad: linear-gradient(125deg, #14532d 0%, #166534 55%, #059669 100%);
+  --sb-hero-shadow: 0 14px 30px -8px rgba(20, 83, 45, 0.34);
+  --sb-hero-border: rgba(110, 231, 183, 0.35);
+  --sb-bg-glow-1: rgba(22, 101, 52, 0.10);
+  --sb-bg-glow-2: rgba(5, 150, 105, 0.09);
+}
+html[data-sda-palette="botanical"][data-bs-theme="dark"] {
+  --sb-bg: #0b1410;
+  --sb-surface: #12211a;
+  --sb-card: rgba(18, 33, 26, 0.96);
+  --sb-sidebar: #0f1a15;
+  --sb-text: #edf7f1;
+  --sb-muted: #8fb39e;
+  --sb-border: rgba(52, 211, 153, 0.22);
+  --sb-primary: #10b981;
+  --sb-secondary: #047857;
+  --sb-gold: #34d399;
+  --sb-accent: #6ee7b7;
+  --sb-soft: rgba(16, 185, 129, 0.15);
+  --sb-soft-gold: rgba(52, 211, 153, 0.14);
+  --sb-shadow: 0 12px 30px rgba(0, 0, 0, 0.55);
+  --bs-primary: #10b981;
+  --bs-primary-rgb: 16, 185, 129;
+  --bs-link-color: #6ee7b7;
+  --bs-link-color-rgb: 110, 231, 183;
+  --bs-link-hover-color: #a7f3d0;
+  --sb-hero-grad: linear-gradient(125deg, #064e3b 0%, #047857 60%, #059669 100%);
+  --sb-hero-shadow: 0 14px 30px -8px rgba(6, 78, 59, 0.55);
+  --sb-hero-border: rgba(52, 211, 153, 0.30);
+  --sb-bg-glow-1: rgba(16, 185, 129, 0.13);
+  --sb-bg-glow-2: rgba(52, 211, 153, 0.08);
+}
+
+/* Scholar Indigo — Modern Slate & Indigo */
+html[data-sda-palette="indigo"][data-bs-theme="light"] {
+  --sb-bg: #f6f7fc;
+  --sb-surface: #ffffff;
+  --sb-card: #ffffff;
+  --sb-sidebar: #eef0f9;
+  --sb-text: #14162c;
+  --sb-muted: #53587a;
+  --sb-border: #d4d8ec;
+  --sb-primary: #4338ca;
+  --sb-secondary: #0369a1;
+  --sb-gold: #0284c7;
+  --sb-accent: #4338ca;
+  --sb-soft: rgba(67, 56, 202, 0.08);
+  --sb-soft-gold: rgba(2, 132, 199, 0.11);
+  --sb-shadow: 0 8px 24px rgba(20, 22, 44, 0.07);
+  --bs-primary: #4338ca;
+  --bs-primary-rgb: 67, 56, 202;
+  --bs-link-color: #4338ca;
+  --bs-link-color-rgb: 67, 56, 202;
+  --bs-link-hover-color: #0284c7;
+  --sb-hero-grad: linear-gradient(125deg, #312e81 0%, #4338ca 55%, #0284c7 100%);
+  --sb-hero-shadow: 0 14px 30px -8px rgba(67, 56, 202, 0.34);
+  --sb-hero-border: rgba(165, 180, 252, 0.38);
+  --sb-bg-glow-1: rgba(67, 56, 202, 0.10);
+  --sb-bg-glow-2: rgba(2, 132, 199, 0.09);
+}
+html[data-sda-palette="indigo"][data-bs-theme="dark"] {
+  --sb-bg: #0d0f1a;
+  --sb-surface: #151829;
+  --sb-card: rgba(21, 24, 41, 0.96);
+  --sb-sidebar: #111423;
+  --sb-text: #f2f3fb;
+  --sb-muted: #9ea4c7;
+  --sb-border: rgba(129, 140, 248, 0.24);
+  --sb-primary: #6366f1;
+  --sb-secondary: #3730a3;
+  --sb-gold: #818cf8;
+  --sb-accent: #a5b4fc;
+  --sb-soft: rgba(99, 102, 241, 0.17);
+  --sb-soft-gold: rgba(56, 189, 248, 0.13);
+  --sb-shadow: 0 12px 30px rgba(0, 0, 0, 0.56);
+  --bs-primary: #6366f1;
+  --bs-primary-rgb: 99, 102, 241;
+  --bs-link-color: #a5b4fc;
+  --bs-link-color-rgb: 165, 180, 252;
+  --bs-link-hover-color: #c7d2fe;
+  --sb-hero-grad: linear-gradient(125deg, #312e81 0%, #4338ca 58%, #0369a1 100%);
+  --sb-hero-shadow: 0 14px 30px -8px rgba(49, 46, 129, 0.58);
+  --sb-hero-border: rgba(129, 140, 248, 0.30);
+  --sb-bg-glow-1: rgba(99, 102, 241, 0.15);
+  --sb-bg-glow-2: rgba(56, 189, 248, 0.08);
+}
+
+/* Warm Sepia Paper — Kindle-Style Eye-Comfort Reading */
+html[data-sda-palette="sepia"][data-bs-theme="light"] {
+  --sb-bg: #f6efe4;
+  --sb-surface: #fbf7f0;
+  --sb-card: #fcf8f1;
+  --sb-sidebar: #efe4d4;
+  --sb-text: #2b1d14;
+  --sb-muted: #6f5644;
+  --sb-border: #d7c3a8;
+  --sb-primary: #7c2d12;
+  --sb-secondary: #c2410c;
+  --sb-gold: #b45309;
+  --sb-accent: #9a3412;
+  --sb-soft: rgba(124, 45, 18, 0.09);
+  --sb-soft-gold: rgba(194, 65, 12, 0.11);
+  --sb-shadow: 0 8px 24px rgba(71, 41, 20, 0.08);
+  --bs-primary: #7c2d12;
+  --bs-primary-rgb: 124, 45, 18;
+  --bs-link-color: #9a3412;
+  --bs-link-color-rgb: 154, 52, 18;
+  --bs-link-hover-color: #c2410c;
+  --sb-hero-grad: linear-gradient(125deg, #5c210e 0%, #7c2d12 52%, #c2410c 100%);
+  --sb-hero-shadow: 0 14px 30px -8px rgba(124, 45, 18, 0.36);
+  --sb-hero-border: rgba(253, 186, 116, 0.38);
+  --sb-bg-glow-1: rgba(154, 52, 18, 0.09);
+  --sb-bg-glow-2: rgba(180, 83, 9, 0.09);
+}
+html[data-sda-palette="sepia"][data-bs-theme="dark"] {
+  --sb-bg: #17110d;
+  --sb-surface: #221914;
+  --sb-card: rgba(34, 25, 20, 0.96);
+  --sb-sidebar: #1c1510;
+  --sb-text: #f5ece3;
+  --sb-muted: #bfa795;
+  --sb-border: rgba(251, 146, 60, 0.24);
+  --sb-primary: #ea580c;
+  --sb-secondary: #9a3412;
+  --sb-gold: #fb923c;
+  --sb-accent: #fdba74;
+  --sb-soft: rgba(234, 88, 12, 0.16);
+  --sb-soft-gold: rgba(251, 146, 60, 0.14);
+  --sb-shadow: 0 12px 30px rgba(0, 0, 0, 0.56);
+  --bs-primary: #ea580c;
+  --bs-primary-rgb: 234, 88, 12;
+  --bs-link-color: #fdba74;
+  --bs-link-color-rgb: 253, 186, 116;
+  --bs-link-hover-color: #fed7aa;
+  --sb-hero-grad: linear-gradient(125deg, #5c210e 0%, #9a3412 58%, #c2410c 100%);
+  --sb-hero-shadow: 0 14px 30px -8px rgba(0, 0, 0, 0.55);
+  --sb-hero-border: rgba(251, 146, 60, 0.28);
+  --sb-bg-glow-1: rgba(234, 88, 12, 0.12);
+  --sb-bg-glow-2: rgba(180, 83, 9, 0.09);
+}
+
 * {
   box-sizing: border-box;
 }
@@ -127,8 +360,8 @@ body {
   font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   background-color: var(--sb-bg);
   background-image:
-    radial-gradient(circle at 14% 8%, rgba(185, 28, 28, 0.13) 0%, transparent 40%),
-    radial-gradient(circle at 88% 12%, rgba(234, 179, 8, 0.14) 0%, transparent 38%);
+    radial-gradient(circle at 14% 8%, var(--sb-bg-glow-1) 0%, transparent 40%),
+    radial-gradient(circle at 88% 12%, var(--sb-bg-glow-2) 0%, transparent 38%);
   color: var(--sb-text);
   min-height: 100vh;
   overflow-x: hidden;
@@ -260,9 +493,9 @@ body {
 }
 
 .sb-nav-btn.active {
-  background: linear-gradient(120deg, #7f1d1d, var(--sb-primary), var(--sb-gold));
-  background-size: 200% 200%;
-  animation: sbGradientFlow 5s ease infinite;
+  background: var(--sb-hero-grad);
+  background-size: 160% 160%;
+  animation: sbGradientFlow 6s ease infinite;
   color: #ffffff;
   font-weight: 700;
   border-color: rgba(253, 224, 71, 0.42);
@@ -379,12 +612,12 @@ select.form-select::-ms-expand {
 
 /* Hero Banner & Cards */
 .sb-hero-card {
-  background: linear-gradient(125deg, #7f1d1d 0%, #b91c1c 48%, #d97706 96%, #ca8a04 125%);
+  background: var(--sb-hero-grad);
   padding: 1.55rem 1.8rem;
   border-radius: 18px;
   color: #ffffff;
-  border: 1px solid rgba(253, 224, 71, 0.35);
-  box-shadow: 0 14px 30px -8px rgba(153, 27, 27, 0.42);
+  border: 1px solid var(--sb-hero-border);
+  box-shadow: var(--sb-hero-shadow);
 }
 
 .sb-hero-pill {
@@ -662,9 +895,9 @@ select.form-select::-ms-expand {
 }
 
 .btn-primary {
-  background: linear-gradient(135deg, #991b1b 0%, var(--sb-primary) 54%, #d97706 105%);
+  background: var(--sb-hero-grad);
   background-size: 160% 160%;
-  border: 1px solid rgba(253, 224, 71, 0.32);
+  border: 1px solid var(--sb-hero-border);
   color: #ffffff;
   font-weight: 600;
 }
@@ -1208,13 +1441,17 @@ body.sda-splash-active .sda-bottom-nav {
 }
 
 .sda-bottom-tab.active {
-  color: #991b1b;
-  background: rgba(153, 27, 27, 0.11);
+  color: var(--sb-primary);
+  background: var(--sb-soft);
 }
 
 html[data-bs-theme="dark"] .sda-bottom-tab.active {
-  color: #fbbf24;
-  background: rgba(251, 191, 36, 0.14);
+  color: var(--sb-accent);
+  background: var(--sb-soft);
+}
+
+html[data-bs-theme="dark"] .sda-bottom-nav {
+  background: var(--sb-sidebar);
 }
 
 .sda-bottom-avatar .sda-avatar {
@@ -1231,6 +1468,180 @@ html[data-bs-theme="dark"] .sda-bottom-tab.active {
   #toastContainer {
     bottom: calc(4.85rem + env(safe-area-inset-bottom, 0px)) !important;
   }
+}
+
+/* ==================================================================
+   3 App Layout Modes (classic | bento | split)
+   ================================================================== */
+.sda-bento-nav {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 0.35rem;
+  overflow-x: auto;
+  padding: 0.45rem 0.55rem;
+  margin-bottom: 1rem;
+  border-radius: 16px;
+  background: var(--sb-card);
+  border: 1px solid var(--sb-border);
+  box-shadow: var(--sb-shadow);
+  scrollbar-width: none;
+}
+.sda-bento-nav::-webkit-scrollbar {
+  display: none;
+}
+.sda-bento-pill {
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--sb-muted);
+  border-radius: 999px;
+  padding: 0.42rem 0.85rem;
+  font-size: 0.82rem;
+  font-weight: 600;
+  white-space: nowrap;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+}
+.sda-bento-pill:hover {
+  background: var(--sb-soft);
+  color: var(--sb-text);
+}
+.sda-bento-pill.active {
+  background: var(--sb-hero-grad);
+  color: #ffffff;
+  border-color: var(--sb-hero-border);
+}
+
+/* Layout B: Modern Study Bento (desktop top pill bar, hides left sidebar) */
+@media (min-width: 992px) {
+  body[data-sda-layout="bento"] #desktopSidebar {
+    display: none !important;
+  }
+  body[data-sda-layout="bento"] #bentoTopNav {
+    display: flex !important;
+  }
+  body[data-sda-layout="bento"] .sb-content-wrap {
+    max-width: 1380px;
+    margin: 0 auto;
+  }
+  body[data-sda-layout="bento"] .sb-card {
+    border-radius: 20px;
+  }
+}
+
+/* Layout C: Split-Pane Reader (compact icon rail + live side-by-side reader pane on xl+) */
+@media (min-width: 992px) {
+  body[data-sda-layout="split"] #desktopSidebar {
+    width: 78px;
+    min-width: 78px;
+    padding: 0.75rem 0.5rem !important;
+    align-items: center;
+  }
+  body[data-sda-layout="split"] .sb-sidebar-brand .d-flex > div,
+  body[data-sda-layout="split"] #desktopSidebar hr,
+  body[data-sda-layout="split"] #desktopThemeGroup,
+  body[data-sda-layout="split"] #desktopSidebar .small.fw-semibold,
+  body[data-sda-layout="split"] #sidebarStatusDesktop > div:not(.d-flex),
+  body[data-sda-layout="split"] #sidebarDownloadAppBtn {
+    display: none !important;
+  }
+  body[data-sda-layout="split"] #desktopNavDock .sb-nav-btn {
+    width: 48px;
+    height: 44px;
+    padding: 0;
+    justify-content: center;
+    font-size: 1.15rem;
+  }
+  body[data-sda-layout="split"] #desktopNavDock .sb-nav-btn span:last-child {
+    display: none;
+  }
+  body[data-sda-layout="split"] #sidebarStatusDesktop .d-flex {
+    flex-direction: column;
+    gap: 0.4rem;
+  }
+  body[data-sda-layout="split"] #sidebarAuthBtn {
+    font-size: 0;
+    padding: 0.45rem;
+  }
+  body[data-sda-layout="split"] #sidebarAuthBtn i {
+    font-size: 1.05rem;
+    margin: 0 !important;
+  }
+}
+@media (min-width: 1200px) {
+  body[data-sda-layout="split"] #splitReaderPane {
+    display: flex !important;
+  }
+  body[data-sda-layout="split"] .sb-main {
+    display: flex;
+    gap: 1.15rem;
+    align-items: flex-start;
+  }
+  body[data-sda-layout="split"] #pageRoot {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+}
+
+.sda-split-pane {
+  width: 310px;
+  flex-shrink: 0;
+  position: sticky;
+  top: 1.25rem;
+  max-height: calc(100vh - 2.5rem);
+  overflow-y: auto;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1rem;
+  border-radius: 18px;
+  background: var(--sb-card);
+  border: 1px solid var(--sb-border);
+  box-shadow: var(--sb-shadow);
+}
+
+/* Settings Palette & Layout Picker Cards */
+.sda-picker-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 0.65rem;
+}
+.sda-palette-card,
+.sda-layout-card {
+  appearance: none;
+  width: 100%;
+  text-align: left;
+  padding: 0.7rem 0.8rem;
+  border-radius: 14px;
+  border: 1.5px solid var(--sb-border);
+  background: var(--sb-surface);
+  color: var(--sb-text);
+  transition: border-color 0.16s ease, box-shadow 0.16s ease, transform 0.12s ease;
+}
+.sda-palette-card:hover,
+.sda-layout-card:hover {
+  border-color: var(--sb-primary);
+  transform: translateY(-1px);
+}
+.sda-palette-card.active,
+.sda-layout-card.active {
+  border-color: var(--sb-primary);
+  background: var(--sb-soft);
+  box-shadow: 0 0 0 2px var(--sb-soft);
+}
+.sda-swatch-row {
+  display: inline-flex;
+  align-items: center;
+  margin-bottom: 0.4rem;
+}
+.sda-swatch-dot {
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  border: 2px solid var(--sb-surface);
+  margin-right: -5px;
 }
 
 /* Ember Compass Entry Splash Animation */
@@ -1691,6 +2102,9 @@ body.sda-splash-active .sb-shell {
             </button>
           </div>
         </div>
+
+        <!-- Bento Layout Top Pill Navigation (Desktop only when data-sda-layout="bento") -->
+        <nav id="bentoTopNav" class="sda-bento-nav d-none" aria-label="Study Tools Bento Navigation"></nav>
 
         <!-- View 1: Dashboard -->
         <section class="sb-view" data-view="Dashboard">
@@ -2282,6 +2696,83 @@ body.sda-splash-active .sb-shell {
 
           <div class="sb-card mt-4">
             <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+              <h5 class="fw-bold mb-0"><i class="bi bi-stars me-2 text-primary"></i>Study Color Theme</h5>
+              <span class="small text-body-secondary">Active: <strong id="settingsPaletteStatus">Ember Compass</strong></span>
+            </div>
+            <p class="small text-body-secondary mb-3">Choose a study-focused color palette. Every theme supports both Light and Dark modes and updates your Android app bars instantly.</p>
+            <div class="sda-picker-grid" id="settingsPaletteGrid">
+              <button type="button" class="sda-palette-card active" data-palette="ember">
+                <div class="sda-swatch-row">
+                  <span class="sda-swatch-dot" style="background:#991b1b"></span>
+                  <span class="sda-swatch-dot" style="background:#d97706"></span>
+                  <span class="sda-swatch-dot" style="background:#fdf8f2"></span>
+                </div>
+                <div class="fw-bold small">Ember Compass</div>
+                <div class="text-body-secondary" style="font-size:0.75rem;">Bold crimson &amp; gold</div>
+              </button>
+              <button type="button" class="sda-palette-card" data-palette="oxford">
+                <div class="sda-swatch-row">
+                  <span class="sda-swatch-dot" style="background:#1e3a8a"></span>
+                  <span class="sda-swatch-dot" style="background:#b45309"></span>
+                  <span class="sda-swatch-dot" style="background:#f4f7fc"></span>
+                </div>
+                <div class="fw-bold small">Oxford Library</div>
+                <div class="text-body-secondary" style="font-size:0.75rem;">Classic navy &amp; brass</div>
+              </button>
+              <button type="button" class="sda-palette-card" data-palette="botanical">
+                <div class="sda-swatch-row">
+                  <span class="sda-swatch-dot" style="background:#166534"></span>
+                  <span class="sda-swatch-dot" style="background:#059669"></span>
+                  <span class="sda-swatch-dot" style="background:#f3f8f4"></span>
+                </div>
+                <div class="fw-bold small">Botanical Focus</div>
+                <div class="text-body-secondary" style="font-size:0.75rem;">Low eye-strain sage</div>
+              </button>
+              <button type="button" class="sda-palette-card" data-palette="indigo">
+                <div class="sda-swatch-row">
+                  <span class="sda-swatch-dot" style="background:#4338ca"></span>
+                  <span class="sda-swatch-dot" style="background:#0284c7"></span>
+                  <span class="sda-swatch-dot" style="background:#f6f7fc"></span>
+                </div>
+                <div class="fw-bold small">Scholar Indigo</div>
+                <div class="text-body-secondary" style="font-size:0.75rem;">Clean modern slate</div>
+              </button>
+              <button type="button" class="sda-palette-card" data-palette="sepia">
+                <div class="sda-swatch-row">
+                  <span class="sda-swatch-dot" style="background:#7c2d12"></span>
+                  <span class="sda-swatch-dot" style="background:#c2410c"></span>
+                  <span class="sda-swatch-dot" style="background:#f6efe4"></span>
+                </div>
+                <div class="fw-bold small">Warm Sepia Paper</div>
+                <div class="text-body-secondary" style="font-size:0.75rem;">Comfort reading</div>
+              </button>
+            </div>
+          </div>
+
+          <div class="sb-card mt-4">
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+              <h5 class="fw-bold mb-0"><i class="bi bi-layout-sidebar-inset me-2 text-primary"></i>App Layout Mode</h5>
+              <span class="small text-body-secondary">Active: <strong id="settingsLayoutStatus">Classic Focus Hub</strong></span>
+            </div>
+            <p class="small text-body-secondary mb-3">Switch desktop navigation styles anytime. Mobile keeps the thumb-friendly 5-tab bottom bar in every layout.</p>
+            <div class="sda-picker-grid" id="settingsLayoutGrid">
+              <button type="button" class="sda-layout-card active" data-layout="classic">
+                <div class="fw-bold small mb-1"><i class="bi bi-layout-sidebar me-1 text-primary"></i>Classic Focus Hub</div>
+                <div class="text-body-secondary" style="font-size:0.75rem;">Full sidebar on desktop + 5-tab mobile bar</div>
+              </button>
+              <button type="button" class="sda-layout-card" data-layout="bento">
+                <div class="fw-bold small mb-1"><i class="bi bi-grid-1x2-fill me-1 text-primary"></i>Modern Study Bento</div>
+                <div class="text-body-secondary" style="font-size:0.75rem;">Top pill tabs + spacious centered workspace</div>
+              </button>
+              <button type="button" class="sda-layout-card" data-layout="split">
+                <div class="fw-bold small mb-1"><i class="bi bi-layout-split me-1 text-primary"></i>Split-Pane Reader</div>
+                <div class="text-body-secondary" style="font-size:0.75rem;">Icon rail + side-by-side active note pane</div>
+              </button>
+            </div>
+          </div>
+
+          <div class="sb-card mt-4">
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
               <h5 class="fw-bold mb-0"><i class="bi bi-person-badge-fill me-2 text-primary"></i>Account &amp; AI Engine</h5>
               <span class="sb-badge" id="settingsAiEngineBadge">Checking...</span>
             </div>
@@ -2311,6 +2802,8 @@ body.sda-splash-active .sb-shell {
           </div>
         </section>
       </div>
+      <!-- Side-by-Side Active Note Reader (xl+ when data-sda-layout="split") -->
+      <aside id="splitReaderPane" class="sda-split-pane d-none" aria-label="Active Study Note Reader"></aside>
     </main>
   </div>
 
@@ -2487,12 +2980,12 @@ body.sda-splash-active .sb-shell {
             <img src="/static/icon-192.png" alt="SDA AI icon" width="56" height="56" class="rounded-3 border flex-shrink-0" />
             <div>
               <div class="fw-bold">SDA: Study &amp; Discovery AI</div>
-              <div class="small text-body-secondary">v1.1.0 · Standalone Android App · Runs directly on your device with 5-tab navigation.</div>
+              <div class="small text-body-secondary">v1.2.0 · Standalone Android App · 5 study themes, 3 layouts &amp; 5-tab navigation.</div>
             </div>
           </div>
 
           <a href="/download/apk" download="SDA-Study-Discovery-AI.apk" class="btn btn-primary w-100 py-2 mb-2 fw-semibold" id="pwaDownloadApkBtn">
-            <i class="bi bi-android2 me-1"></i>Download Android App (.apk · v1.1.0)
+            <i class="bi bi-android2 me-1"></i>Download Android App (.apk · v1.2.0)
           </a>
           <div class="form-text small mb-3 text-center">
             Standalone signed APK (<code>run.cloud.sda_kd.app</code>) · Runs in its own app window (not Chrome) · Android 6.0+.
@@ -3274,6 +3767,118 @@ body.sda-splash-active .sb-shell {
     large: "Large (17px)",
   };
 
+  const SDA_PALETTES = {
+    ember: {
+      label: "Ember Compass",
+      light: { status: "#7f1d1d", nav: "#fffaf4" },
+      dark: { status: "#1c080a", nav: "#160a0c" },
+    },
+    oxford: {
+      label: "Oxford Library",
+      light: { status: "#1e3a8a", nav: "#edf2fa" },
+      dark: { status: "#0f172a", nav: "#0f172a" },
+    },
+    botanical: {
+      label: "Botanical Focus",
+      light: { status: "#14532d", nav: "#e9f2ec" },
+      dark: { status: "#0f1a15", nav: "#0f1a15" },
+    },
+    indigo: {
+      label: "Scholar Indigo",
+      light: { status: "#312e81", nav: "#eef0f9" },
+      dark: { status: "#111423", nav: "#111423" },
+    },
+    sepia: {
+      label: "Warm Sepia Paper",
+      light: { status: "#7c2d12", nav: "#efe4d4" },
+      dark: { status: "#1c1510", nav: "#1c1510" },
+    },
+  };
+
+  const SDA_LAYOUTS = {
+    classic: "Classic Focus Hub",
+    bento: "Modern Study Bento",
+    split: "Split-Pane Reader",
+  };
+
+  function syncNativeThemeBars() {
+    const palKey = SDA_PALETTES[state.palette] ? state.palette : "ember";
+    const modeKey = state.theme === "Dark" ? "dark" : "light";
+    const bars = SDA_PALETTES[palKey][modeKey];
+    const metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (metaTheme) metaTheme.setAttribute("content", bars.status);
+    if (window.SDAAndroid && typeof window.SDAAndroid.setThemeColors === "function") {
+      try {
+        window.SDAAndroid.setThemeColors(bars.status, bars.nav);
+      } catch {}
+    }
+  }
+
+  function applyPalette(paletteKey) {
+    const valid = SDA_PALETTES[paletteKey] ? paletteKey : "ember";
+    state.palette = valid;
+    document.documentElement.setAttribute("data-sda-palette", valid);
+    localStorage.setItem("sb_sda_palette", valid);
+    document.querySelectorAll("[data-palette]").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.palette === valid);
+    });
+    const statusEl = document.getElementById("settingsPaletteStatus");
+    if (statusEl) statusEl.textContent = SDA_PALETTES[valid].label;
+    syncNativeThemeBars();
+  }
+
+  function applyLayout(layoutKey) {
+    const valid = SDA_LAYOUTS[layoutKey] ? layoutKey : "classic";
+    state.layout = valid;
+    document.body.setAttribute("data-sda-layout", valid);
+    localStorage.setItem("sb_sda_layout", valid);
+    document.querySelectorAll("[data-layout]").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.layout === valid);
+    });
+    const statusEl = document.getElementById("settingsLayoutStatus");
+    if (statusEl) statusEl.textContent = SDA_LAYOUTS[valid];
+    if (valid === "split") renderSplitReaderPane();
+  }
+
+  function renderSplitReaderPane() {
+    const pane = document.getElementById("splitReaderPane");
+    if (!pane) return;
+    const docs = state.documents || [];
+    if (!docs.length) {
+      pane.innerHTML = `
+        <div class="d-flex align-items-center justify-content-between">
+          <strong class="small text-uppercase text-body-secondary">Active Note Reader</strong>
+          <span class="sb-badge">Split</span>
+        </div>
+        <p class="small text-body-secondary mb-2">Upload a PDF, DOCX, or TXT note to keep it pinned here while using the AI Tutor or Quiz.</p>
+        <button type="button" class="btn btn-sm btn-primary w-100 sb-qa-btn" data-go="Upload Notes">Upload Study Notes</button>`;
+      return;
+    }
+    const latest = docs[0];
+    pane.innerHTML = `
+      <div class="d-flex align-items-center justify-content-between gap-2">
+        <strong class="small text-uppercase text-body-secondary">Active Note Reader</strong>
+        <span class="sb-badge">${latest.page_count || 1}p</span>
+      </div>
+      <div class="p-3 rounded-3 border bg-body-tertiary">
+        <div class="fw-bold small mb-1">${escapeHtml(latest.filename)}</div>
+        <div class="small text-body-secondary mb-2">${latest.chunk_count || 0} indexed chunks · Ready for RAG Q&amp;A</div>
+        <div class="d-grid gap-2">
+          <button type="button" class="btn btn-sm btn-primary sb-qa-btn" data-go="Study Studio">Open Full Reader</button>
+          <div class="d-flex gap-2">
+            <button type="button" class="btn btn-sm btn-outline-primary flex-fill sb-qa-btn" data-go="Ask AI Tutor">Ask AI</button>
+            <button type="button" class="btn btn-sm btn-outline-secondary flex-fill sb-qa-btn" data-go="Generate Quiz">Quiz</button>
+          </div>
+        </div>
+      </div>
+      <div class="small text-body-secondary">
+        <div class="fw-semibold mb-1">Other Notes (${docs.length})</div>
+        <div class="d-flex flex-column gap-1">
+          ${docs.slice(0, 5).map((d) => `<div class="text-truncate">📄 ${escapeHtml(d.filename)}</div>`).join("")}
+        </div>
+      </div>`;
+  }
+
   function applyTheme(theme) {
     state.theme = theme === "Dark" ? "Dark" : "Light";
     document.documentElement.setAttribute("data-bs-theme", state.theme.toLowerCase());
@@ -3282,6 +3887,7 @@ body.sda-splash-active .sb-shell {
     });
     const themeStatus = document.getElementById("settingsThemeStatus");
     if (themeStatus) themeStatus.textContent = state.theme;
+    syncNativeThemeBars();
     if (state.currentPage === "My Performance" && state.perfData) {
       renderPerformanceCharts(state.perfData);
     }
@@ -3322,13 +3928,26 @@ body.sda-splash-active .sb-shell {
       dock.innerHTML = pages
         .map(
           (page) => `
-          <button type="button" class="sb-nav-btn ${state.currentPage === page ? "active" : ""}" data-page="${escapeHtml(page)}">
+          <button type="button" class="sb-nav-btn ${state.currentPage === page ? "active" : ""}" data-page="${escapeHtml(page)}" title="${escapeHtml(page)}">
             <span>${NAV_ICONS[page] || "📄"}</span>
             <span>${escapeHtml(page)}</span>
           </button>`
         )
         .join("");
     });
+
+    const bentoDock = document.getElementById("bentoTopNav");
+    if (bentoDock) {
+      bentoDock.innerHTML = pages
+        .map(
+          (page) => `
+          <button type="button" class="sda-bento-pill ${state.currentPage === page ? "active" : ""}" data-page="${escapeHtml(page)}">
+            <span>${NAV_ICONS[page] || "📄"}</span>
+            <span>${escapeHtml(page)}</span>
+          </button>`
+        )
+        .join("");
+    }
 
     updateSidebarStatus();
   }
@@ -3360,6 +3979,9 @@ body.sda-splash-active .sb-shell {
       sec.classList.toggle("d-none", sec.dataset.view !== pageName);
     });
     document.querySelectorAll(".sb-nav-btn").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.page === pageName);
+    });
+    document.querySelectorAll(".sda-bento-pill[data-page]").forEach((btn) => {
       btn.classList.toggle("active", btn.dataset.page === pageName);
     });
     document.querySelectorAll(".sda-bottom-tab[data-page]").forEach((btn) => {
@@ -3407,6 +4029,7 @@ body.sda-splash-active .sb-shell {
         docs.map((d) => `<option value="${escapeHtml(d.id)}">${escapeHtml(d.filename)} (${d.page_count}p)</option>`).join("");
       if (prev && docs.some((d) => d.id === prev)) tutorSel.value = prev;
     }
+    renderSplitReaderPane();
   }
 
   // ------------------------------------------------------------------
@@ -4968,8 +5591,22 @@ body.sda-splash-active .sb-shell {
   function bindGlobalEvents() {
     // Sidebar navigation & difficulty & theme
     document.addEventListener("click", async (e) => {
-      const navBtn = e.target.closest(".sb-nav-btn, .sda-bottom-tab[data-page]");
+      const navBtn = e.target.closest(".sb-nav-btn, .sda-bento-pill[data-page], .sda-bottom-tab[data-page]");
       if (navBtn) return navigateTo(navBtn.dataset.page);
+
+      const paletteBtn = e.target.closest("[data-palette]");
+      if (paletteBtn) {
+        applyPalette(paletteBtn.dataset.palette);
+        showToast(`Theme switched to ${SDA_PALETTES[state.palette].label}`, "success");
+        return;
+      }
+
+      const layoutBtn = e.target.closest("[data-layout]");
+      if (layoutBtn) {
+        applyLayout(layoutBtn.dataset.layout);
+        showToast(`Layout switched to ${SDA_LAYOUTS[state.layout]}`, "success");
+        return;
+      }
 
       const qaBtn = e.target.closest(".sb-qa-btn");
       if (qaBtn) return navigateTo(qaBtn.dataset.go);
@@ -5618,9 +6255,11 @@ body.sda-splash-active .sb-shell {
     document.getElementById("resetSettingsBtn").addEventListener("click", async () => {
       try {
         applyTheme("Light");
+        applyPalette("ember");
+        applyLayout("classic");
         applyUiScale("normal");
         await persistAppearanceSettings();
-        showToast("Reset to default Light theme and Normal scaling.", "info");
+        showToast("Reset to default Light theme, Ember Compass, Classic Hub, and Normal scaling.", "info");
       } catch (err) {
         showToast(err.message, "danger");
       }
@@ -5636,6 +6275,8 @@ body.sda-splash-active .sb-shell {
   }
 
   async function init() {
+    applyPalette(localStorage.getItem("sb_sda_palette") || "ember");
+    applyLayout(localStorage.getItem("sb_sda_layout") || "classic");
     bindGlobalEvents();
     try {
       const boot = await apiFetch("/api/bootstrap");
@@ -5665,6 +6306,8 @@ body.sda-splash-active .sb-shell {
       populateDocumentSelects();
       applyUiScale(state.uiScale);
       applyTheme(state.theme);
+      applyPalette(localStorage.getItem("sb_sda_palette") || "ember");
+      applyLayout(localStorage.getItem("sb_sda_layout") || "classic");
       applyDifficulty("Auto");
       syncGeminiKeyUI();
       state.dashboard = boot.dashboard || {};
