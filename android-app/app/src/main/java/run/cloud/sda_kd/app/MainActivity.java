@@ -1,183 +1,318 @@
 package run.cloud.sda_kd.app;
 
 import android.app.Activity;
-import android.content.ComponentName;
-import android.content.Context;
+import android.content.ActivityNotFoundException;
+import android.content.ContentResolver;
+import android.content.ContentValues;
 import android.content.Intent;
-import android.content.ServiceConnection;
-import android.content.pm.PackageManager;
-import android.content.pm.ResolveInfo;
+import android.graphics.Bitmap;
+import android.graphics.Color;
 import android.net.Uri;
-import android.os.Binder;
+import android.os.Build;
 import android.os.Bundle;
+import android.os.Environment;
 import android.os.Handler;
-import android.os.IBinder;
 import android.os.Looper;
-import android.os.Parcel;
-import android.os.RemoteException;
+import android.provider.MediaStore;
+import android.util.Base64;
+import android.util.TypedValue;
 import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.webkit.CookieManager;
+import android.webkit.DownloadListener;
+import android.webkit.JavascriptInterface;
+import android.webkit.ValueCallback;
+import android.webkit.WebChromeClient;
+import android.webkit.WebResourceError;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import android.widget.Button;
+import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.ProgressBar;
 import android.widget.TextView;
-import android.util.TypedValue;
+import android.widget.Toast;
 
-import java.util.List;
+import org.json.JSONObject;
+
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.OutputStream;
 
 /**
- * Lightweight Trusted Web Activity launcher for SDA: Study & Discovery AI.
+ * Standalone native Android application container for SDA: Study & Discovery AI.
  *
- * Uses Chrome Custom Tabs / TWA so Google Sign-In works natively without
- * WebView disallowed_useragent errors, supports PDF file uploads, and runs
- * fullscreen once https://sda-kd.cloud.run/.well-known/assetlinks.json verifies.
+ * Runs the entire app inside its own Android window and process (no Chrome browser shell),
+ * with native Ember Compass splash overlay, native PDF/DOCX/TXT file chooser,
+ * native Downloads folder export, offline retry UI, and a 1-tap Google Sign-In bridge.
  */
 public class MainActivity extends Activity {
 
-    private static final String SITE_ORIGIN = "https://sda-kd.cloud.run";
-    private static final String APP_URL = "https://sda-kd.cloud.run/?source=app";
-
-    private static final String ACTION_CUSTOM_TABS_SERVICE =
-            "android.support.customtabs.action.CustomTabsService";
-    private static final String DESCRIPTOR_SERVICE =
-            "android.support.customtabs.ICustomTabsService";
-    private static final String DESCRIPTOR_CALLBACK =
-            "android.support.customtabs.ICustomTabsCallback";
-
-    private static final int TRANSACTION_WARMUP = 2;
-    private static final int TRANSACTION_NEW_SESSION = 3;
-    private static final int TRANSACTION_VALIDATE_RELATIONSHIP = 9;
-    private static final int RELATION_HANDLE_ALL_URLS = 2;
-
-    private static final String EXTRA_SESSION = "android.support.customtabs.extra.SESSION";
-    private static final String EXTRA_LAUNCH_TWA =
-            "android.support.customtabs.extra.LAUNCH_AS_TRUSTED_WEB_ACTIVITY";
-    private static final String EXTRA_TOOLBAR_COLOR =
-            "android.support.customtabs.extra.TOOLBAR_COLOR";
-    private static final String EXTRA_NAVIGATION_BAR_COLOR =
-            "android.support.customtabs.extra.NAVIGATION_BAR_COLOR";
-    private static final String EXTRA_ENABLE_URLBAR_HIDING =
-            "android.support.customtabs.extra.ENABLE_URLBAR_HIDING";
-    private static final String EXTRA_TITLE_VISIBILITY =
-            "android.support.customtabs.extra.TITLE_VISIBILITY";
-    private static final String EXTRA_COLOR_SCHEME =
-            "androidx.browser.customtabs.extra.COLOR_SCHEME";
-    private static final String EXTRA_ORIGIN =
-            "android.support.customtabs.extra.ORIGIN";
+    private static final String APP_HOST = "sda-kd.cloud.run";
+    private static final String APP_URL = "https://sda-kd.cloud.run/?source=app&native=1";
+    private static final String APP_AUTH_URL = "https://sda-kd.cloud.run/app-auth";
+    private static final int FILE_CHOOSER_REQUEST_CODE = 1001;
 
     private static final int COLOR_CRIMSON = 0xFF7F1D1D;
     private static final int COLOR_OBSIDIAN = 0xFF120406;
     private static final int COLOR_GOLD = 0xFFFDE68A;
     private static final int COLOR_MUTED = 0xCCFFFFFF;
 
-    private final Handler handler = new Handler(Looper.getMainLooper());
-    private final Binder callbackBinder = new Binder() {
-        @Override
-        protected boolean onTransact(int code, Parcel data, Parcel reply, int flags)
-                throws RemoteException {
-            if (code == INTERFACE_TRANSACTION) {
-                reply.writeString(DESCRIPTOR_CALLBACK);
-                return true;
-            }
-            if (code == 1 || code == 2 || code == 3 || code == 4 || code == 5 || code == 7 || code == 8 || code == 9 || code == 10 || code == 11) {
-                if (reply != null) {
-                    reply.writeNoException();
-                }
-                return true;
-            }
-            return super.onTransact(code, data, reply, flags);
-        }
-    };
-
-    private ServiceConnection serviceConnection;
-    private boolean serviceBound = false;
-    private boolean launchDispatched = false;
-    private boolean hasLeftForBrowser = false;
-    private String customTabsPackage = null;
+    private final Handler mainHandler = new Handler(Looper.getMainLooper());
+    private WebView webView;
+    private View splashOverlay;
+    private View offlineOverlay;
+    private boolean splashDismissed = false;
+    private ValueCallback<Uri[]> filePathCallback;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        buildSplashView();
 
-        // Handle deep links opened into the app
-        String targetUrl = resolveInitialUrl(getIntent());
-        customTabsPackage = findCustomTabsPackage(this);
-
-        if (customTabsPackage == null) {
-            dispatchBrowserFallback(targetUrl);
-            return;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+            getWindow().setStatusBarColor(COLOR_CRIMSON);
+            getWindow().setNavigationBarColor(COLOR_OBSIDIAN);
         }
 
-        final String urlToOpen = targetUrl;
-        serviceConnection = new ServiceConnection() {
-            @Override
-            public void onServiceConnected(ComponentName name, IBinder service) {
-                if (launchDispatched) return;
-                boolean sessionReady = false;
-                try {
-                    callWarmup(service);
-                    sessionReady = callNewSession(service, callbackBinder);
-                    if (sessionReady) {
-                        callValidateRelationship(service, callbackBinder, Uri.parse(SITE_ORIGIN));
-                    }
-                } catch (Throwable ignored) {
-                    sessionReady = false;
-                }
-                final boolean ready = sessionReady;
-                handler.postDelayed(() -> launchTrustedWebActivity(urlToOpen, ready), 220L);
-            }
+        FrameLayout root = new FrameLayout(this);
+        root.setBackgroundColor(COLOR_OBSIDIAN);
 
-            @Override
-            public void onServiceDisconnected(ComponentName name) {
-                serviceBound = false;
-            }
-        };
+        webView = new WebView(this);
+        webView.setBackgroundColor(COLOR_OBSIDIAN);
+        root.addView(webView, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT));
 
-        try {
-            Intent bindIntent = new Intent(ACTION_CUSTOM_TABS_SERVICE);
-            bindIntent.setPackage(customTabsPackage);
-            serviceBound = bindService(bindIntent, serviceConnection, Context.BIND_AUTO_CREATE);
-        } catch (Throwable ignored) {
-            serviceBound = false;
+        offlineOverlay = buildOfflineOverlay();
+        offlineOverlay.setVisibility(View.GONE);
+        root.addView(offlineOverlay, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT));
+
+        splashOverlay = buildSplashOverlay();
+        root.addView(splashOverlay, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT));
+
+        setContentView(root);
+        configureWebView();
+
+        // Failsafe: hide native splash overlay even on very slow mobile connections
+        mainHandler.postDelayed(this::dismissSplash, 5000L);
+
+        if (savedInstanceState != null) {
+            webView.restoreState(savedInstanceState);
+        } else {
+            webView.loadUrl(resolveInitialUrl(getIntent()));
         }
-
-        // Safety fallback if CustomTabsService binding hangs or is refused
-        handler.postDelayed(() -> {
-            if (!launchDispatched) {
-                launchTrustedWebActivity(urlToOpen, false);
-            }
-        }, 950L);
+        handleIncomingAuthIntent(getIntent());
     }
 
     @Override
-    protected void onStop() {
-        super.onStop();
-        if (launchDispatched) {
-            hasLeftForBrowser = true;
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        if (handleIncomingAuthIntent(intent)) {
+            return;
         }
+        String url = resolveInitialUrl(intent);
+        if (url != null && webView != null && intent != null && Intent.ACTION_VIEW.equals(intent.getAction())) {
+            webView.loadUrl(url);
+        }
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle outState) {
+        super.onSaveInstanceState(outState);
+        if (webView != null) {
+            webView.saveState(outState);
+        }
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        if (requestCode == FILE_CHOOSER_REQUEST_CODE) {
+            if (filePathCallback == null) return;
+            Uri[] results = null;
+            if (resultCode == RESULT_OK && data != null) {
+                if (data.getClipData() != null) {
+                    int count = data.getClipData().getItemCount();
+                    results = new Uri[count];
+                    for (int i = 0; i < count; i++) {
+                        results[i] = data.getClipData().getItemAt(i).getUri();
+                    }
+                } else if (data.getData() != null) {
+                    results = new Uri[]{data.getData()};
+                }
+            }
+            filePathCallback.onReceiveValue(results);
+            filePathCallback = null;
+            return;
+        }
+        super.onActivityResult(requestCode, resultCode, data);
+    }
+
+    @Override
+    @SuppressWarnings("deprecation")
+    public void onBackPressed() {
+        if (webView != null && webView.canGoBack()) {
+            webView.goBack();
+        } else {
+            super.onBackPressed();
+        }
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        if (webView != null) webView.onPause();
+        CookieManager.getInstance().flush();
     }
 
     @Override
     protected void onResume() {
         super.onResume();
-        if (hasLeftForBrowser) {
-            finish();
-        }
+        if (webView != null) webView.onResume();
     }
 
     @Override
     protected void onDestroy() {
-        handler.removeCallbacksAndMessages(null);
-        if (serviceBound && serviceConnection != null) {
-            try {
-                unbindService(serviceConnection);
-            } catch (Throwable ignored) {
-            }
-            serviceBound = false;
+        mainHandler.removeCallbacksAndMessages(null);
+        if (webView != null) {
+            webView.destroy();
+            webView = null;
         }
         super.onDestroy();
     }
 
-    private void buildSplashView() {
+    private void configureWebView() {
+        WebSettings s = webView.getSettings();
+        s.setJavaScriptEnabled(true);
+        s.setDomStorageEnabled(true);
+        s.setDatabaseEnabled(true);
+        s.setAllowContentAccess(true);
+        s.setAllowFileAccess(false);
+        s.setLoadWithOverviewMode(true);
+        s.setUseWideViewPort(true);
+        s.setSupportZoom(false);
+        s.setBuiltInZoomControls(false);
+        s.setMediaPlaybackRequiresUserGesture(false);
+        s.setCacheMode(WebSettings.LOAD_DEFAULT);
+        s.setUserAgentString(s.getUserAgentString() + " SDAApp/1.1.0");
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+            s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+        }
+
+        CookieManager cm = CookieManager.getInstance();
+        cm.setAcceptCookie(true);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+            cm.setAcceptThirdPartyCookies(webView, true);
+        }
+
+        webView.addJavascriptInterface(new SDANativeBridge(), "SDAAndroid");
+
+        webView.setWebViewClient(new WebViewClient() {
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                Uri uri = request.getUrl();
+                if (uri == null) return false;
+                String scheme = uri.getScheme() == null ? "" : uri.getScheme().toLowerCase();
+                String host = uri.getHost() == null ? "" : uri.getHost().toLowerCase();
+
+                if ("sdaai".equals(scheme)) {
+                    handleIncomingAuthIntent(new Intent(Intent.ACTION_VIEW, uri));
+                    return true;
+                }
+                if ("https".equals(scheme) && APP_HOST.equals(host)) {
+                    if ("/download/apk".equals(uri.getPath())) {
+                        openExternal(uri);
+                        return true;
+                    }
+                    return false;
+                }
+                if ("https".equals(scheme) && host.endsWith("firebaseapp.com")) {
+                    return false;
+                }
+                if ("http".equals(scheme) || "https".equals(scheme) || "mailto".equals(scheme) || "tel".equals(scheme)) {
+                    openExternal(uri);
+                    return true;
+                }
+                return true;
+            }
+
+            @Override
+            public void onPageStarted(WebView view, String url, Bitmap favicon) {
+                if (offlineOverlay.getVisibility() == View.VISIBLE) {
+                    offlineOverlay.setVisibility(View.GONE);
+                }
+            }
+
+            @Override
+            public void onPageFinished(WebView view, String url) {
+                CookieManager.getInstance().flush();
+                mainHandler.postDelayed(MainActivity.this::dismissSplash, 260L);
+            }
+
+            @Override
+            public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
+                if (request != null && request.isForMainFrame()) {
+                    dismissSplash();
+                    offlineOverlay.setVisibility(View.VISIBLE);
+                }
+            }
+        });
+
+        webView.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public boolean onShowFileChooser(
+                    WebView view,
+                    ValueCallback<Uri[]> callback,
+                    FileChooserParams fileChooserParams
+            ) {
+                if (filePathCallback != null) {
+                    filePathCallback.onReceiveValue(null);
+                }
+                filePathCallback = callback;
+
+                Intent intent = new Intent(Intent.ACTION_GET_CONTENT);
+                intent.addCategory(Intent.CATEGORY_OPENABLE);
+                intent.setType("*/*");
+                intent.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{
+                        "application/pdf",
+                        "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                        "text/plain"
+                });
+                if (fileChooserParams != null && fileChooserParams.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE) {
+                    intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+                }
+                try {
+                    startActivityForResult(
+                            Intent.createChooser(intent, "Select Study Notes (PDF, DOCX, TXT)"),
+                            FILE_CHOOSER_REQUEST_CODE);
+                    return true;
+                } catch (ActivityNotFoundException e) {
+                    filePathCallback = null;
+                    Toast.makeText(MainActivity.this, "No file picker found on this device.", Toast.LENGTH_SHORT).show();
+                    return false;
+                }
+            }
+        });
+
+        webView.setDownloadListener(new DownloadListener() {
+            @Override
+            public void onDownloadStart(String url, String userAgent, String contentDisposition, String mimeType, long contentLength) {
+                if (url != null && url.startsWith("https://")) {
+                    openExternal(Uri.parse(url));
+                }
+            }
+        });
+    }
+
+    private View buildSplashOverlay() {
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setGravity(Gravity.CENTER);
@@ -206,14 +341,129 @@ public class MainActivity extends Activity {
         sub.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
         LinearLayout.LayoutParams subLp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-        );
+                LinearLayout.LayoutParams.WRAP_CONTENT);
         subLp.topMargin = dp(6);
+        subLp.bottomMargin = dp(24);
         sub.setLayoutParams(subLp);
         sub.setGravity(Gravity.CENTER);
         root.addView(sub);
 
-        setContentView(root);
+        ProgressBar pb = new ProgressBar(this, null, android.R.attr.progressBarStyleSmall);
+        root.addView(pb);
+
+        return root;
+    }
+
+    private View buildOfflineOverlay() {
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setGravity(Gravity.CENTER);
+        root.setBackgroundColor(COLOR_OBSIDIAN);
+        int pad = dp(32);
+        root.setPadding(pad, pad, pad, pad);
+
+        ImageView logo = new ImageView(this);
+        logo.setImageResource(R.drawable.splash_logo);
+        LinearLayout.LayoutParams logoLp = new LinearLayout.LayoutParams(dp(84), dp(84));
+        logoLp.bottomMargin = dp(18);
+        logo.setLayoutParams(logoLp);
+        root.addView(logo);
+
+        TextView title = new TextView(this);
+        title.setText("No Internet Connection");
+        title.setTextColor(Color.WHITE);
+        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20);
+        title.setGravity(Gravity.CENTER);
+        root.addView(title);
+
+        TextView msg = new TextView(this);
+        msg.setText("Check your mobile data or Wi-Fi and tap Retry to open SDA AI.");
+        msg.setTextColor(COLOR_MUTED);
+        msg.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        msg.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams msgLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT);
+        msgLp.topMargin = dp(8);
+        msgLp.bottomMargin = dp(22);
+        msg.setLayoutParams(msgLp);
+        root.addView(msg);
+
+        Button retry = new Button(this);
+        retry.setText("Retry");
+        retry.setTextColor(Color.WHITE);
+        retry.setBackgroundColor(COLOR_CRIMSON);
+        retry.setPadding(dp(28), dp(12), dp(28), dp(12));
+        retry.setOnClickListener(v -> {
+            offlineOverlay.setVisibility(View.GONE);
+            webView.loadUrl(APP_URL);
+        });
+        root.addView(retry);
+
+        return root;
+    }
+
+    private void dismissSplash() {
+        if (splashDismissed || splashOverlay == null) return;
+        splashDismissed = true;
+        splashOverlay.animate()
+                .alpha(0f)
+                .setDuration(300L)
+                .withEndAction(() -> splashOverlay.setVisibility(View.GONE))
+                .start();
+    }
+
+    private String resolveInitialUrl(Intent intent) {
+        if (intent != null && Intent.ACTION_VIEW.equals(intent.getAction())) {
+            Uri data = intent.getData();
+            if (data != null && "https".equalsIgnoreCase(data.getScheme())
+                    && APP_HOST.equalsIgnoreCase(data.getHost())) {
+                return data.toString();
+            }
+        }
+        return APP_URL;
+    }
+
+    private boolean handleIncomingAuthIntent(Intent intent) {
+        if (intent == null || intent.getData() == null) return false;
+        Uri data = intent.getData();
+        if (!"sdaai".equalsIgnoreCase(data.getScheme()) || !"auth".equalsIgnoreCase(data.getHost())) {
+            return false;
+        }
+        final String googleIdToken = data.getQueryParameter("gid");
+        final String errMsg = data.getQueryParameter("error");
+        mainHandler.post(() -> {
+            if (webView == null) return;
+            String js = "if (window.__sdaCompleteNativeGoogleAuth) { window.__sdaCompleteNativeGoogleAuth("
+                    + JSONObject.quote(googleIdToken == null ? "" : googleIdToken) + ", "
+                    + JSONObject.quote(errMsg == null ? "" : errMsg) + "); }";
+            webView.evaluateJavascript(js, null);
+        });
+        return true;
+    }
+
+    private void openExternal(Uri uri) {
+        try {
+            Intent intent = new Intent(Intent.ACTION_VIEW, uri);
+            startActivity(intent);
+        } catch (Throwable ignored) {
+            Toast.makeText(this, "No app available to open this link.", Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private void openGoogleSignInBridge() {
+        try {
+            Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(APP_AUTH_URL));
+            intent.setPackage("com.android.chrome");
+            Bundle extras = new Bundle();
+            extras.putBinder("android.support.customtabs.extra.SESSION", null);
+            intent.putExtras(extras);
+            intent.putExtra("android.support.customtabs.extra.TOOLBAR_COLOR", COLOR_CRIMSON);
+            intent.putExtra("android.support.customtabs.extra.TITLE_VISIBILITY", 1);
+            startActivity(intent);
+        } catch (Throwable ignored) {
+            openExternal(Uri.parse(APP_AUTH_URL));
+        }
     }
 
     private int dp(int value) {
@@ -221,125 +471,67 @@ public class MainActivity extends Activity {
                 TypedValue.COMPLEX_UNIT_DIP, value, getResources().getDisplayMetrics()));
     }
 
-    private String resolveInitialUrl(Intent intent) {
-        if (intent != null && Intent.ACTION_VIEW.equals(intent.getAction())) {
-            Uri data = intent.getData();
-            if (data != null && "https".equalsIgnoreCase(data.getScheme())
-                    && "sda-kd.cloud.run".equalsIgnoreCase(data.getHost())) {
-                return data.toString();
+    private class SDANativeBridge {
+        @JavascriptInterface
+        public boolean isNativeApp() {
+            return true;
+        }
+
+        @JavascriptInterface
+        public String getAppVersion() {
+            return "1.1.0";
+        }
+
+        @JavascriptInterface
+        public void signInWithGoogle() {
+            mainHandler.post(MainActivity.this::openGoogleSignInBridge);
+        }
+
+        @JavascriptInterface
+        public void showToast(final String message) {
+            if (message == null || message.isEmpty()) return;
+            mainHandler.post(() -> Toast.makeText(MainActivity.this, message, Toast.LENGTH_SHORT).show());
+        }
+
+        @JavascriptInterface
+        public boolean saveBlobDownload(final String base64Data, final String filename, final String mimeType) {
+            if (base64Data == null || base64Data.isEmpty()) return false;
+            final String safeName = (filename == null || filename.trim().isEmpty())
+                    ? "sda_download.pdf"
+                    : filename.replaceAll("[^a-zA-Z0-9._-]", "_");
+            final String safeMime = (mimeType == null || mimeType.trim().isEmpty())
+                    ? "application/octet-stream"
+                    : mimeType;
+            try {
+                byte[] bytes = Base64.decode(base64Data, Base64.DEFAULT);
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    ContentValues values = new ContentValues();
+                    values.put(MediaStore.Downloads.DISPLAY_NAME, safeName);
+                    values.put(MediaStore.Downloads.MIME_TYPE, safeMime);
+                    values.put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS);
+                    ContentResolver resolver = getContentResolver();
+                    Uri uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
+                    if (uri == null) return false;
+                    try (OutputStream out = resolver.openOutputStream(uri)) {
+                        if (out == null) return false;
+                        out.write(bytes);
+                    }
+                } else {
+                    File dir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS);
+                    if (!dir.exists()) dir.mkdirs();
+                    File outFile = new File(dir, safeName);
+                    try (FileOutputStream fos = new FileOutputStream(outFile)) {
+                        fos.write(bytes);
+                    }
+                }
+                mainHandler.post(() -> Toast.makeText(
+                        MainActivity.this, "Saved to Downloads: " + safeName, Toast.LENGTH_LONG).show());
+                return true;
+            } catch (Throwable err) {
+                mainHandler.post(() -> Toast.makeText(
+                        MainActivity.this, "Could not save file: " + err.getMessage(), Toast.LENGTH_LONG).show());
+                return false;
             }
-        }
-        return APP_URL;
-    }
-
-    private void launchTrustedWebActivity(String url, boolean hasVerifiedSession) {
-        if (launchDispatched) return;
-        launchDispatched = true;
-
-        try {
-            Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
-            if (customTabsPackage != null) {
-                intent.setPackage(customTabsPackage);
-            }
-            Bundle extras = new Bundle();
-            extras.putBinder(EXTRA_SESSION, hasVerifiedSession ? callbackBinder : null);
-            intent.putExtras(extras);
-            intent.putExtra(EXTRA_LAUNCH_TWA, true);
-            intent.putExtra(EXTRA_TOOLBAR_COLOR, COLOR_CRIMSON);
-            intent.putExtra(EXTRA_NAVIGATION_BAR_COLOR, COLOR_OBSIDIAN);
-            intent.putExtra(EXTRA_ENABLE_URLBAR_HIDING, true);
-            intent.putExtra(EXTRA_TITLE_VISIBILITY, 0);
-            intent.putExtra(EXTRA_COLOR_SCHEME, 2); // dark system chrome matches splash
-            intent.putExtra(EXTRA_ORIGIN, Uri.parse(SITE_ORIGIN));
-            startActivity(intent);
-        } catch (Throwable err) {
-            dispatchBrowserFallback(url);
-        }
-    }
-
-    private void dispatchBrowserFallback(String url) {
-        launchDispatched = true;
-        try {
-            Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
-            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-            startActivity(intent);
-        } catch (Throwable ignored) {
-        }
-        finish();
-    }
-
-    private static String findCustomTabsPackage(Context context) {
-        PackageManager pm = context.getPackageManager();
-        String[] preferred = {
-            "com.android.chrome",
-            "com.chrome.beta",
-            "com.chrome.dev",
-            "com.microsoft.emmx",
-            "com.brave.browser",
-            "com.opera.browser",
-            "org.mozilla.firefox"
-        };
-        for (String pkg : preferred) {
-            Intent serviceIntent = new Intent(ACTION_CUSTOM_TABS_SERVICE);
-            serviceIntent.setPackage(pkg);
-            List<ResolveInfo> resolved = pm.queryIntentServices(serviceIntent, 0);
-            if (resolved != null && !resolved.isEmpty()) {
-                return pkg;
-            }
-        }
-        Intent anyService = new Intent(ACTION_CUSTOM_TABS_SERVICE);
-        List<ResolveInfo> services = pm.queryIntentServices(anyService, 0);
-        if (services != null && !services.isEmpty() && services.get(0).serviceInfo != null) {
-            return services.get(0).serviceInfo.packageName;
-        }
-        return null;
-    }
-
-    private static void callWarmup(IBinder service) throws RemoteException {
-        Parcel data = Parcel.obtain();
-        Parcel reply = Parcel.obtain();
-        try {
-            data.writeInterfaceToken(DESCRIPTOR_SERVICE);
-            data.writeLong(0L);
-            service.transact(TRANSACTION_WARMUP, data, reply, 0);
-            reply.readException();
-        } finally {
-            reply.recycle();
-            data.recycle();
-        }
-    }
-
-    private static boolean callNewSession(IBinder service, IBinder callback) throws RemoteException {
-        Parcel data = Parcel.obtain();
-        Parcel reply = Parcel.obtain();
-        try {
-            data.writeInterfaceToken(DESCRIPTOR_SERVICE);
-            data.writeStrongBinder(callback);
-            service.transact(TRANSACTION_NEW_SESSION, data, reply, 0);
-            reply.readException();
-            return reply.readInt() != 0;
-        } finally {
-            reply.recycle();
-            data.recycle();
-        }
-    }
-
-    private static void callValidateRelationship(IBinder service, IBinder callback, Uri origin)
-            throws RemoteException {
-        Parcel data = Parcel.obtain();
-        Parcel reply = Parcel.obtain();
-        try {
-            data.writeInterfaceToken(DESCRIPTOR_SERVICE);
-            data.writeStrongBinder(callback);
-            data.writeInt(RELATION_HANDLE_ALL_URLS);
-            data.writeInt(1);
-            origin.writeToParcel(data, 0);
-            data.writeInt(0); // null Bundle extras
-            service.transact(TRANSACTION_VALIDATE_RELATIONSHIP, data, reply, 0);
-            reply.readException();
-        } finally {
-            reply.recycle();
-            data.recycle();
         }
     }
 }

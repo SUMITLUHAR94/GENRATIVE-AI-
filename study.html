@@ -2487,15 +2487,15 @@ body.sda-splash-active .sb-shell {
             <img src="/static/icon-192.png" alt="SDA AI icon" width="56" height="56" class="rounded-3 border flex-shrink-0" />
             <div>
               <div class="fw-bold">SDA: Study &amp; Discovery AI</div>
-              <div class="small text-body-secondary">v1.0.0 · Ember Compass Edition · Google Sign-In, 5-tab bottom bar &amp; live sync.</div>
+              <div class="small text-body-secondary">v1.1.0 · Standalone Android App · Runs directly on your device with 5-tab navigation.</div>
             </div>
           </div>
 
           <a href="/download/apk" download="SDA-Study-Discovery-AI.apk" class="btn btn-primary w-100 py-2 mb-2 fw-semibold" id="pwaDownloadApkBtn">
-            <i class="bi bi-android2 me-1"></i>Download Android App (.apk · 350 KB)
+            <i class="bi bi-android2 me-1"></i>Download Android App (.apk · v1.1.0)
           </a>
           <div class="form-text small mb-3 text-center">
-            Signed APK (<code>run.cloud.sda_kd.app</code>) · Android 6.0+ · Tap the downloaded file and allow "Install unknown apps" if asked.
+            Standalone signed APK (<code>run.cloud.sda_kd.app</code>) · Runs in its own app window (not Chrome) · Android 6.0+.
           </div>
 
           <button type="button" class="btn btn-success w-100 mb-3 d-none" id="pwaNativeInstallBtn">
@@ -3852,14 +3852,23 @@ body.sda-splash-active .sb-shell {
       const disp = resp.headers.get("content-disposition") || "";
       const match = disp.match(/filename="([^"]+)"/i);
       const filename = match ? match[1] : "study_buddy_summary.pdf";
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = filename;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      URL.revokeObjectURL(url);
+      if (window.SDAAndroid && typeof window.SDAAndroid.saveBlobDownload === "function") {
+        const reader = new FileReader();
+        reader.onloadend = () => {
+          const b64 = String(reader.result || "").split(",")[1] || "";
+          window.SDAAndroid.saveBlobDownload(b64, filename, blob.type || "application/pdf");
+        };
+        reader.readAsDataURL(blob);
+      } else {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+      }
       showToast(`Downloaded ${filename}`, "success");
     } catch (err) {
       showToast(err.message, "danger");
@@ -5447,9 +5456,34 @@ body.sda-splash-active .sb-shell {
       openFreeAiModal();
     });
 
+    // Native Android APK Google Sign-In completion callback (invoked via sdaai://auth deep link)
+    window.__sdaCompleteNativeGoogleAuth = async (googleIdToken, errorMsg) => {
+      if (errorMsg) {
+        showAuthError(String(errorMsg), false);
+        return;
+      }
+      if (!googleIdToken) {
+        showAuthError("Google Sign-In did not return a credential. Please try again.", false);
+        return;
+      }
+      try {
+        const { auth, authMod } = await ensureFirebaseAuth();
+        const cred = authMod.GoogleAuthProvider.credential(googleIdToken);
+        await authMod.signInWithCredential(auth, cred);
+        showAuthError("", false);
+        showToast("Signed in with Google! Your SDA Access ID is ready.", "success");
+      } catch (err) {
+        showAuthError(friendlyAuthError(err, "google"), false);
+      }
+    };
+
     // Google Sign-In
     document.getElementById("authGoogleBtn")?.addEventListener("click", async () => {
       showAuthError("", false);
+      if (window.SDAAndroid && typeof window.SDAAndroid.signInWithGoogle === "function") {
+        window.SDAAndroid.signInWithGoogle();
+        return;
+      }
       const u = new URL(window.location.href);
       if (u.hostname === "127.0.0.1") {
         u.hostname = "localhost";
@@ -5741,16 +5775,26 @@ body.sda-splash-active .sb-shell {
       }
     });
 
+    const isNativeApk = Boolean(window.SDAAndroid && typeof window.SDAAndroid.isNativeApp === "function" && window.SDAAndroid.isNativeApp());
     const isAppQuery = new URLSearchParams(window.location.search).get("source") === "app";
-    if (isStandalone || isAppQuery) {
+    if (isStandalone || isAppQuery || isNativeApk) {
       document.body.classList.add("sda-app-mode");
     }
-    if (isStandalone && installedMsg) {
+    if (isNativeApk) {
+      document.body.classList.add("sda-native-apk");
+    }
+    if ((isStandalone || isNativeApk) && installedMsg) {
       installedMsg.classList.remove("d-none");
     }
 
     ["sidebarDownloadAppBtn", "mobileDrawerDownloadAppBtn", "settingsDownloadAppBtn", "dashDownloadAppBtn"].forEach((id) => {
-      document.getElementById(id)?.addEventListener("click", openInstallModal);
+      const btn = document.getElementById(id);
+      if (!btn) return;
+      if (isNativeApk) {
+        btn.classList.add("d-none");
+      } else {
+        btn.addEventListener("click", openInstallModal);
+      }
     });
 
     if ("serviceWorker" in navigator) {

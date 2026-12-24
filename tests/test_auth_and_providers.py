@@ -238,6 +238,13 @@ def test_pwa_and_seo_endpoints(tmp_path: Path):
     assert apk.content.startswith(b"PK\x03\x04")
     assert len(apk.content) > 100_000
 
+    auth_bridge = client.get("/app-auth")
+    assert auth_bridge.status_code == 200
+    assert "sdaai://auth" in auth_bridge.text
+    assert "cfgData?.config?.firebase" in auth_bridge.text
+    assert "__sdaCompleteNativeGoogleAuth" in page.text
+    assert "saveBlobDownload" in page.text
+
 
 def test_signed_in_upload_matches_summary_and_delete_workspace(tmp_path: Path):
     services = app_module.build_services(

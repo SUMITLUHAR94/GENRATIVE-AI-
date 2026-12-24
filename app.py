@@ -292,6 +292,17 @@ async def download_android_apk(request: Request) -> Response:
     )
 
 
+async def app_auth_page(request: Request) -> Response:
+    auth_path = _STATIC_DIR / "app-auth.html"
+    if not auth_path.is_file():
+        return Response("Auth bridge page not found.", status_code=404)
+    return FileResponse(
+        auth_path,
+        media_type="text/html; charset=utf-8",
+        headers={"Cache-Control": "no-store, no-cache, must-revalidate"},
+    )
+
+
 async def manifest_json(request: Request) -> FileResponse:
     return FileResponse(
         _STATIC_DIR / "manifest.json",
@@ -1037,7 +1048,7 @@ class _RequestGeminiKeyMiddleware(BaseHTTPMiddleware):
             else:
                 response = await call_next(request)
 
-        if is_new_ws and request.url.path not in ("/favicon.ico", "/manifest.json", "/sw.js", "/robots.txt", "/sitemap.xml", "/googlea34499d893ddd3c4.html", "/.well-known/assetlinks.json", "/download/apk") and not request.url.path.startswith("/static/"):
+        if is_new_ws and request.url.path not in ("/favicon.ico", "/manifest.json", "/sw.js", "/robots.txt", "/sitemap.xml", "/googlea34499d893ddd3c4.html", "/.well-known/assetlinks.json", "/download/apk", "/app-auth") and not request.url.path.startswith("/static/"):
             proto = (request.headers.get("x-forwarded-proto") or request.url.scheme or "").lower()
             is_https = proto.split(",")[0].strip() == "https"
             response.set_cookie(
@@ -1065,6 +1076,7 @@ def create_app(services: ServiceContainer | None = None) -> Starlette:
         Route("/googlea34499d893ddd3c4.html", google_site_verification, methods=["GET"]),
         Route("/.well-known/assetlinks.json", assetlinks_json, methods=["GET"]),
         Route("/download/apk", download_android_apk, methods=["GET"]),
+        Route("/app-auth", app_auth_page, methods=["GET"]),
         Route("/static/{filename}", static_asset, methods=["GET"]),
         Route("/api/bootstrap", api_bootstrap, methods=["GET"]),
         Route("/api/dashboard", api_dashboard, methods=["GET"]),

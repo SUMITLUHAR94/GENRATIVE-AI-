@@ -1,5 +1,5 @@
 /* Service worker for SDA: Study & Discovery AI (installable PWA shell; never caches /api/* user data) */
-const CACHE_NAME = "sda-shell-v3";
+const CACHE_NAME = "sda-shell-v4";
 const STATIC_ASSETS = [
   "/manifest.json",
   "/static/icon-192.png",
@@ -27,8 +27,8 @@ self.addEventListener("fetch", (event) => {
   if (req.method !== "GET") return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
-  // Always bypass cache for dynamic APIs, APK downloads, and verification files
-  if (url.pathname.startsWith("/api/") || url.pathname.startsWith("/download/") || url.pathname.startsWith("/.well-known/")) return;
+  // Always bypass cache for dynamic APIs, auth handoff, APK downloads, and verification files
+  if (url.pathname.startsWith("/api/") || url.pathname.startsWith("/download/") || url.pathname.startsWith("/.well-known/") || url.pathname === "/app-auth") return;
 
   if (STATIC_ASSETS.includes(url.pathname)) {
     event.respondWith(
