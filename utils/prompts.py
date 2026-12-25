@@ -469,15 +469,16 @@ def build_multilingual_prompt_rule(user_prompt: str | None = "", notes_content: 
     hint_clause = f" (detected script: {lang_hint})" if lang_hint else ""
     if requested:
         return (
-            "MULTILINGUAL LANGUAGE RULE:\n"
-            "- Understand student prompts in any language (Hindi, Gujarati, Hinglish, Gujlish, English, or others).\n"
-            f"- The student requested or wrote their prompt in **{requested}**. Write the response (headings, explanations, definitions, and answers) in clear **{requested}** while preserving technical/code identifiers accurately."
+            "MULTILINGUAL LANGUAGE & GRAMMAR RULE:\n"
+            "- Understand student prompts in any language (Hindi, Gujarati, Marathi, Tamil, Telugu, Bengali, Hinglish, Gujlish, English, or others).\n"
+            f"- The student requested or wrote their prompt in **{requested}**. Write the ENTIRE response (headings, explanations, definitions, keywords, and answers) in accurate, natural, grammatically correct **{requested}** using proper native script, spelling, punctuation, and clean Markdown formatting while preserving technical/code identifiers accurately."
         )
     return (
-        "LANGUAGE RULE:\n"
-        "- Understand student prompts in any language (Hindi, Gujarati, Hinglish, Gujlish, English, or others).\n"
+        "LANGUAGE RULE (with strict grammar & formatting):\n"
+        "- Understand student prompts in any language (Hindi, Gujarati, Marathi, Tamil, Telugu, Bengali, Hinglish, Gujlish, English, or others).\n"
         f"- Detect the primary language of the STUDY NOTES CONTENT{hint_clause}.\n"
         "- Respond in THAT EXACT SAME LANGUAGE for the entire output (including headings, section titles, definitions, key concepts, keywords, and exam points), unless the student's prompt explicitly asks for a different output language.\n"
+        "- Use strictly accurate native grammar, spelling, natural phrasing, proper punctuation, and well-structured Markdown headings/bullets (never broken transliteration).\n"
         "- Do NOT translate non-English study notes into English by default."
     )
 

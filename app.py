@@ -73,7 +73,13 @@ from services.reliability import (
 )
 from services.chroma_service import ChromaService
 from services.discovery_service import DiscoveryService
-from services.memory_service import build_memory_prompt_block, observe_user_message
+from services.memory_service import (
+    ALLOWED_UI_LANGS,
+    LANGUAGE_CATALOG,
+    build_memory_prompt_block,
+    get_recommended_languages,
+    observe_user_message,
+)
 from services.document_service import (
     DocumentProcessingError,
     DocumentService,
@@ -211,10 +217,16 @@ def _read_preferences(services: ServiceContainer) -> dict[str, Any]:
     }
     if ai_status.get("source") in ("inbuilt", "none", None, ""):
         ai_status["provider_name"] = "SDA AI"
+    pref_lang = str(db.get_setting("preferred_language", "en") or "en").strip().lower()
+    if pref_lang not in ALLOWED_UI_LANGS:
+        pref_lang = "en"
     return {
         "default_difficulty": diff,
         "theme": theme,
         "ui_scale": ui_scale,
+        "preferred_language": pref_lang,
+        "recommended_languages": get_recommended_languages(db, limit=4),
+        "language_catalog": LANGUAGE_CATALOG,
         "gemini_configured": configured,
         "gemini_model": model_name,
         "ai_status": ai_status,
@@ -1054,6 +1066,11 @@ async def api_save_settings(request: Request) -> JSONResponse:
     if "ui_scale" in body and body["ui_scale"] in ("compact", "normal", "large"):
         db.set_setting("ui_scale", str(body["ui_scale"]))
 
+    if "preferred_language" in body:
+        cand = str(body["preferred_language"] or "en").strip().lower()
+        if cand in ALLOWED_UI_LANGS:
+            db.set_setting("preferred_language", cand)
+
     return JSONResponse({"preferences": _read_preferences(services)})
 
 
@@ -1465,6 +1482,8 @@ async def api_memories_list(request: Request) -> JSONResponse:
         "total": len(items),
         "active_count": sum(1 for m in items if m.get("is_active")),
         "auto_memory_enabled": auto_enabled,
+        "preferred_language": str(services.db.get_setting("preferred_language", "en") or "en").strip().lower(),
+        "recommended_languages": get_recommended_languages(services.db, limit=4),
     })
 
 

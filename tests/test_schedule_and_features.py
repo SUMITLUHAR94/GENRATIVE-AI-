@@ -123,3 +123,47 @@ def test_simplified_download_modal_single_splash_and_integrated_sections(tmp_pat
     assert "Discover" in nav
     assert "Study Schedule" in nav
     assert "Upload Notes" not in nav
+
+
+def test_memory_based_language_recommendations_and_settings(tmp_path: Path):
+    client, _ = _make_test_client(tmp_path)
+
+    # Save a Gujarati + Spanish memory
+    client.post("/api/memories", json={"category": "language", "title": "Native Language", "content": "હું ગુજરાતીમાં ભણું છું"})
+    client.post("/api/memories", json={"category": "language", "title": "Second Language", "content": "Also learning Spanish"})
+
+    mem_resp = client.get("/api/memories").json()
+    recs = mem_resp["recommended_languages"]
+    assert 3 <= len(recs) <= 4
+    codes = [r["code"] for r in recs]
+    assert "gu" in codes and "es" in codes
+    assert any(r["from_memory"] for r in recs)
+
+    saved = client.post("/api/settings", json={"preferred_language": "gu"})
+    assert saved.status_code == 200
+    assert saved.json()["preferences"]["preferred_language"] == "gu"
+
+    html = client.get("/").text
+    assert 'id="settingsLanguageCard"' in html
+    assert "SDA_I18N" in html
+
+
+def test_branded_gujarati_pdf_uses_noto_fonts_and_logo():
+    import io
+    from pypdf import PdfReader
+    from utils.pdf_exporter import build_summary_pdf
+
+    assert Path("assets/fonts/NotoSansGujarati-Regular.ttf").exists()
+    assert Path("assets/fonts/NotoSansDevanagari-Regular.ttf").exists()
+    assert Path("assets/fonts/NotoSans-Regular.ttf").exists()
+
+    gu_pdf = build_summary_pdf(
+        content="# Summary Overview (સારાંશાવલોકન)\n\n- **સાંસ્કૃતિક વારસો**: ભારતની કળા અને પરંપરાઓ.",
+        document_name="Std-10_Social_Science_GujaratiMedium.pdf",
+        summary_type="Medium Summary",
+        difficulty="Intermediate",
+    )
+    assert gu_pdf.startswith(b"%PDF-")
+    assert len(gu_pdf) > 25000
+    assert len(PdfReader(io.BytesIO(gu_pdf)).pages) == 1
+
