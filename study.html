@@ -3088,7 +3088,7 @@ body.sda-splash-active .sb-shell {
   </div>
 
   <!-- Toast Notification Container -->
-  <div class="toast-container position-fixed bottom-0 end-0 p-3" id="toastContainer"></div>
+  <div class="toast-container position-fixed bottom-0 end-0 p-2 p-sm-3" id="toastContainer" style="max-width: calc(100vw - 12px); z-index: 1090; overflow-wrap: anywhere; word-break: break-word;"></div>
 
   <!-- Bootstrap 5.3 JS Bundle -->
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
@@ -3198,17 +3198,26 @@ body.sda-splash-active .sb-shell {
   }
 
   function detectSpeechLang(text, forSarvam = false) {
-    const sample = String(text || "").slice(0, 1500);
+    const sample = String(text || "").slice(0, 1800);
     const rules = [
-      [/[\u0900-\u097F]/, "hi-IN"],
       [/[\u0A80-\u0AFF]/, "gu-IN"],
+      [/[\u0900-\u097F]/, "hi-IN"],
       [/[\u0980-\u09FF]/, "bn-IN"],
       [/[\u0A00-\u0A7F]/, "pa-IN"],
+      [/[\u0B00-\u0B7F]/, "od-IN"],
       [/[\u0B80-\u0BFF]/, "ta-IN"],
       [/[\u0C00-\u0C7F]/, "te-IN"],
       [/[\u0C80-\u0CFF]/, "kn-IN"],
       [/[\u0D00-\u0D7F]/, "ml-IN"],
+      [/[\u0D80-\u0DFF]/, "si-LK"],
       [/[\u0600-\u06FF]/, "ar-SA"],
+      [/[\u0590-\u05FF]/, "he-IL"],
+      [/[\u0400-\u04FF]/, "ru-RU"],
+      [/[\u0370-\u03FF]/, "el-GR"],
+      [/[\u0E00-\u0E7F]/, "th-TH"],
+      [/[\u3040-\u30FF]/, "ja-JP"],
+      [/[\uAC00-\uD7AF]/, "ko-KR"],
+      [/[\u4E00-\u9FFF]/, "zh-CN"],
     ];
     for (const [regex, code] of rules) {
       if (regex.test(sample)) return code;
@@ -3408,7 +3417,23 @@ body.sda-splash-active .sb-shell {
   }
 
   async function playVoiceAudioFallback(btnEl, cleanText, token, allowDeviceFallback = true) {
-    const audioChunks = splitSpeechChunks(cleanText, 700);
+    // Small fast first chunk (~220 chars) starts speaking much sooner; larger follow-up chunks prefetch in parallel.
+    const rawChunks = splitSpeechChunks(cleanText, 240);
+    const audioChunks = [];
+    if (rawChunks.length) {
+      audioChunks.push(rawChunks[0]);
+      let buf = "";
+      for (let k = 1; k < rawChunks.length; k += 1) {
+        const piece = rawChunks[k];
+        if ((buf + " " + piece).trim().length > 520 && buf) {
+          audioChunks.push(buf.trim());
+          buf = piece;
+        } else {
+          buf = (buf ? buf + " " : "") + piece;
+        }
+      }
+      if (buf.trim()) audioChunks.push(buf.trim());
+    }
     if (!audioChunks.length) {
       stopVoiceSpeech();
       return;
@@ -3417,24 +3442,36 @@ body.sda-splash-active .sb-shell {
     const geminiTtsKey = getSavedGeminiTtsKey();
     setVoiceBtnActive(btnEl);
 
+    const fetchChunkBlob = async (chunkText) => {
+      const extra = { "Content-Type": "application/json" };
+      if (geminiTtsKey) extra["X-Gemini-TTS-Key"] = geminiTtsKey;
+      const voiceHeaders = await buildAuthHeaders(extra);
+      const resp = await fetch("/api/voice", {
+        method: "POST",
+        headers: voiceHeaders,
+        body: JSON.stringify({ text: chunkText, language: ttsLang }),
+      });
+      if (!resp.ok) {
+        const errData = await resp.json().catch(() => ({}));
+        throw new Error(errData.error || `Voice synthesis failed (${resp.status})`);
+      }
+      return await resp.blob();
+    };
+
+    let nextFetchPromise = fetchChunkBlob(audioChunks[0]);
     for (let i = 0; i < audioChunks.length; i += 1) {
       if (token !== state.speechToken) return;
       try {
-        const extra = { "Content-Type": "application/json" };
-        if (geminiTtsKey) extra["X-Gemini-TTS-Key"] = geminiTtsKey;
-        const voiceHeaders = await buildAuthHeaders(extra);
-        const resp = await fetch("/api/voice", {
-          method: "POST",
-          headers: voiceHeaders,
-          body: JSON.stringify({ text: audioChunks[i], language: ttsLang }),
-        });
-        if (!resp.ok) {
-          const errData = await resp.json().catch(() => ({}));
-          throw new Error(errData.error || `Voice synthesis failed (${resp.status})`);
+        const wavBlob = await nextFetchPromise;
+        if (token !== state.speechToken) return;
+        // Prefetch the next chunk while the current audio plays (zero gap!)
+        if (i + 1 < audioChunks.length) {
+          nextFetchPromise = fetchChunkBlob(audioChunks[i + 1]).catch((err) => ({ __prefetchErr: err }));
         }
-        if (token !== state.speechToken) return;
-        const wavBlob = await resp.blob();
-        if (token !== state.speechToken) return;
+
+        if (wavBlob && wavBlob.__prefetchErr) {
+          throw wavBlob.__prefetchErr;
+        }
 
         await new Promise((resolve, reject) => {
           const url = URL.createObjectURL(wavBlob);
@@ -4363,10 +4400,16 @@ body.sda-splash-active .sb-shell {
         const xhr = new XMLHttpRequest();
         xhr.open("POST", "/api/documents/upload");
         xhr.withCredentials = true;
-        xhr.timeout = 120000;
+        xhr.timeout = 180000;
         if (authToken) {
           try {
             xhr.setRequestHeader("Authorization", `Bearer ${authToken}`);
+          } catch {}
+        }
+        const ocrGeminiKey = getSavedGeminiTtsKey();
+        if (ocrGeminiKey) {
+          try {
+            xhr.setRequestHeader("X-Gemini-API-Key", ocrGeminiKey);
           } catch {}
         }
         xhr.upload.onprogress = (ev) => {
@@ -4467,9 +4510,11 @@ body.sda-splash-active .sb-shell {
           renderDocumentLibrary();
           updateSidebarStatus();
         }
-        (data.uploaded || []).forEach((r) =>
-          showToast(`Indexed ${r.filename} (${r.page_count}p, ${r.chunk_count} chunks)`, "success")
-        );
+        (data.uploaded || []).forEach((r) => {
+          const extras = [r.detected_language, r.ocr_used ? "AI OCR" : ""].filter(Boolean).join(" · ");
+          const suffix = extras ? ` · ${extras}` : "";
+          showToast(`Indexed ${r.filename} (${r.page_count}p, ${r.chunk_count} chunks${suffix})`, "success");
+        });
         (data.warnings || []).forEach((w) => showToast(w, "warning"));
         (data.errors || []).forEach((e) => showToast(e, "danger"));
         if (data.error) showToast(data.error, "danger");

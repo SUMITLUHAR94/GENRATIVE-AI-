@@ -508,6 +508,19 @@ async def api_upload_documents(request: Request) -> JSONResponse:
     errors: list[str] = []
     sem = asyncio.Semaphore(3)
 
+    req_gemini_key = (
+        request.headers.get("x-gemini-api-key")
+        or request.headers.get("x-gemini-tts-key")
+        or ""
+    ).strip()
+    if not req_gemini_key:
+        req_prov = (request.headers.get("x-ai-provider") or "").strip().lower()
+        req_key = (request.headers.get("x-ai-api-key") or "").strip()
+        if req_key and (req_prov in ("", "gemini", "auto") or req_key.startswith(("AIza", "AQ."))):
+            req_gemini_key = req_key
+    if not req_gemini_key:
+        req_gemini_key = get_gemini_api_key()
+
     async def _ingest_one(item: Any) -> tuple[str, Any]:
         filename = getattr(item, "filename", None) or "note.txt"
         item_size = getattr(item, "size", None)
@@ -519,11 +532,25 @@ async def api_upload_documents(request: Request) -> JSONResponse:
         file_bytes = await item.read()
         async with sem:
             try:
-                record = await run_in_threadpool(
-                    services.document_service.process_upload,
-                    filename=filename,
-                    file_bytes=file_bytes,
-                )
+                try:
+                    record = await run_in_threadpool(
+                        services.document_service.process_upload,
+                        filename=filename,
+                        file_bytes=file_bytes,
+                        gemini_api_key=req_gemini_key or None,
+                    )
+                except TypeError:
+                    record = await run_in_threadpool(
+                        services.document_service.process_upload,
+                        filename=filename,
+                        file_bytes=file_bytes,
+                    )
+                det_lang = record.get("detected_language") if isinstance(record, dict) else ""
+                if det_lang and "latin" not in det_lang.lower() and "english" not in det_lang.lower():
+                    try:
+                        observe_user_message(services.db, f"Uploaded PDF in {det_lang}")
+                    except Exception:
+                        pass
                 return ("ok", record)
             except DuplicateDocumentError as exc:
                 return ("warning", str(exc))

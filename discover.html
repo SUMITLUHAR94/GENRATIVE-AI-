@@ -1015,29 +1015,78 @@
       }
     }
 
+    function detectLang(text) {
+      const sample = String(text || "").slice(0, 1500);
+      const rules = [
+        [/[\u0A80-\u0AFF]/, "gu-IN"], [/[\u0900-\u097F]/, "hi-IN"], [/[\u0980-\u09FF]/, "bn-IN"],
+        [/[\u0A00-\u0A7F]/, "pa-IN"], [/[\u0B00-\u0B7F]/, "od-IN"], [/[\u0B80-\u0BFF]/, "ta-IN"],
+        [/[\u0C00-\u0C7F]/, "te-IN"], [/[\u0C80-\u0CFF]/, "kn-IN"], [/[\u0D00-\u0D7F]/, "ml-IN"],
+        [/[\u0D80-\u0DFF]/, "si-LK"], [/[\u0600-\u06FF]/, "ar-SA"], [/[\u0590-\u05FF]/, "he-IL"],
+        [/[\u0400-\u04FF]/, "ru-RU"], [/[\u0370-\u03FF]/, "el-GR"], [/[\u0E00-\u0E7F]/, "th-TH"],
+        [/[\u3040-\u30FF]/, "ja-JP"], [/[\uAC00-\uD7AF]/, "ko-KR"], [/[\u4E00-\u9FFF]/, "zh-CN"],
+      ];
+      for (const [rx, code] of rules) { if (rx.test(sample)) return code; }
+      return navigator.language || "en-IN";
+    }
+
+    function splitFastChunks(text) {
+      const parts = text.split(/(?<=[.!?।])\s+/).map((p) => p.trim()).filter(Boolean);
+      const out = [];
+      let cur = "";
+      for (const p of parts) {
+        const limit = out.length === 0 ? 240 : 520;
+        if ((cur + " " + p).trim().length > limit && cur) { out.push(cur.trim()); cur = p; }
+        else { cur = (cur ? cur + " " : "") + p; }
+      }
+      if (cur.trim()) out.push(cur.trim());
+      return out.length ? out : [text.slice(0, 500)];
+    }
+
     async function speakText(btn, rawText) {
-      const text = String(rawText || "").replace(/[#*`]/g, " ").trim().slice(0, 1200);
+      const text = String(rawText || "").replace(/[#*`]/g, " ").trim().slice(0, 1500);
       if (!text) return;
       if (state.activeSpeakBtn === btn) { stopSpeech(); return; }
       stopSpeech();
       state.activeSpeakBtn = btn;
       btn.innerHTML = '<i class="bi bi-stop-fill"></i> Stop';
-      try {
-        const resp = await fetch("/api/voice", { method: "POST", headers: buildAiHeaders(), body: JSON.stringify({ text }) });
+      const lang = detectLang(text);
+      const chunks = splitFastChunks(text);
+      const fetchChunk = async (t) => {
+        const resp = await fetch("/api/voice", {
+          method: "POST",
+          headers: buildAiHeaders(),
+          body: JSON.stringify({ text: t, language: lang }),
+        });
         if (!resp.ok) throw new Error("TTS fallback");
-        const blob = await resp.blob();
-        const url = URL.createObjectURL(blob);
-        const audio = new Audio(url);
-        state.activeAudio = audio;
-        audio.onended = () => { URL.revokeObjectURL(url); stopSpeech(); };
-        audio.onerror = () => { URL.revokeObjectURL(url); stopSpeech(); };
-        await audio.play();
+        return await resp.blob();
+      };
+      try {
+        let nextPromise = fetchChunk(chunks[0]);
+        for (let i = 0; i < chunks.length; i++) {
+          if (state.activeSpeakBtn !== btn) return;
+          const blob = await nextPromise;
+          if (state.activeSpeakBtn !== btn) return;
+          if (i + 1 < chunks.length) {
+            nextPromise = fetchChunk(chunks[i + 1]).catch((e) => ({ __err: e }));
+          }
+          if (blob && blob.__err) throw blob.__err;
+          await new Promise((resolve, reject) => {
+            const url = URL.createObjectURL(blob);
+            const audio = new Audio(url);
+            state.activeAudio = audio;
+            audio.onended = () => { URL.revokeObjectURL(url); resolve(); };
+            audio.onerror = () => { URL.revokeObjectURL(url); reject(new Error("Audio error")); };
+            audio.play().catch((e) => { URL.revokeObjectURL(url); reject(e); });
+          });
+        }
+        if (state.activeSpeakBtn === btn) stopSpeech();
       } catch {
         if (window.SDAAndroid && typeof window.SDAAndroid.speakText === "function") {
-          try { window.SDAAndroid.speakText(text, "en-IN"); return; } catch {}
+          try { window.SDAAndroid.speakText(text, lang); return; } catch {}
         }
         if ("speechSynthesis" in window) {
           const u = new SpeechSynthesisUtterance(text);
+          u.lang = lang;
           u.onend = () => stopSpeech();
           window.speechSynthesis.speak(u);
         } else {
