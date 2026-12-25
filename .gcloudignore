@@ -28,3 +28,8 @@ android-app/
 *.aab
 *.jks
 *.keystore
+deploy/
+scripts/
+backups/
+docker-compose.yml
+Dockerfile

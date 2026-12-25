@@ -76,6 +76,7 @@ CREATE TABLE IF NOT EXISTS user_accounts (
     email TEXT NOT NULL DEFAULT '',
     phone_number TEXT NOT NULL DEFAULT '',
     provider TEXT NOT NULL DEFAULT 'google',
+    role TEXT NOT NULL DEFAULT 'student',
     preferred_ai_provider TEXT NOT NULL DEFAULT 'auto',
     created_at TEXT NOT NULL,
     updated_at TEXT NOT NULL
@@ -83,6 +84,7 @@ CREATE TABLE IF NOT EXISTS user_accounts (
 
 CREATE INDEX IF NOT EXISTS idx_documents_ws_hash ON documents(workspace_id, file_hash);
 CREATE INDEX IF NOT EXISTS idx_documents_ws_date ON documents(workspace_id, upload_date);
+CREATE INDEX IF NOT EXISTS idx_documents_ws_status ON documents(workspace_id, processing_status);
 CREATE INDEX IF NOT EXISTS idx_quizzes_ws_document ON quizzes(workspace_id, document_id);
 CREATE INDEX IF NOT EXISTS idx_quiz_results_ws_quiz ON quiz_results(workspace_id, quiz_id);
 CREATE INDEX IF NOT EXISTS idx_quiz_answers_result ON quiz_answers(result_id);

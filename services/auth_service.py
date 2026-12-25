@@ -45,6 +45,24 @@ class VerifiedFirebaseUser:
     name: str = ""
     picture: str = ""
     sign_in_provider: str = "google"
+    role: str = "student"
+
+
+def resolve_role_for_email(email: str) -> str:
+    """Assign 'admin' only to explicitly configured ADMIN_EMAILS; everyone else is 'student'."""
+    raw = os.getenv("ADMIN_EMAILS", "")
+    admins = {e.strip().lower() for e in raw.split(",") if e.strip()}
+    if email and email.strip().lower() in admins:
+        return "admin"
+    return "student"
+
+
+def has_role(user: VerifiedFirebaseUser | None, required_role: str) -> bool:
+    """RBAC guard supporting hierarchical roles: student < admin."""
+    if user is None:
+        return False
+    ranks = {"guest": 0, "student": 1, "instructor": 2, "admin": 3}
+    return ranks.get(user.role.lower(), 0) >= ranks.get(required_role.lower(), 99)
 
 
 def get_current_user() -> VerifiedFirebaseUser | None:
@@ -194,11 +212,13 @@ def verify_firebase_id_token(
     elif provider == "phone":
         provider = "phone"
 
+    email = str(payload.get("email") or "").strip()
     return VerifiedFirebaseUser(
         uid=uid,
-        email=str(payload.get("email") or "").strip(),
+        email=email,
         phone_number=str(payload.get("phone_number") or "").strip(),
         name=str(payload.get("name") or "").strip(),
         picture=str(payload.get("picture") or "").strip(),
         sign_in_provider=provider,
+        role=resolve_role_for_email(email),
     )

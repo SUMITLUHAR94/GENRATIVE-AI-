@@ -138,6 +138,15 @@ class VoiceService:
         gemini_api_key: str,
         voice_name: str = GEMINI_TTS_VOICE,
     ) -> bytes:
+        from services.reliability import CircuitBreaker
+
+        breaker = getattr(self, "_gemini_tts_breaker", None)
+        if breaker is None:
+            breaker = CircuitBreaker(name="tts:gemini", failure_threshold=4, recovery_seconds=30.0)
+            self._gemini_tts_breaker = breaker
+        if not breaker.allow_request():
+            raise VoiceServiceError("Gemini TTS is temporarily paused after repeated errors. Falling back to device voice.")
+
         payload = {
             "contents": [{"parts": [{"text": text}]}],
             "generationConfig": {
@@ -162,12 +171,16 @@ class VoiceService:
                 timeout=35.0,
             )
         except Exception as exc:
+            breaker.record_failure()
             raise VoiceServiceError(f"Gemini TTS request failed: {exc}") from exc
 
         if resp.status_code >= 400:
+            if resp.status_code in (429, 502, 503, 504):
+                breaker.record_failure()
             detail = resp.text.strip()[:260]
             raise VoiceServiceError(f"Gemini TTS error ({resp.status_code}): {detail}")
 
+        breaker.record_success()
         try:
             data = resp.json()
             parts = data["candidates"][0]["content"]["parts"]

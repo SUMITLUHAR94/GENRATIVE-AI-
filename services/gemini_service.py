@@ -288,37 +288,59 @@ class GeminiService:
         error_label: str,
         empty_message: str,
     ) -> str:
+        from services.reliability import CircuitBreaker
+
         prov, key, model, is_override = self._resolve_active()
         if not key:
             raise GeminiConfigurationError(
                 "No AI provider is active yet. Open 'Connect Free AI' to link a free key (Gemini, Groq, OpenRouter, Mistral, or Hugging Face), or configure an inbuilt server key in .env / Secret Manager."
             )
-        meta = AI_PROVIDERS.get(prov, AI_PROVIDERS["gemini"])
-        if meta.get("protocol") == "openai":
-            return self._generate_openai_compat(
-                provider_id=prov,
-                key=key,
-                model_name=model,
-                prompt=prompt,
-                temperature=temperature,
-                json_mode=json_mode,
-                error_label=error_label,
-                empty_message=empty_message,
+        breakers = getattr(self, "_circuit_breakers", None)
+        if breakers is None:
+            breakers = {}
+            self._circuit_breakers = breakers
+        breaker = breakers.get(prov)
+        if breaker is None:
+            breaker = CircuitBreaker(name=f"ai:{prov}", failure_threshold=4, recovery_seconds=30.0)
+            breakers[prov] = breaker
+        if not breaker.allow_request():
+            raise GeminiAPIError(
+                f"{AI_PROVIDERS.get(prov, {}).get('short_name', prov)} is temporarily paused after repeated errors. Please retry shortly or switch Free AI providers."
             )
-        cfg = (
-            types.GenerateContentConfig(temperature=temperature, response_mime_type="application/json")
-            if json_mode
-            else types.GenerateContentConfig(temperature=temperature)
-        )
-        return self._generate_gemini(
-            key=key,
-            model_name=model,
-            is_override=is_override,
-            prompt=prompt,
-            config=cfg,
-            error_label=error_label,
-            empty_message=empty_message,
-        )
+        meta = AI_PROVIDERS.get(prov, AI_PROVIDERS["gemini"])
+        try:
+            if meta.get("protocol") == "openai":
+                out = self._generate_openai_compat(
+                    provider_id=prov,
+                    key=key,
+                    model_name=model,
+                    prompt=prompt,
+                    temperature=temperature,
+                    json_mode=json_mode,
+                    error_label=error_label,
+                    empty_message=empty_message,
+                )
+            else:
+                cfg = (
+                    types.GenerateContentConfig(temperature=temperature, response_mime_type="application/json")
+                    if json_mode
+                    else types.GenerateContentConfig(temperature=temperature)
+                )
+                out = self._generate_gemini(
+                    key=key,
+                    model_name=model,
+                    is_override=is_override,
+                    prompt=prompt,
+                    config=cfg,
+                    error_label=error_label,
+                    empty_message=empty_message,
+                )
+            breaker.record_success()
+            return out
+        except GeminiAPIError as exc:
+            if any(tok in str(exc).lower() for tok in ("429", "502", "503", "504", "timeout", "unavailable")):
+                breaker.record_failure()
+            raise
 
     def generate_text(self, prompt: str, temperature: float = 0.3) -> str:
         """Generate a Markdown/text response from the active AI provider."""

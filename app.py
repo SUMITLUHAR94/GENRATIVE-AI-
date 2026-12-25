@@ -3,10 +3,17 @@
 from __future__ import annotations
 
 import asyncio
+import gzip
 import os
 import re
 import secrets
 import threading
+import time
+
+try:
+    import sqlite3
+except ImportError:
+    from pysqlite3 import dbapi2 as sqlite3  # type: ignore
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -20,6 +27,11 @@ from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.requests import Request
 from starlette.responses import FileResponse, JSONResponse, Response
 from starlette.routing import Route
+
+try:
+    import brotli as _brotli  # type: ignore
+except ImportError:
+    _brotli = None
 
 from config import (
     AI_PROVIDERS,
@@ -41,14 +53,23 @@ from config import (
     get_public_ai_providers,
     get_sarvam_api_key,
 )
-from database.db import DatabaseManager, request_workspace
+from database.db import DatabaseManager, get_current_workspace_id, request_workspace
 from services.analytics_service import AnalyticsService
 from services.auth_service import (
     get_current_user,
+    has_role,
     load_firebase_client_config,
     request_user,
     verify_firebase_id_token,
     workspace_id_for_uid,
+)
+from services.reliability import (
+    BackgroundJobQueue,
+    CacheService,
+    SlidingWindowRateLimiter,
+    configure_structured_logging,
+    hash_identifier,
+    parse_or_create_traceparent,
 )
 from services.chroma_service import ChromaService
 from services.document_service import (
@@ -78,6 +99,18 @@ from utils.prompts import (
 from utils.validators import ValidationError, extract_json_payload, validate_api_key_format
 
 STUDY_HTML_PATH = BASE_DIR / "study.html"
+
+_logger = configure_structured_logging()
+_cache = CacheService(max_entries=512, default_ttl=45)
+_rate_limiter = SlidingWindowRateLimiter()
+_job_queue = BackgroundJobQueue(max_workers=2)
+_RATE_LIMIT_GENERAL = max(30, int(os.getenv("RATE_LIMIT_GENERAL", "300")))
+_RATE_LIMIT_AI = max(10, int(os.getenv("RATE_LIMIT_AI", "60")))
+_RATE_LIMIT_WINDOW_SEC = 60
+
+
+def _invalidate_workspace_cache(ws_id: str) -> None:
+    _cache.delete_prefix(f"ws:{ws_id}:")
 
 
 @dataclass
@@ -263,6 +296,7 @@ _ALLOWED_STATIC_FILES = {
     "manifest.json": "application/manifest+json",
     "sw.js": "application/javascript",
     "icon-192.png": "image/png",
+    "icon-192.webp": "image/webp",
     "icon-512.png": "image/png",
     "icon-maskable-192.png": "image/png",
     "icon-maskable-512.png": "image/png",
@@ -388,7 +422,14 @@ async def api_bootstrap(request: Request) -> JSONResponse:
 
 async def api_dashboard(request: Request) -> JSONResponse:
     services = _get_services(request)
-    return JSONResponse(services.analytics_service.get_dashboard_summary())
+    ws_id = get_current_workspace_id()
+    cache_key = f"ws:{ws_id}:dashboard"
+    cached = _cache.get_json(cache_key)
+    if cached is not None:
+        return JSONResponse(cached, headers={"X-Cache": "HIT"})
+    payload = services.analytics_service.get_dashboard_summary()
+    _cache.set_json(cache_key, payload, ttl=45)
+    return JSONResponse(payload, headers={"X-Cache": "MISS"})
 
 
 # ----------------------------------------------------------------------
@@ -396,7 +437,34 @@ async def api_dashboard(request: Request) -> JSONResponse:
 # ----------------------------------------------------------------------
 async def api_list_documents(request: Request) -> JSONResponse:
     services = _get_services(request)
-    return JSONResponse({"documents": services.document_service.list_documents()})
+    raw_limit = request.query_params.get("limit")
+    raw_offset = request.query_params.get("offset", "0")
+    try:
+        offset = max(0, int(raw_offset))
+    except (TypeError, ValueError):
+        offset = 0
+    if raw_limit is not None:
+        try:
+            limit = max(1, min(100, int(raw_limit)))
+        except (TypeError, ValueError):
+            limit = 20
+        total = services.db.count_documents()
+        docs = services.db.list_documents(limit=limit, offset=offset)
+        return JSONResponse({
+            "documents": docs,
+            "total": total,
+            "limit": limit,
+            "offset": offset,
+            "has_more": (offset + len(docs)) < total,
+        })
+    docs = services.document_service.list_documents()
+    return JSONResponse({
+        "documents": docs,
+        "total": len(docs),
+        "limit": len(docs),
+        "offset": 0,
+        "has_more": False,
+    })
 
 
 async def api_upload_documents(request: Request) -> JSONResponse:
@@ -452,6 +520,9 @@ async def api_upload_documents(request: Request) -> JSONResponse:
         else:
             errors.append(payload)
 
+    if uploaded_records:
+        _invalidate_workspace_cache(get_current_workspace_id())
+
     status = 200 if uploaded_records or (warnings and not errors) else 400
     return JSONResponse(
         {
@@ -470,6 +541,7 @@ async def api_delete_document(request: Request) -> JSONResponse:
     deleted = services.document_service.delete_document(doc_id)
     if not deleted:
         return JSONResponse({"error": "Document not found."}, status_code=404)
+    _invalidate_workspace_cache(get_current_workspace_id())
     return JSONResponse(
         {"deleted": True, "documents": services.document_service.list_documents()}
     )
@@ -656,6 +728,14 @@ async def api_retake_quiz(request: Request) -> JSONResponse:
 
 async def api_submit_quiz(request: Request) -> JSONResponse:
     services = _get_services(request)
+    ws_id = get_current_workspace_id()
+    idem_key = (request.headers.get("idempotency-key") or "").strip()[:120]
+    idem_cache_key = f"idem:{ws_id}:quiz_submit:{idem_key}" if idem_key else ""
+    if idem_cache_key:
+        cached = _cache.get_json(idem_cache_key)
+        if cached is not None:
+            return JSONResponse(cached, headers={"X-Idempotent-Replay": "true"})
+
     body = await _parse_json(request)
     quiz_id = str(body.get("quiz_id", "")).strip()
     questions = body.get("questions") or []
@@ -674,6 +754,9 @@ async def api_submit_quiz(request: Request) -> JSONResponse:
             questions=questions,
             user_answers=user_answers,
         )
+        _invalidate_workspace_cache(ws_id)
+        if idem_cache_key:
+            _cache.set_json(idem_cache_key, result, ttl=300)
         return JSONResponse(result)
     except QuizServiceError as exc:
         return JSONResponse({"error": str(exc)}, status_code=400)
@@ -869,6 +952,26 @@ async def api_performance(request: Request) -> JSONResponse:
     services = _get_services(request)
     data = services.analytics_service.get_performance_analytics()
     data["chunk_count"] = services.chroma_service.count_chunks()
+    raw_limit = request.query_params.get("limit")
+    raw_offset = request.query_params.get("offset", "0")
+    try:
+        offset = max(0, int(raw_offset))
+    except (TypeError, ValueError):
+        offset = 0
+    if raw_limit is not None:
+        try:
+            limit = max(1, min(100, int(raw_limit)))
+        except (TypeError, ValueError):
+            limit = 20
+        total_attempts = services.db.count_quiz_results()
+        paged = services.db.list_quiz_results(limit=limit, offset=offset)
+        data["attempts"] = paged
+        data["pagination"] = {
+            "total": total_attempts,
+            "limit": limit,
+            "offset": offset,
+            "has_more": (offset + len(paged)) < total_attempts,
+        }
     return JSONResponse(data)
 
 
@@ -1069,7 +1172,7 @@ class _RequestGeminiKeyMiddleware(BaseHTTPMiddleware):
             else:
                 response = await call_next(request)
 
-        if is_new_ws and request.url.path not in ("/favicon.ico", "/manifest.json", "/sw.js", "/robots.txt", "/sitemap.xml", "/googlea34499d893ddd3c4.html", "/.well-known/assetlinks.json", "/download/apk", "/app-auth") and not request.url.path.startswith("/static/"):
+        if is_new_ws and request.url.path not in ("/favicon.ico", "/manifest.json", "/sw.js", "/robots.txt", "/sitemap.xml", "/googlea34499d893ddd3c4.html", "/.well-known/assetlinks.json", "/download/apk", "/app-auth", "/healthz", "/readyz") and not request.url.path.startswith("/static/"):
             proto = (request.headers.get("x-forwarded-proto") or request.url.scheme or "").lower()
             is_https = proto.split(",")[0].strip() == "https"
             response.set_cookie(
@@ -1084,11 +1187,223 @@ class _RequestGeminiKeyMiddleware(BaseHTTPMiddleware):
         return response
 
 
+_COMPRESSIBLE_PREFIXES = ("text/", "application/json", "application/javascript", "application/manifest+json", "application/xml")
+_EXPENSIVE_API_PATHS = {
+    "/api/documents/upload",
+    "/api/summary",
+    "/api/summary/pdf",
+    "/api/quiz/generate",
+    "/api/tutor/ask",
+    "/api/flashcards/generate",
+    "/api/focus/cheatsheet",
+    "/api/voice",
+}
+
+
+class _ObservabilityAndSecurityMiddleware(BaseHTTPMiddleware):
+    """Add structured JSON logging, W3C tracing, rate limiting, security headers & Brotli/Gzip compression."""
+
+    async def dispatch(self, request: Request, call_next):
+        start = time.perf_counter()
+        req_id = (request.headers.get("x-request-id") or secrets.token_hex(8)).strip()[:64]
+        trace_id, span_id, traceparent = parse_or_create_traceparent(request.headers.get("traceparent"))
+        path = request.url.path
+
+        # Sliding-window rate limiting on /api/*
+        rl_remaining: int | None = None
+        if path.startswith("/api/"):
+            client_ip = (
+                (request.headers.get("x-forwarded-for") or "").split(",")[0].strip()
+                or (request.client.host if request.client else "unknown")
+            )
+            is_expensive = path in _EXPENSIVE_API_PATHS
+            bucket = f"{'ai' if is_expensive else 'gen'}:{hash_identifier(client_ip)}"
+            limit = _RATE_LIMIT_AI if is_expensive else _RATE_LIMIT_GENERAL
+            allowed, retry_after, rl_remaining = _rate_limiter.check(bucket, limit, _RATE_LIMIT_WINDOW_SEC)
+            if not allowed:
+                return JSONResponse(
+                    {"error": "Too many requests. Please slow down and try again shortly."},
+                    status_code=429,
+                    headers={
+                        "Retry-After": str(retry_after),
+                        "X-RateLimit-Limit": str(limit),
+                        "X-RateLimit-Remaining": "0",
+                        "X-Request-ID": req_id,
+                        "traceparent": traceparent,
+                    },
+                )
+
+        response = await call_next(request)
+
+        # Compress eligible text/JSON responses (Brotli if installed, else stdlib gzip)
+        accept_enc = (request.headers.get("accept-encoding") or "").lower()
+        content_type = (response.headers.get("content-type") or "").lower()
+        already_encoded = bool(response.headers.get("content-encoding"))
+        wants_br = _brotli is not None and "br" in accept_enc
+        wants_gzip = "gzip" in accept_enc
+        is_compressible = (
+            not already_encoded
+            and (wants_br or wants_gzip)
+            and any(content_type.startswith(p) for p in _COMPRESSIBLE_PREFIXES)
+            and hasattr(response, "body_iterator")
+            and path != "/download/apk"
+        )
+        if is_compressible:
+            chunks = [chunk async for chunk in response.body_iterator]
+            raw_body = b"".join(chunks)
+            if len(raw_body) >= 512:
+                if wants_br:
+                    compressed = _brotli.compress(raw_body, quality=4)
+                    enc = "br"
+                else:
+                    compressed = gzip.compress(raw_body, compresslevel=5)
+                    enc = "gzip"
+                if len(compressed) < len(raw_body):
+                    headers = {
+                        k: v for k, v in response.headers.items()
+                        if k.lower() not in ("content-length", "content-encoding")
+                    }
+                    headers["Content-Encoding"] = enc
+                    headers["Vary"] = "Accept-Encoding"
+                    response = Response(
+                        content=compressed,
+                        status_code=response.status_code,
+                        headers=headers,
+                        media_type=response.media_type,
+                    )
+                else:
+                    response = Response(
+                        content=raw_body,
+                        status_code=response.status_code,
+                        headers=dict(response.headers),
+                        media_type=response.media_type,
+                    )
+            else:
+                response = Response(
+                    content=raw_body,
+                    status_code=response.status_code,
+                    headers=dict(response.headers),
+                    media_type=response.media_type,
+                )
+
+        # Security, tracing & cache headers
+        response.headers.setdefault("X-Content-Type-Options", "nosniff")
+        response.headers.setdefault("X-Frame-Options", "DENY")
+        response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+        response.headers.setdefault("Permissions-Policy", "camera=(), microphone=(self), geolocation=()")
+        proto = (request.headers.get("x-forwarded-proto") or request.url.scheme or "").lower().split(",")[0].strip()
+        if proto == "https":
+            response.headers.setdefault("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
+        if path.startswith("/api/"):
+            response.headers.setdefault("Cache-Control", "no-store")
+        response.headers["X-Request-ID"] = req_id
+        response.headers["traceparent"] = traceparent
+        if rl_remaining is not None:
+            response.headers["X-RateLimit-Remaining"] = str(rl_remaining)
+
+        if path not in ("/healthz", "/readyz"):
+            latency_ms = round((time.perf_counter() - start) * 1000.0, 2)
+            _logger.info(
+                "http_request",
+                extra={
+                    "structured_fields": {
+                        "request_id": req_id,
+                        "trace_id": trace_id,
+                        "span_id": span_id,
+                        "method": request.method,
+                        "path": path,
+                        "status": response.status_code,
+                        "latency_ms": latency_ms,
+                    }
+                },
+            )
+        return response
+
+
+async def healthz(request: Request) -> JSONResponse:
+    """Fast liveness probe for Cloud Run / Kubernetes / Nginx."""
+    return JSONResponse({"status": "ok", "version": APP_VERSION})
+
+
+async def readyz(request: Request) -> JSONResponse:
+    """Readiness probe verifying SQLite connectivity."""
+    try:
+        services = _get_services(request)
+        with services.db.get_connection() as conn:
+            conn.execute("SELECT 1").fetchone()
+        return JSONResponse({"status": "ready", "cache_backend": _cache.backend})
+    except Exception as exc:
+        return JSONResponse({"status": "unavailable", "error": str(exc)}, status_code=503)
+
+
+async def api_job_status(request: Request) -> JSONResponse:
+    """Poll status of a background job scoped to the caller's workspace."""
+    job_id = str(request.path_params.get("job_id") or "")
+    rec = _job_queue.get(job_id, get_current_workspace_id())
+    if not rec:
+        return JSONResponse({"error": "Job not found."}, status_code=404)
+    return JSONResponse({"job": rec})
+
+
+async def api_admin_metrics(request: Request) -> JSONResponse:
+    """RBAC-protected operational metrics endpoint (admin role required)."""
+    user = get_current_user()
+    if user is None:
+        return JSONResponse({"error": "Authentication required."}, status_code=401)
+    if not has_role(user, "admin"):
+        return JSONResponse({"error": "Forbidden: admin role required."}, status_code=403)
+    services = _get_services(request)
+    ai_breakers: dict[str, Any] = {}
+    raw_breakers = getattr(services.gemini_service, "_circuit_breakers", None)
+    if isinstance(raw_breakers, dict):
+        for name, br in raw_breakers.items():
+            status = br.status() if hasattr(br, "status") else None
+            if isinstance(status, dict):
+                ai_breakers[name] = status
+    tts_br = getattr(services.voice_service, "_gemini_tts_breaker", None)
+    if tts_br is not None and hasattr(tts_br, "status"):
+        tts_status = tts_br.status()
+        if isinstance(tts_status, dict):
+            ai_breakers["tts:gemini"] = tts_status
+    return JSONResponse({
+        "version": APP_VERSION,
+        "cache_backend": _cache.backend,
+        "jobs": _job_queue.stats(),
+        "circuit_breakers": ai_breakers,
+        "brotli_available": _brotli is not None,
+    })
+
+
+async def api_admin_backup(request: Request) -> JSONResponse:
+    """RBAC-protected online SQLite backup using sqlite3 Connection.backup()."""
+    user = get_current_user()
+    if user is None:
+        return JSONResponse({"error": "Authentication required."}, status_code=401)
+    if not has_role(user, "admin"):
+        return JSONResponse({"error": "Forbidden: admin role required."}, status_code=403)
+    services = _get_services(request)
+    backup_dir = BASE_DIR / "data" / "backups"
+    backup_dir.mkdir(parents=True, exist_ok=True)
+    ts = time.strftime("%Y%m%d_%H%M%S", time.gmtime())
+    dest = backup_dir / f"sda_backup_{ts}.db"
+
+    def _run_backup() -> dict[str, Any]:
+        with services.db.get_connection() as src_conn:
+            with sqlite3.connect(str(dest)) as dst_conn:
+                src_conn.backup(dst_conn)
+        return {"backup_file": dest.name, "size_bytes": dest.stat().st_size}
+
+    info = await run_in_threadpool(_run_backup)
+    return JSONResponse({"ok": True, **info})
+
+
 def create_app(services: ServiceContainer | None = None) -> Starlette:
     """Create the Starlette ASGI application."""
     routes = [
         Route("/", index_page, methods=["GET"]),
         Route("/study.html", index_page, methods=["GET"]),
+        Route("/healthz", healthz, methods=["GET"]),
+        Route("/readyz", readyz, methods=["GET"]),
         Route("/favicon.ico", favicon_empty, methods=["GET"]),
         Route("/manifest.json", manifest_json, methods=["GET"]),
         Route("/sw.js", service_worker_js, methods=["GET"]),
@@ -1123,10 +1438,16 @@ def create_app(services: ServiceContainer | None = None) -> Starlette:
         Route("/api/settings/test-gemini", api_test_gemini, methods=["POST"]),
         Route("/api/ai/test", api_test_gemini, methods=["POST"]),
         Route("/api/voice", api_tts_voice, methods=["POST"]),
+        Route("/api/jobs/{job_id}", api_job_status, methods=["GET"]),
+        Route("/api/admin/metrics", api_admin_metrics, methods=["GET"]),
+        Route("/api/admin/backup", api_admin_backup, methods=["POST"]),
     ]
     application = Starlette(
         routes=routes,
-        middleware=[Middleware(_RequestGeminiKeyMiddleware)],
+        middleware=[
+            Middleware(_ObservabilityAndSecurityMiddleware),
+            Middleware(_RequestGeminiKeyMiddleware),
+        ],
         lifespan=_app_lifespan,
     )
     application.state.services = services

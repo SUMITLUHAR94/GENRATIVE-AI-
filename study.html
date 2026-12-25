@@ -1676,6 +1676,59 @@ html[data-bs-theme="dark"] .sda-bottom-nav {
   margin-right: -5px;
 }
 
+/* ==================================================================
+   Production UX: Skeleton Loaders, Empty States & CLS Guards
+   ================================================================== */
+@keyframes sdaShimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+.sda-skeleton {
+  display: block;
+  border-radius: 10px;
+  background: linear-gradient(90deg, var(--sb-soft) 25%, rgba(148, 163, 184, 0.22) 50%, var(--sb-soft) 75%);
+  background-size: 200% 100%;
+  animation: sdaShimmer 1.35s ease-in-out infinite;
+}
+.sda-skeleton-line {
+  height: 14px;
+  margin-bottom: 0.55rem;
+}
+.sda-skeleton-card {
+  height: 76px;
+  border-radius: 14px;
+  margin-bottom: 0.65rem;
+}
+.sda-empty-state {
+  text-align: center;
+  padding: 2rem 1.25rem;
+  border-radius: 16px;
+  border: 1.5px dashed var(--sb-border);
+  background: var(--sb-soft);
+  color: var(--sb-muted);
+}
+.sda-empty-icon {
+  font-size: 2.1rem;
+  line-height: 1;
+  margin-bottom: 0.6rem;
+}
+.sda-avatar,
+.sda-avatar-lg {
+  aspect-ratio: 1 / 1;
+  object-fit: cover;
+}
+.sb-metric-value {
+  min-height: 1.9rem;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sda-skeleton,
+  .sb-nav-btn.active,
+  .sb-view:not(.d-none) {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
 /* Ember Compass Entry Splash Animation */
 @keyframes sdaSplashGlow {
   0%, 100% { transform: scale(0.92); opacity: 0.42; }
@@ -3009,7 +3062,10 @@ body.sda-splash-active .sb-shell {
         </div>
         <div class="modal-body">
           <div class="d-flex align-items-center gap-3 mb-3">
-            <img src="/static/icon-192.png" alt="SDA AI icon" width="56" height="56" class="rounded-3 border flex-shrink-0" />
+            <picture class="flex-shrink-0">
+              <source srcset="/static/icon-192.webp" type="image/webp" />
+              <img src="/static/icon-192.png" alt="SDA AI icon" width="56" height="56" loading="lazy" decoding="async" class="rounded-3 border" />
+            </picture>
             <div>
               <div class="fw-bold">SDA: Study &amp; Discovery AI</div>
               <div class="small text-body-secondary">v1.4.0 · Standalone Android App · Gemini Voice Response, header fix &amp; 5 themes.</div>
@@ -3671,7 +3727,7 @@ body.sda-splash-active .sb-shell {
       topIcon.classList.add("d-none");
       topAvatar.classList.remove("d-none");
       if (acct.picture) {
-        topAvatar.innerHTML = `<img src="${escapeHtml(acct.picture)}" alt="" class="sda-avatar" referrerpolicy="no-referrer" />`;
+        topAvatar.innerHTML = `<img src="${escapeHtml(acct.picture)}" alt="" width="24" height="24" loading="lazy" decoding="async" class="sda-avatar" referrerpolicy="no-referrer" />`;
       } else {
         topAvatar.innerHTML = `<span class="sda-avatar">${escapeHtml(initial)}</span>`;
       }
@@ -3698,7 +3754,7 @@ body.sda-splash-active .sb-shell {
       bottomIcon.classList.add("d-none");
       bottomAvatar.classList.remove("d-none");
       bottomAvatar.innerHTML = acct.picture
-        ? `<img src="${escapeHtml(acct.picture)}" alt="" class="sda-avatar" referrerpolicy="no-referrer" />`
+        ? `<img src="${escapeHtml(acct.picture)}" alt="" width="22" height="22" loading="lazy" decoding="async" class="sda-avatar" referrerpolicy="no-referrer" />`
         : `<span class="sda-avatar">${escapeHtml(initial)}</span>`;
     } else if (bottomAvatar && bottomIcon) {
       bottomAvatar.classList.add("d-none");
@@ -3725,7 +3781,7 @@ body.sda-splash-active .sb-shell {
       if (pAccess) pAccess.textContent = acct.sda_access_id || "—";
       if (pAvatar) {
         pAvatar.innerHTML = acct.picture
-          ? `<img src="${escapeHtml(acct.picture)}" alt="" class="sda-avatar sda-avatar-lg" referrerpolicy="no-referrer" />`
+          ? `<img src="${escapeHtml(acct.picture)}" alt="" width="56" height="56" loading="lazy" decoding="async" class="sda-avatar sda-avatar-lg" referrerpolicy="no-referrer" />`
           : `<span class="sda-avatar sda-avatar-lg">${escapeHtml(initial)}</span>`;
       }
     }
@@ -3800,9 +3856,36 @@ body.sda-splash-active .sb-shell {
     return headers;
   }
 
+  function debounce(fn, waitMs = 180) {
+    let timer = null;
+    return function (...args) {
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(() => fn.apply(this, args), waitMs);
+    };
+  }
+
+  function renderSkeletonCards(count = 2) {
+    return Array.from({ length: count })
+      .map(() => `<div class="sda-skeleton sda-skeleton-card" aria-hidden="true"></div>`)
+      .join("");
+  }
+
   async function apiFetch(url, options = {}) {
     const headers = await buildAuthHeaders(options.headers || {});
-    const resp = await fetch(url, { ...options, headers });
+    const timeoutMs = Number(options.timeoutMs || 60000);
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    let resp;
+    try {
+      resp = await fetch(url, { ...options, headers, signal: controller.signal });
+    } catch (err) {
+      if (err && err.name === "AbortError") {
+        throw new Error("Request timed out. Please check your connection and retry.");
+      }
+      throw err;
+    } finally {
+      clearTimeout(timer);
+    }
     const data = await resp.json().catch(() => ({}));
     if (!resp.ok) {
       const msg = data.error || data.message || `Request failed (${resp.status})`;
@@ -4242,7 +4325,11 @@ body.sda-splash-active .sb-shell {
   function renderDocumentLibrary() {
     const lib = document.getElementById("uploadDocLibrary");
     if (!state.documents.length) {
-      lib.innerHTML = `<div class="alert alert-info">Your document library is empty. Upload your first study file above.</div>`;
+      lib.innerHTML = `<div class="sda-empty-state">
+        <div class="sda-empty-icon">📚</div>
+        <div class="fw-bold mb-1">No study notes uploaded yet</div>
+        <div class="small">Upload a PDF, DOCX, or TXT file above to unlock summaries, quizzes, flashcards &amp; cited AI Q&amp;A.</div>
+      </div>`;
       return;
     }
     lib.innerHTML = state.documents
@@ -5055,6 +5142,10 @@ body.sda-splash-active .sb-shell {
   // Ask AI Tutor
   // ------------------------------------------------------------------
   async function loadTutorHistory() {
+    const thread = document.getElementById("tutorChatThread");
+    if (thread && !state.tutorChatHistory.length) {
+      thread.innerHTML = renderSkeletonCards(2);
+    }
     try {
       const data = await apiFetch(`/api/tutor/history?session_id=${encodeURIComponent(state.tutorSessionId)}&limit=50`);
       renderTutorMessages(data.history || []);
@@ -5067,11 +5158,19 @@ body.sda-splash-active .sb-shell {
     const thread = document.getElementById("tutorChatThread");
     state.tutorChatHistory = history || [];
     if (!state.documents.length) {
-      thread.innerHTML = `<div class="alert alert-info mb-0">Upload your study notes on the <strong>Upload Notes</strong> page so the AI Tutor can search them.</div>`;
+      thread.innerHTML = `<div class="sda-empty-state">
+        <div class="sda-empty-icon"><i class="bi bi-file-earmark-arrow-up"></i></div>
+        <div class="fw-bold mb-1">No study notes uploaded yet</div>
+        <div class="small text-body-secondary">Upload PDFs or notes on the <strong>Upload Notes</strong> page so the AI Tutor can cite them accurately.</div>
+      </div>`;
       return;
     }
     if (!history.length) {
-      thread.innerHTML = `<div class="alert alert-info mb-0">Ask any question about your uploaded notes below. I will cite exact source documents and page numbers!</div>`;
+      thread.innerHTML = `<div class="sda-empty-state">
+        <div class="sda-empty-icon"><i class="bi bi-chat-square-text"></i></div>
+        <div class="fw-bold mb-1">Ready when you are</div>
+        <div class="small text-body-secondary">Ask any question about your uploaded notes below. I will cite exact source documents and page numbers!</div>
+      </div>`;
       return;
     }
     thread.innerHTML = history
@@ -5118,9 +5217,26 @@ body.sda-splash-active .sb-shell {
     if (!promptOverride) input.value = "";
 
     const thread = document.getElementById("tutorChatThread");
+    if (thread.querySelector(".sda-empty-state")) {
+      thread.innerHTML = "";
+    }
+    const optimisticUser = document.createElement("div");
+    optimisticUser.className = "sb-chat-bubble sb-chat-user";
+    optimisticUser.innerHTML = `
+      <div class="d-flex justify-content-between align-items-center gap-2 mb-1">
+        <span class="small fw-bold">You</span>
+        <span class="small text-body-secondary">Sending…</span>
+      </div>
+      <div>${escapeHtml(question)}</div>`;
     const temp = document.createElement("div");
     temp.className = "sb-chat-bubble sb-chat-ai";
-    temp.innerHTML = `<span class="spinner-border spinner-border-sm me-2"></span>Searching your notes and preparing explanation...`;
+    temp.innerHTML = `
+      <div class="d-flex align-items-center gap-2 mb-2 small text-body-secondary">
+        <span class="spinner-border spinner-border-sm"></span>Searching your notes and preparing explanation...
+      </div>
+      <div class="sda-skeleton sda-skeleton-line w-75 mb-2"></div>
+      <div class="sda-skeleton sda-skeleton-line w-100 mb-0"></div>`;
+    thread.appendChild(optimisticUser);
     thread.appendChild(temp);
     thread.scrollTop = thread.scrollHeight;
 
@@ -5155,7 +5271,10 @@ body.sda-splash-active .sb-shell {
           .join("");
       }
     } catch (err) {
+      optimisticUser.remove();
       temp.remove();
+      if (!promptOverride) input.value = question;
+      if (!state.tutorChatHistory.length) renderTutorMessages([]);
       showToast(err.message, "danger");
     } finally {
       sendBtn.disabled = false;
@@ -5765,15 +5884,24 @@ body.sda-splash-active .sb-shell {
 
       const delBtn = e.target.closest(".delete-doc-btn");
       if (delBtn) {
+        const deletedId = delBtn.dataset.docId;
+        const prevDocs = state.documents.slice();
+        const prevStudioCacheEntry = state.studioCache[deletedId];
+        const prevStudioDocId = state.studioDocId;
+        const prevStudioPages = state.studioPages;
+        // Optimistic UI update
+        delete state.studioCache[deletedId];
+        if (state.studioDocId === deletedId) {
+          state.studioDocId = "";
+          state.studioPages = [];
+        }
+        state.documents = state.documents.filter((d) => String(d.id) !== String(deletedId));
+        populateDocumentSelects();
+        renderDocumentLibrary();
+        updateSidebarStatus();
         try {
-          const deletedId = delBtn.dataset.docId;
           const data = await apiFetch(`/api/documents/${encodeURIComponent(deletedId)}`, { method: "DELETE" });
-          delete state.studioCache[deletedId];
-          if (state.studioDocId === deletedId) {
-            state.studioDocId = "";
-            state.studioPages = [];
-          }
-          state.documents = data.documents || [];
+          state.documents = data.documents || state.documents;
           invalidateDataCaches();
           populateDocumentSelects();
           renderDocumentLibrary();
@@ -5781,7 +5909,15 @@ body.sda-splash-active .sb-shell {
           if (state.currentPage === "Settings") await loadSettingsView();
           showToast("Document removed.", "success");
         } catch (err) {
-          showToast(err.message, "danger");
+          // Roll back optimistic removal on server error
+          state.documents = prevDocs;
+          if (prevStudioCacheEntry !== undefined) state.studioCache[deletedId] = prevStudioCacheEntry;
+          state.studioDocId = prevStudioDocId;
+          state.studioPages = prevStudioPages;
+          populateDocumentSelects();
+          renderDocumentLibrary();
+          updateSidebarStatus();
+          showToast(`Could not remove document: ${err.message}`, "danger");
         }
       }
     });
@@ -5877,7 +6013,8 @@ body.sda-splash-active .sb-shell {
       setTimeout(() => input.focus(), 160);
     };
     document.getElementById("openCmdPaletteBtn").addEventListener("click", openCmd);
-    document.getElementById("cmdSearchInput").addEventListener("input", (e) => renderCommandResults(e.target.value));
+    const debouncedCmdSearch = debounce((val) => renderCommandResults(val), 180);
+    document.getElementById("cmdSearchInput").addEventListener("input", (e) => debouncedCmdSearch(e.target.value));
     document.addEventListener("keydown", (e) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();

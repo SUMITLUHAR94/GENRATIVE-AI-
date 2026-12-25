@@ -79,8 +79,15 @@ class DatabaseManager:
             if conn is not None:
                 conn.close()
 
-    @staticmethod
-    def _table_columns(conn: sqlite3.Connection, table_name: str) -> set[str]:
+    _ALLOWED_TABLES = frozenset({
+        "documents", "quizzes", "quiz_results", "quiz_answers",
+        "chat_history", "app_settings", "user_accounts",
+    })
+
+    @classmethod
+    def _table_columns(cls, conn: sqlite3.Connection, table_name: str) -> set[str]:
+        if table_name not in cls._ALLOWED_TABLES:
+            raise DatabaseError(f"Disallowed table identifier: {table_name}")
         rows = conn.execute(f"PRAGMA table_info({table_name})").fetchall()
         return {str(r[1]) for r in rows}
 
@@ -148,6 +155,10 @@ class DatabaseManager:
                 conn.execute(
                     f"ALTER TABLE {table} ADD COLUMN workspace_id TEXT NOT NULL DEFAULT 'default'"
                 )
+
+        acct_cols = self._table_columns(conn, "user_accounts")
+        if acct_cols and "role" not in acct_cols:
+            conn.execute("ALTER TABLE user_accounts ADD COLUMN role TEXT NOT NULL DEFAULT 'student'")
 
     def init_db(self) -> None:
         """Initialize SQLite schema from schema.sql and migrate legacy tables if needed."""
@@ -243,19 +254,39 @@ class DatabaseManager:
                     (status, ws_id, doc_id),
                 )
 
-    def list_documents(self, status: str | None = None) -> list[dict[str, Any]]:
+    def count_documents(self, status: str | None = None) -> int:
         ws_id = get_current_workspace_id()
         with self.get_connection() as conn:
             if status:
-                rows = conn.execute(
-                    "SELECT * FROM documents WHERE workspace_id = ? AND processing_status = ? ORDER BY upload_date DESC",
+                row = conn.execute(
+                    "SELECT COUNT(*) AS cnt FROM documents WHERE workspace_id = ? AND processing_status = ?",
                     (ws_id, status),
-                ).fetchall()
+                ).fetchone()
             else:
-                rows = conn.execute(
-                    "SELECT * FROM documents WHERE workspace_id = ? ORDER BY upload_date DESC",
+                row = conn.execute(
+                    "SELECT COUNT(*) AS cnt FROM documents WHERE workspace_id = ?",
                     (ws_id,),
-                ).fetchall()
+                ).fetchone()
+            return int(row["cnt"]) if row else 0
+
+    def list_documents(
+        self,
+        status: str | None = None,
+        limit: int | None = None,
+        offset: int = 0,
+    ) -> list[dict[str, Any]]:
+        ws_id = get_current_workspace_id()
+        query = "SELECT * FROM documents WHERE workspace_id = ?"
+        params: list[Any] = [ws_id]
+        if status:
+            query += " AND processing_status = ?"
+            params.append(status)
+        query += " ORDER BY upload_date DESC"
+        if limit is not None:
+            query += " LIMIT ? OFFSET ?"
+            params.extend([max(1, int(limit)), max(0, int(offset))])
+        with self.get_connection() as conn:
+            rows = conn.execute(query, tuple(params)).fetchall()
             return [dict(r) for r in rows]
 
     def delete_document(self, doc_id: str) -> bool:
@@ -353,14 +384,14 @@ class DatabaseManager:
                     completed_at,
                 ),
             )
-            for ans in answer_records:
-                conn.execute(
-                    """
-                    INSERT INTO quiz_answers (
-                        id, result_id, question_id, selected_answer,
-                        correct_answer, is_correct
-                    ) VALUES (?, ?, ?, ?, ?, ?)
-                    """,
+            conn.executemany(
+                """
+                INSERT INTO quiz_answers (
+                    id, result_id, question_id, selected_answer,
+                    correct_answer, is_correct
+                ) VALUES (?, ?, ?, ?, ?, ?)
+                """,
+                [
                     (
                         str(uuid.uuid4()),
                         rid,
@@ -368,11 +399,22 @@ class DatabaseManager:
                         str(ans["selected_answer"]),
                         str(ans["correct_answer"]),
                         1 if ans["is_correct"] else 0,
-                    ),
-                )
+                    )
+                    for ans in answer_records
+                ],
+            )
         return rid
 
-    def list_quiz_results(self, limit: int | None = None) -> list[dict[str, Any]]:
+    def count_quiz_results(self) -> int:
+        ws_id = get_current_workspace_id()
+        with self.get_connection() as conn:
+            row = conn.execute(
+                "SELECT COUNT(*) AS cnt FROM quiz_results WHERE workspace_id = ?",
+                (ws_id,),
+            ).fetchone()
+            return int(row["cnt"]) if row else 0
+
+    def list_quiz_results(self, limit: int | None = None, offset: int = 0) -> list[dict[str, Any]]:
         ws_id = get_current_workspace_id()
         query = """
             SELECT
@@ -396,8 +438,8 @@ class DatabaseManager:
         """
         params: list[Any] = [ws_id]
         if limit is not None:
-            query += " LIMIT ?"
-            params.append(limit)
+            query += " LIMIT ? OFFSET ?"
+            params.extend([max(1, int(limit)), max(0, int(offset))])
 
         with self.get_connection() as conn:
             rows = conn.execute(query, tuple(params)).fetchall()
