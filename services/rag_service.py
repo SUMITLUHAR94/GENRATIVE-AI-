@@ -107,6 +107,7 @@ class RAGService:
         include_examples: bool = True,
         allow_general_context: bool = True,
         top_k: int | None = None,
+        memory_context: str = "",
     ) -> dict[str, Any]:
         """Run end-to-end RAG: retrieve chunks, query Gemini, and persist chat history."""
         cleaned_question = (question or "").strip()
@@ -152,6 +153,8 @@ class RAGService:
             include_examples=include_examples,
             allow_general_context=allow_general_context,
         )
+        if memory_context.strip():
+            prompt = f"{memory_context.strip()}\n\n{prompt}"
 
         answer = self.gemini_service.generate_text(prompt, temperature=0.3)
         sources = self._extract_unique_sources(relevant)

@@ -5,6 +5,7 @@ from __future__ import annotations
 import io
 import uuid
 from collections import OrderedDict
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any, Callable
 
@@ -23,6 +24,26 @@ from utils.helpers import (
     sanitize_filename,
 )
 from utils.validators import ValidationError, validate_uploaded_file
+
+_MAX_PDF_PAGES = 350
+_MAX_CHUNKS_PER_DOC = 320
+_RAW_DISK_LIMIT_BYTES = 10 * 1024 * 1024
+
+
+def _extract_pdf_page_range(file_bytes: bytes, start_idx: int, end_idx: int) -> list[tuple[int, str]]:
+    """Worker helper to extract a slice of PDF pages using an isolated PdfReader."""
+    reader = PdfReader(io.BytesIO(file_bytes), strict=False)
+    out: list[tuple[int, str]] = []
+    for idx in range(start_idx, min(end_idx, len(reader.pages))):
+        try:
+            raw_text = reader.pages[idx].extract_text() or ""
+        except Exception:
+            continue
+        if raw_text:
+            cleaned = clean_text(raw_text)
+            if cleaned:
+                out.append((idx + 1, cleaned))
+    return out
 
 
 class DocumentProcessingError(Exception):
@@ -55,15 +76,36 @@ class DocumentService:
     # ------------------------------------------------------------------
     @staticmethod
     def extract_pdf_pages(file_bytes: bytes) -> list[tuple[int, str]]:
-        """Extract cleaned text page-by-page from a PDF byte stream."""
+        """Extract cleaned text page-by-page (parallelized for large multi-page PDFs)."""
         try:
-            reader = PdfReader(io.BytesIO(file_bytes))
-            pages: list[tuple[int, str]] = []
-            for idx, page in enumerate(reader.pages, start=1):
-                raw_text = page.extract_text() or ""
-                cleaned = clean_text(raw_text)
-                if cleaned:
-                    pages.append((idx, cleaned))
+            reader = PdfReader(io.BytesIO(file_bytes), strict=False)
+            total_pages = min(len(reader.pages), _MAX_PDF_PAGES)
+            if total_pages <= 0:
+                return []
+            if total_pages <= 16:
+                pages: list[tuple[int, str]] = []
+                for idx in range(total_pages):
+                    try:
+                        raw_text = reader.pages[idx].extract_text() or ""
+                    except Exception:
+                        continue
+                    if raw_text:
+                        cleaned = clean_text(raw_text)
+                        if cleaned:
+                            pages.append((idx + 1, cleaned))
+                return pages
+
+            workers = min(4, max(2, total_pages // 15))
+            chunk_span = (total_pages + workers - 1) // workers
+            ranges = [
+                (start, min(start + chunk_span, total_pages))
+                for start in range(0, total_pages, chunk_span)
+            ]
+            pages = []
+            with ThreadPoolExecutor(max_workers=workers) as pool:
+                for batch in pool.map(lambda r: _extract_pdf_page_range(file_bytes, r[0], r[1]), ranges):
+                    pages.extend(batch)
+            pages.sort(key=lambda item: item[0])
             return pages
         except Exception as exc:
             raise DocumentProcessingError(f"Failed to extract text from PDF: {exc}") from exc
@@ -118,16 +160,21 @@ class DocumentService:
         filename: str,
         chunk_size: int | None = None,
         chunk_overlap: int | None = None,
+        already_cleaned: bool = False,
     ) -> list[dict[str, Any]]:
-        """Split extracted pages into metadata-enriched chunks using backend auto chunking."""
+        """Split extracted pages into metadata-enriched chunks with adaptive fast scaling."""
         auto_size, auto_overlap = compute_auto_chunk_params(pages, filename=filename)
+        total_chars = sum(len(t) for _, t in pages if t)
+        if chunk_size is None and total_chars > 300_000:
+            auto_size = max(auto_size, min(3600, max(2000, total_chars // 260)))
+            auto_overlap = max(180, min(320, auto_size // 10))
         resolved_size = auto_size if chunk_size is None else chunk_size
         resolved_overlap = auto_overlap if chunk_overlap is None else chunk_overlap
 
         chunks: list[dict[str, Any]] = []
         chunk_index = 0
         for page_num, page_text in pages:
-            cleaned_page = clean_text(page_text)
+            cleaned_page = page_text if already_cleaned else clean_text(page_text)
             for piece in chunk_cleaned_text(cleaned_page, chunk_size=resolved_size, chunk_overlap=resolved_overlap):
                 chunks.append(
                     {
@@ -138,6 +185,8 @@ class DocumentService:
                     }
                 )
                 chunk_index += 1
+                if chunk_index >= _MAX_CHUNKS_PER_DOC:
+                    return chunks
         return chunks
 
     # ------------------------------------------------------------------
@@ -175,7 +224,7 @@ class DocumentService:
             )
 
         _notify(0.5, f"Chunking {len(pages)} page(s) of {safe_name}...")
-        chunks = self.build_chunks_from_pages(pages, filename=safe_name)
+        chunks = self.build_chunks_from_pages(pages, filename=safe_name, already_cleaned=True)
         if not chunks:
             raise DocumentProcessingError(f"Could not create text chunks from '{safe_name}'.")
 
@@ -193,7 +242,9 @@ class DocumentService:
                 embeddings=embeddings,
             )
 
-            stored_path.write_bytes(file_bytes)
+            # Skip duplicating huge (>10MB) raw files on disk; indexed chunks live in Chroma/SQLite.
+            if len(file_bytes) <= _RAW_DISK_LIMIT_BYTES:
+                stored_path.write_bytes(file_bytes)
 
             _notify(0.95, "Saving metadata in SQLite...")
             record = self.db.insert_document(

@@ -82,6 +82,18 @@ CREATE TABLE IF NOT EXISTS user_accounts (
     updated_at TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS user_memories (
+    id TEXT PRIMARY KEY,
+    workspace_id TEXT NOT NULL DEFAULT 'default',
+    category TEXT NOT NULL DEFAULT 'behavior',
+    title TEXT NOT NULL DEFAULT '',
+    content TEXT NOT NULL,
+    source TEXT NOT NULL DEFAULT 'manual',
+    is_active INTEGER NOT NULL DEFAULT 1,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+
 CREATE INDEX IF NOT EXISTS idx_documents_ws_hash ON documents(workspace_id, file_hash);
 CREATE INDEX IF NOT EXISTS idx_documents_ws_date ON documents(workspace_id, upload_date);
 CREATE INDEX IF NOT EXISTS idx_documents_ws_status ON documents(workspace_id, processing_status);
@@ -90,3 +102,4 @@ CREATE INDEX IF NOT EXISTS idx_quiz_results_ws_quiz ON quiz_results(workspace_id
 CREATE INDEX IF NOT EXISTS idx_quiz_answers_result ON quiz_answers(result_id);
 CREATE INDEX IF NOT EXISTS idx_chat_ws_session ON chat_history(workspace_id, session_id);
 CREATE INDEX IF NOT EXISTS idx_user_accounts_ws ON user_accounts(workspace_id);
+CREATE INDEX IF NOT EXISTS idx_memories_ws_active ON user_memories(workspace_id, is_active, updated_at DESC);

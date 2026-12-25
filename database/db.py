@@ -81,7 +81,7 @@ class DatabaseManager:
 
     _ALLOWED_TABLES = frozenset({
         "documents", "quizzes", "quiz_results", "quiz_answers",
-        "chat_history", "app_settings", "user_accounts",
+        "chat_history", "app_settings", "user_accounts", "user_memories",
     })
 
     @classmethod
@@ -699,4 +699,147 @@ class DatabaseManager:
                 (uid,),
             ).fetchone()
             return dict(row) if row else None
+
+    # ------------------------------------------------------------------
+    # AI User Memories (behavior, thinking style, language & goals)
+    # ------------------------------------------------------------------
+    _ALLOWED_MEMORY_CATEGORIES = frozenset({"behavior", "thinking", "language", "goal", "topic", "note"})
+
+    def list_memories(self, active_only: bool = False, limit: int = 100) -> list[dict[str, Any]]:
+        ws_id = get_current_workspace_id()
+        safe_limit = max(1, min(200, int(limit)))
+        with self.get_connection() as conn:
+            if active_only:
+                rows = conn.execute(
+                    """
+                    SELECT id, workspace_id, category, title, content, source, is_active, created_at, updated_at
+                    FROM user_memories
+                    WHERE workspace_id = ? AND is_active = 1
+                    ORDER BY updated_at DESC
+                    LIMIT ?
+                    """,
+                    (ws_id, safe_limit),
+                ).fetchall()
+            else:
+                rows = conn.execute(
+                    """
+                    SELECT id, workspace_id, category, title, content, source, is_active, created_at, updated_at
+                    FROM user_memories
+                    WHERE workspace_id = ?
+                    ORDER BY is_active DESC, updated_at DESC
+                    LIMIT ?
+                    """,
+                    (ws_id, safe_limit),
+                ).fetchall()
+            out: list[dict[str, Any]] = []
+            for r in rows:
+                item = dict(r)
+                item["is_active"] = bool(item.get("is_active"))
+                out.append(item)
+            return out
+
+    def add_memory(
+        self,
+        *,
+        content: str,
+        category: str = "behavior",
+        title: str = "",
+        source: str = "manual",
+    ) -> dict[str, Any]:
+        ws_id = get_current_workspace_id()
+        clean_content = str(content or "").strip()[:500]
+        if not clean_content:
+            return {}
+        clean_cat = str(category or "behavior").strip().lower()
+        if clean_cat not in self._ALLOWED_MEMORY_CATEGORIES:
+            clean_cat = "behavior"
+        clean_title = str(title or "").strip()[:80]
+        clean_source = "auto" if str(source).lower() == "auto" else "manual"
+        mem_id = str(uuid.uuid4())
+        now = _utc_now_iso()
+        with self.get_connection() as conn:
+            conn.execute(
+                """
+                INSERT INTO user_memories (
+                    id, workspace_id, category, title, content, source, is_active, created_at, updated_at
+                ) VALUES (?, ?, ?, ?, ?, ?, 1, ?, ?)
+                """,
+                (mem_id, ws_id, clean_cat, clean_title, clean_content, clean_source, now, now),
+            )
+            row = conn.execute(
+                "SELECT * FROM user_memories WHERE workspace_id = ? AND id = ?",
+                (ws_id, mem_id),
+            ).fetchone()
+            if not row:
+                return {}
+            item = dict(row)
+            item["is_active"] = bool(item.get("is_active"))
+            return item
+
+    def update_memory(
+        self,
+        memory_id: str,
+        *,
+        content: str | None = None,
+        category: str | None = None,
+        title: str | None = None,
+        is_active: bool | None = None,
+    ) -> dict[str, Any] | None:
+        ws_id = get_current_workspace_id()
+        with self.get_connection() as conn:
+            existing = conn.execute(
+                "SELECT * FROM user_memories WHERE workspace_id = ? AND id = ?",
+                (ws_id, memory_id),
+            ).fetchone()
+            if not existing:
+                return None
+            new_content = (
+                str(content).strip()[:500]
+                if content is not None and str(content).strip()
+                else str(existing["content"])
+            )
+            new_cat = (
+                str(category).strip().lower()
+                if category is not None and str(category).strip().lower() in self._ALLOWED_MEMORY_CATEGORIES
+                else str(existing["category"])
+            )
+            new_title = str(title).strip()[:80] if title is not None else str(existing["title"])
+            new_active = int(bool(is_active)) if is_active is not None else int(existing["is_active"])
+            now = _utc_now_iso()
+            conn.execute(
+                """
+                UPDATE user_memories
+                SET category = ?, title = ?, content = ?, is_active = ?, updated_at = ?
+                WHERE workspace_id = ? AND id = ?
+                """,
+                (new_cat, new_title, new_content, new_active, now, ws_id, memory_id),
+            )
+            row = conn.execute(
+                "SELECT * FROM user_memories WHERE workspace_id = ? AND id = ?",
+                (ws_id, memory_id),
+            ).fetchone()
+            if not row:
+                return None
+            item = dict(row)
+            item["is_active"] = bool(item.get("is_active"))
+            return item
+
+    def delete_memory(self, memory_id: str) -> bool:
+        ws_id = get_current_workspace_id()
+        with self.get_connection() as conn:
+            cur = conn.execute(
+                "DELETE FROM user_memories WHERE workspace_id = ? AND id = ?",
+                (ws_id, memory_id),
+            )
+            return cur.rowcount > 0
+
+    def clear_memories(self) -> int:
+        ws_id = get_current_workspace_id()
+        with self.get_connection() as conn:
+            cur = conn.execute(
+                "DELETE FROM user_memories WHERE workspace_id = ?",
+                (ws_id,),
+            )
+            return int(cur.rowcount or 0)
+
 

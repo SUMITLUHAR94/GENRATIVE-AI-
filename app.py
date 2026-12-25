@@ -73,6 +73,7 @@ from services.reliability import (
 )
 from services.chroma_service import ChromaService
 from services.discovery_service import DiscoveryService
+from services.memory_service import build_memory_prompt_block, observe_user_message
 from services.document_service import (
     DocumentProcessingError,
     DocumentService,
@@ -815,6 +816,11 @@ async def api_tutor_ask(request: Request) -> JSONResponse:
         return JSONResponse({"error": "Please enter a question."}, status_code=400)
 
     try:
+        mem_context = build_memory_prompt_block(services.db)
+        try:
+            observe_user_message(services.db, question)
+        except Exception:
+            pass
         result = await run_in_threadpool(
             services.rag_service.ask_tutor,
             question=question,
@@ -824,6 +830,7 @@ async def api_tutor_ask(request: Request) -> JSONResponse:
             include_examples=True,
             allow_general_context=True,
             top_k=None,
+            memory_context=mem_context,
         )
         return JSONResponse(result)
     except (RAGServiceError, GeminiConfigurationError) as exc:
@@ -1418,6 +1425,70 @@ async def api_admin_backup(request: Request) -> JSONResponse:
     return JSONResponse({"ok": True, **info})
 
 
+async def api_memories_list(request: Request) -> JSONResponse:
+    services = _get_services(request)
+    items = services.db.list_memories(active_only=False, limit=150)
+    auto_pref = str(services.db.get_setting("auto_memory_enabled", "1")).strip().lower()
+    auto_enabled = auto_pref not in ("0", "false", "off", "no")
+    return JSONResponse({
+        "memories": items,
+        "total": len(items),
+        "active_count": sum(1 for m in items if m.get("is_active")),
+        "auto_memory_enabled": auto_enabled,
+    })
+
+
+async def api_memories_create(request: Request) -> JSONResponse:
+    services = _get_services(request)
+    body = await _parse_json(request)
+    content = str(body.get("content") or "").strip()
+    if not content:
+        return JSONResponse({"error": "Please enter a memory note."}, status_code=400)
+    category = str(body.get("category") or "behavior").strip().lower()
+    title = str(body.get("title") or "").strip()
+    created = services.db.add_memory(content=content, category=category, title=title, source="manual")
+    return JSONResponse({"memory": created}, status_code=201)
+
+
+async def api_memories_update(request: Request) -> JSONResponse:
+    services = _get_services(request)
+    memory_id = str(request.path_params.get("memory_id") or "")
+    body = await _parse_json(request)
+    updated = services.db.update_memory(
+        memory_id,
+        content=body.get("content") if "content" in body else None,
+        category=body.get("category") if "category" in body else None,
+        title=body.get("title") if "title" in body else None,
+        is_active=body.get("is_active") if "is_active" in body else None,
+    )
+    if not updated:
+        return JSONResponse({"error": "Memory not found."}, status_code=404)
+    return JSONResponse({"memory": updated})
+
+
+async def api_memories_delete(request: Request) -> JSONResponse:
+    services = _get_services(request)
+    memory_id = str(request.path_params.get("memory_id") or "")
+    deleted = services.db.delete_memory(memory_id)
+    if not deleted:
+        return JSONResponse({"error": "Memory not found."}, status_code=404)
+    return JSONResponse({"deleted": True, "id": memory_id})
+
+
+async def api_memories_clear(request: Request) -> JSONResponse:
+    services = _get_services(request)
+    count = services.db.clear_memories()
+    return JSONResponse({"cleared": count})
+
+
+async def api_memories_settings(request: Request) -> JSONResponse:
+    services = _get_services(request)
+    body = await _parse_json(request)
+    enabled = bool(body.get("auto_memory_enabled", True))
+    services.db.set_setting("auto_memory_enabled", "1" if enabled else "0")
+    return JSONResponse({"auto_memory_enabled": enabled})
+
+
 async def api_discover(request: Request) -> JSONResponse:
     """Google-style web, scholar, and note discovery paired with AI Overview & chat."""
     services = _get_services(request)
@@ -1431,9 +1502,22 @@ async def api_discover(request: Request) -> JSONResponse:
         gemini_service=services.gemini_service,
         rag_service=services.rag_service,
     )
+    mem_context = build_memory_prompt_block(services.db)
+    auto_saved: list[dict[str, Any]] = []
+    try:
+        auto_saved = observe_user_message(services.db, query)
+    except Exception:
+        pass
     result = await run_in_threadpool(
-        lambda: disc_svc.discover(query=query, mode=mode, history=history)
+        lambda: disc_svc.discover(
+            query=query,
+            mode=mode,
+            history=history,
+            memory_context=mem_context,
+        )
     )
+    if auto_saved:
+        result["memories_learned"] = len(auto_saved)
     return JSONResponse(result)
 
 
@@ -1492,6 +1576,12 @@ def create_app(services: ServiceContainer | None = None) -> Starlette:
         Route("/api/tutor/history", api_tutor_history, methods=["GET"]),
         Route("/api/tutor/history", api_tutor_clear, methods=["DELETE"]),
         Route("/api/tutor/ask", api_tutor_ask, methods=["POST"]),
+        Route("/api/memories", api_memories_list, methods=["GET"]),
+        Route("/api/memories", api_memories_create, methods=["POST"]),
+        Route("/api/memories", api_memories_clear, methods=["DELETE"]),
+        Route("/api/memories/settings", api_memories_settings, methods=["POST"]),
+        Route("/api/memories/{memory_id}", api_memories_update, methods=["PATCH"]),
+        Route("/api/memories/{memory_id}", api_memories_delete, methods=["DELETE"]),
         Route("/api/discover", api_discover, methods=["POST"]),
         Route("/api/discover/suggest", api_discover_suggest, methods=["GET"]),
         Route("/api/flashcards/generate", api_generate_flashcards, methods=["POST"]),

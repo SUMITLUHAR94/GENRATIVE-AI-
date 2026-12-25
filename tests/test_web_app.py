@@ -178,7 +178,7 @@ def test_serves_bootstrap_single_file_study_html(tmp_path: Path):
     assert "sb-gemini-sparkle" in home.text
     assert "sb-gemini-bar" in home.text
     assert 'id="voiceSummaryBtn"' in home.text
-    assert 'id="voiceCheatBtn"' in home.text
+    assert 'data-view="Memories"' in home.text
     assert 'id="quizQuestionVoiceBtn"' in home.text
     assert "quiz-review-voice-btn" in home.text
     assert "tutor-voice-btn" in home.text
@@ -190,8 +190,6 @@ def test_serves_bootstrap_single_file_study_html(tmp_path: Path):
     assert "setSummaryLoading" in home.text
     assert "/api/summary/pdf" in home.text
     assert 'id="quizCustomPrompt"' in home.text
-    assert 'id="fcCustomPrompt"' in home.text
-    assert 'id="cheatCustomPrompt"' in home.text
     assert ".btn-primary:hover:not(:disabled)" in home.text
     assert ".btn-outline-secondary:hover:not(:disabled)" in home.text
 

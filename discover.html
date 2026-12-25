@@ -4,54 +4,75 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#7b1e24" />
-  <title>Discover &amp; AI Chat — SDA: Study &amp; Discovery AI</title>
-  <meta name="description" content="Google-style AI search, web discovery, research paper finder, and conversational AI chat powered by SDA: Study &amp; Discovery AI." />
+  <title>SDA Discover — AI Search, Scholar &amp; Chat</title>
+  <meta name="description" content="Search the live web, academic papers, and your study notes with instant AI Overview, AI Memories, and multilingual chat." />
   <link rel="manifest" href="/manifest.json" />
   <link rel="icon" type="image/png" href="/static/icon-192.png" />
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
   <style>
     :root {
-      --d-bg: #ffffff;
-      --d-surface: #f8f9fa;
+      --d-bg: #faf6f2;
+      --d-bg-glow: radial-gradient(circle at 20% 0%, rgba(155, 28, 38, 0.08), transparent 46%),
+                   radial-gradient(circle at 85% 15%, rgba(217, 119, 6, 0.09), transparent 42%);
+      --d-surface: #f3ece4;
       --d-card: #ffffff;
-      --d-border: #dadce0;
-      --d-text: #202124;
-      --d-muted: #5f6368;
-      --d-link: #1a0dab;
-      --d-link-visited: #681da8;
-      --d-url: #006621;
+      --d-border: #e5dcd2;
+      --d-text: #1c1917;
+      --d-muted: #6b635b;
+      --d-link: #1e40af;
+      --d-url: #047857;
       --d-accent: #9b1c26;
       --d-accent-2: #d97706;
-      --d-accent-soft: #fdf2f2;
-      --d-chip-bg: #f1f3f4;
-      --d-shadow: 0 2px 10px rgba(32, 33, 36, 0.08);
-      --d-shadow-hover: 0 6px 20px rgba(32, 33, 36, 0.14);
-      --d-ai-bg: linear-gradient(135deg, rgba(155, 28, 38, 0.05) 0%, rgba(217, 119, 6, 0.06) 100%);
-      --d-radius: 26px;
+      --d-accent-soft: #fcefed;
+      --d-gold-bg: #fef7e0;
+      --d-gold-text: #9a6700;
+      --d-gold-border: #f5dea0;
+      --d-chip-bg: #f5f0ea;
+      --d-shadow: 0 4px 18px rgba(42, 24, 16, 0.06);
+      --d-shadow-hover: 0 10px 28px rgba(42, 24, 16, 0.11);
+      --d-header-h: 62px;
       --d-bottom-h: 64px;
     }
 
-    html[data-sda-palette="oxford"] { --d-accent: #1e3a8a; --d-accent-2: #0284c7; --d-accent-soft: #eff6ff; --d-ai-bg: linear-gradient(135deg, rgba(30,58,138,0.06), rgba(2,132,199,0.06)); }
-    html[data-sda-palette="botanical"] { --d-accent: #0f6b4b; --d-accent-2: #059669; --d-accent-soft: #ecfdf5; --d-ai-bg: linear-gradient(135deg, rgba(15,107,75,0.06), rgba(16,185,129,0.06)); }
-    html[data-sda-palette="indigo"] { --d-accent: #3730a3; --d-accent-2: #7c3aed; --d-accent-soft: #eef2ff; --d-ai-bg: linear-gradient(135deg, rgba(55,48,163,0.06), rgba(124,58,237,0.06)); }
-    html[data-sda-palette="sepia"] { --d-accent: #9a3412; --d-accent-2: #c2410c; --d-accent-soft: #fff7ed; --d-ai-bg: linear-gradient(135deg, rgba(154,52,18,0.06), rgba(194,65,12,0.06)); }
+    html[data-sda-palette="oxford"] {
+      --d-bg: #f4f7fc;
+      --d-bg-glow: radial-gradient(circle at 20% 0%, rgba(30, 58, 138, 0.09), transparent 46%), radial-gradient(circle at 85% 15%, rgba(2, 132, 199, 0.09), transparent 42%);
+      --d-surface: #e8effa; --d-border: #d4e0f0; --d-accent: #1e3a8a; --d-accent-2: #0284c7; --d-accent-soft: #e8f0fe; --d-chip-bg: #edf2fa;
+    }
+    html[data-sda-palette="botanical"] {
+      --d-bg: #f2f8f5;
+      --d-bg-glow: radial-gradient(circle at 20% 0%, rgba(15, 107, 75, 0.09), transparent 46%), radial-gradient(circle at 85% 15%, rgba(16, 185, 129, 0.08), transparent 42%);
+      --d-surface: #e4f1eb; --d-border: #cde2d8; --d-accent: #0f6b4b; --d-accent-2: #059669; --d-accent-soft: #e6f6ef; --d-chip-bg: #e9f4ee;
+    }
+    html[data-sda-palette="indigo"] {
+      --d-bg: #f4f5fc;
+      --d-bg-glow: radial-gradient(circle at 20% 0%, rgba(55, 48, 163, 0.09), transparent 46%), radial-gradient(circle at 85% 15%, rgba(124, 58, 237, 0.08), transparent 42%);
+      --d-surface: #eaecf9; --d-border: #d8dcef; --d-accent: #3730a3; --d-accent-2: #7c3aed; --d-accent-soft: #eceeff; --d-chip-bg: #eef0fa;
+    }
+    html[data-sda-palette="sepia"] {
+      --d-bg: #f6efe4;
+      --d-bg-glow: radial-gradient(circle at 20% 0%, rgba(154, 52, 18, 0.09), transparent 46%), radial-gradient(circle at 85% 15%, rgba(194, 65, 12, 0.08), transparent 42%);
+      --d-surface: #ece0ce; --d-border: #dccab2; --d-accent: #9a3412; --d-accent-2: #c2410c; --d-accent-soft: #fbeee6; --d-chip-bg: #efe5d7;
+    }
 
     html[data-bs-theme="dark"] {
-      --d-bg: #121216;
-      --d-surface: #1b1b22;
-      --d-card: #1e1f27;
-      --d-border: #343746;
-      --d-text: #f1f3f4;
-      --d-muted: #9aa0a6;
-      --d-link: #8ab4f8;
-      --d-link-visited: #c58af9;
-      --d-url: #81c995;
-      --d-accent-soft: rgba(255, 255, 255, 0.08);
-      --d-chip-bg: #272935;
-      --d-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
-      --d-shadow-hover: 0 8px 26px rgba(0, 0, 0, 0.5);
-      --d-ai-bg: linear-gradient(135deg, rgba(255, 255, 255, 0.05) 0%, rgba(138, 180, 248, 0.07) 100%);
+      --d-bg: #121013;
+      --d-bg-glow: radial-gradient(circle at 20% 0%, rgba(185, 28, 28, 0.16), transparent 46%), radial-gradient(circle at 85% 15%, rgba(217, 119, 6, 0.1), transparent 42%);
+      --d-surface: #1b181d;
+      --d-card: #1f1c22;
+      --d-border: #332e37;
+      --d-text: #f5f2ef;
+      --d-muted: #a69ea8;
+      --d-link: #93c5fd;
+      --d-url: #6ee7b7;
+      --d-accent-soft: rgba(255, 255, 255, 0.09);
+      --d-gold-bg: rgba(217, 119, 6, 0.18);
+      --d-gold-text: #fcd34d;
+      --d-gold-border: rgba(245, 158, 11, 0.35);
+      --d-chip-bg: #27232b;
+      --d-shadow: 0 6px 20px rgba(0, 0, 0, 0.36);
+      --d-shadow-hover: 0 12px 30px rgba(0, 0, 0, 0.5);
     }
 
     *, *::before, *::after { box-sizing: border-box; }
@@ -59,7 +80,10 @@
       margin: 0;
       padding: 0;
       min-height: 100dvh;
-      background: var(--d-bg);
+      overflow-x: clip;
+      background-color: var(--d-bg);
+      background-image: var(--d-bg-glow);
+      background-attachment: fixed;
       color: var(--d-text);
       font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       -webkit-font-smoothing: antialiased;
@@ -67,195 +91,246 @@
     a { color: var(--d-link); text-decoration: none; }
     a:hover { text-decoration: underline; }
 
-    /* Top Header */
+    /* Fixed safe-area header — NEVER clips or hides upper body */
     .d-header {
-      position: sticky;
+      position: fixed;
       top: 0;
-      z-index: 50;
+      left: 0;
+      right: 0;
+      z-index: 80;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 0.65rem;
-      padding: calc(0.6rem + env(safe-area-inset-top, 0px)) 1rem 0.6rem;
+      gap: 0.5rem;
+      min-height: calc(var(--d-header-h) + env(safe-area-inset-top, 0px));
+      padding: calc(0.55rem + env(safe-area-inset-top, 0px)) 0.9rem 0.55rem;
       background: color-mix(in srgb, var(--d-bg) 92%, transparent);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-      border-bottom: 1px solid transparent;
-      transition: border-color 0.2s ease, background 0.2s ease;
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--d-border);
     }
-    body.has-results .d-header {
-      border-bottom-color: var(--d-border);
+    .d-brand-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      color: var(--d-text) !important;
+      text-decoration: none !important;
+      font-weight: 800;
+      font-size: 1.05rem;
+      letter-spacing: -0.02em;
+      white-space: nowrap;
     }
+    .d-brand-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      object-fit: cover;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.14);
+      flex-shrink: 0;
+    }
+    .d-brand-link .b-disc { color: var(--d-accent-2); }
     .d-header-left, .d-header-right {
       display: flex;
       align-items: center;
-      gap: 0.45rem;
+      gap: 0.42rem;
       min-width: 0;
     }
-    .d-icon-btn, .d-pill-btn {
+    .d-pill-btn, .d-icon-btn {
       appearance: none;
       border: 1px solid var(--d-border);
       background: var(--d-card);
       color: var(--d-text);
       border-radius: 999px;
-      padding: 0.38rem 0.78rem;
-      font-size: 0.82rem;
+      padding: 0.36rem 0.72rem;
+      font-size: 0.8rem;
       font-weight: 600;
       display: inline-flex;
       align-items: center;
-      gap: 0.35rem;
+      gap: 0.32rem;
       cursor: pointer;
       white-space: nowrap;
       text-decoration: none !important;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04);
       transition: background 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
     }
-    .d-icon-btn { padding: 0.4rem 0.58rem; }
+    .d-icon-btn { padding: 0.38rem 0.55rem; }
     .d-pill-btn:hover, .d-icon-btn:hover { background: var(--d-chip-bg); border-color: var(--d-muted); }
     .d-pill-btn:active, .d-icon-btn:active { transform: scale(0.97); }
-    .d-pill-btn.primary {
-      background: var(--d-accent);
-      border-color: var(--d-accent);
-      color: #fff;
+    .d-sources-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #10b981;
+      flex-shrink: 0;
     }
-    .d-pill-btn.primary:hover { filter: brightness(1.08); }
+    .d-count-badge {
+      background: var(--d-accent-soft);
+      color: var(--d-accent);
+      padding: 0.05rem 0.4rem;
+      border-radius: 999px;
+      font-size: 0.73rem;
+      font-weight: 700;
+    }
+    html[data-bs-theme="dark"] .d-count-badge { color: #fca5a5; }
 
-    /* Hero Landing Layout (Google-like centered state) */
-    .d-hero {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      min-height: calc(100dvh - 150px);
-      padding: 2rem 1rem 6rem;
-      text-align: center;
-    }
-    body.has-results .d-hero {
-      display: block;
-      min-height: 0;
-      text-align: left;
-      padding: 0.9rem 1rem 0.25rem;
-      max-width: 1120px;
+    /* Main natural top-down flow below fixed header (fixes upper body clipping!) */
+    .d-main {
+      max-width: 1080px;
       margin: 0 auto;
+      padding: calc(var(--d-header-h) + env(safe-area-inset-top, 0px) + 1.15rem) 1rem calc(var(--d-bottom-h) + env(safe-area-inset-bottom, 0px) + 2.5rem);
     }
-    .d-brand-wrap {
-      display: flex;
-      flex-direction: column;
+    @media (min-width: 992px) {
+      .d-main { padding-bottom: 5rem; }
+    }
+
+    /* Hero section */
+    .d-hero {
+      text-align: center;
+      padding: 0.5rem 0 0.6rem;
+    }
+    body.has-results .d-hero-text { display: none; }
+    .d-kicker {
+      display: inline-flex;
       align-items: center;
-      gap: 0.6rem;
-      margin-bottom: 1.5rem;
+      gap: 0.35rem;
+      padding: 0.28rem 0.8rem;
+      border-radius: 999px;
+      background: var(--d-gold-bg);
+      border: 1px solid var(--d-gold-border);
+      color: var(--d-gold-text);
+      font-size: 0.78rem;
+      font-weight: 700;
+      margin-bottom: 0.85rem;
     }
-    body.has-results .d-brand-wrap { display: none; }
-    .d-brand-logo {
-      width: 64px;
-      height: 64px;
-      border-radius: 18px;
-      object-fit: cover;
-      box-shadow: var(--d-shadow);
-    }
-    .d-wordmark {
-      font-size: clamp(2rem, 6vw, 3.35rem);
+    .d-title {
+      font-size: clamp(1.85rem, 5.2vw, 3rem);
       font-weight: 800;
       letter-spacing: -0.03em;
-      line-height: 1.05;
-      margin: 0;
+      line-height: 1.12;
+      margin: 0 0 0.6rem;
     }
-    .d-wordmark .c1 { color: var(--d-accent); }
-    .d-wordmark .c2 { color: #2563eb; }
-    .d-wordmark .c3 { color: #059669; }
-    .d-wordmark .c4 { color: var(--d-accent-2); }
+    .d-title .accent { color: var(--d-accent); }
+    html[data-bs-theme="dark"] .d-title .accent { color: #f87171; }
     .d-subtitle {
-      font-size: 0.95rem;
+      font-size: 0.96rem;
       color: var(--d-muted);
-      max-width: 520px;
-      margin: 0;
+      max-width: 560px;
+      margin: 0 auto 1.35rem;
+      line-height: 1.5;
     }
 
-    /* Search & AI Prompt Bar */
-    .d-search-shell {
+    /* Elevated 2-row prompt composer box (Gemini Canvas inspired) */
+    .d-prompt-shell {
       position: relative;
-      width: 100%;
-      max-width: 690px;
+      max-width: 780px;
       margin: 0 auto;
+      text-align: left;
     }
-    body.has-results .d-search-shell {
-      max-width: 760px;
-      margin: 0;
-    }
-    .d-search-bar {
-      display: flex;
-      align-items: center;
-      gap: 0.45rem;
+    .d-prompt-box {
       background: var(--d-card);
-      border: 1px solid var(--d-border);
-      border-radius: var(--d-radius);
-      padding: 0.45rem 0.55rem 0.45rem 1rem;
+      border: 1.5px solid var(--d-border);
+      border-radius: 24px;
+      padding: 0.8rem 0.85rem 0.65rem;
       box-shadow: var(--d-shadow);
-      transition: box-shadow 0.2s ease, border-color 0.2s ease;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
     }
-    .d-search-bar:focus-within {
+    .d-prompt-box:focus-within {
       border-color: var(--d-accent);
       box-shadow: var(--d-shadow-hover);
     }
-    .d-search-bar .d-lead-icon {
-      color: var(--d-muted);
-      font-size: 1.05rem;
-      flex-shrink: 0;
-    }
-    .d-search-input {
-      flex: 1;
-      min-width: 0;
+    .d-prompt-input {
+      width: 100%;
       border: 0;
       outline: 0;
       background: transparent;
       color: var(--d-text);
       font-size: 1rem;
-      padding: 0.35rem 0.15rem;
+      line-height: 1.45;
+      padding: 0.15rem 0.35rem 0.55rem;
+      resize: none;
+      font-family: inherit;
     }
-    .d-search-input::placeholder { color: var(--d-muted); }
-    .d-bar-btn {
+    .d-prompt-input::placeholder { color: var(--d-muted); }
+    .d-prompt-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.45rem;
+      flex-wrap: wrap;
+    }
+    .d-tool-group {
+      display: flex;
+      align-items: center;
+      gap: 0.38rem;
+      flex-wrap: wrap;
+    }
+    .d-circle-btn {
       appearance: none;
-      border: 0;
-      background: transparent;
-      color: var(--d-muted);
-      width: 36px;
-      height: 36px;
+      border: 1px solid var(--d-border);
+      background: var(--d-chip-bg);
+      color: var(--d-text);
+      width: 34px;
+      height: 34px;
       border-radius: 50%;
       display: inline-flex;
       align-items: center;
       justify-content: center;
       cursor: pointer;
-      flex-shrink: 0;
-      font-size: 1.05rem;
-      transition: background 0.15s ease, color 0.15s ease;
+      text-decoration: none !important;
+      font-size: 0.98rem;
+      transition: background 0.15s ease, transform 0.12s ease;
     }
-    .d-bar-btn:hover { background: var(--d-chip-bg); color: var(--d-text); }
-    .d-bar-btn.is-listening { color: #dc2626; animation: pulseMic 1.2s infinite; }
-    .d-bar-btn.send {
+    .d-circle-btn:hover { background: var(--d-surface); }
+    .d-circle-btn.is-listening { color: #dc2626; border-color: #dc2626; }
+    .d-circle-btn.send {
+      border: 0;
       background: linear-gradient(135deg, var(--d-accent), var(--d-accent-2));
       color: #fff;
-      width: 38px;
-      height: 38px;
+      width: 36px;
+      height: 36px;
+      box-shadow: 0 3px 10px rgba(155, 28, 38, 0.28);
     }
-    .d-bar-btn.send:hover { filter: brightness(1.08); color: #fff; }
-    @keyframes pulseMic {
-      0%, 100% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.45); }
-      50% { box-shadow: 0 0 0 8px rgba(220, 38, 38, 0); }
+    .d-circle-btn.send:hover { filter: brightness(1.08); }
+    .d-scope-select {
+      appearance: none;
+      border: 1px solid var(--d-border);
+      background: var(--d-chip-bg);
+      color: var(--d-text);
+      border-radius: 999px;
+      padding: 0.32rem 0.72rem;
+      font-size: 0.79rem;
+      font-weight: 600;
+      cursor: pointer;
+      outline: 0;
+    }
+    .d-fast-pill {
+      appearance: none;
+      border: 1px solid var(--d-gold-border);
+      background: var(--d-gold-bg);
+      color: var(--d-gold-text);
+      border-radius: 999px;
+      padding: 0.28rem 0.65rem;
+      font-size: 0.76rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.28rem;
     }
 
-    /* Autocomplete Dropdown */
+    /* Autocomplete dropdown */
     .d-suggest {
       position: absolute;
       left: 0;
       right: 0;
       top: calc(100% + 6px);
-      z-index: 60;
+      z-index: 65;
       background: var(--d-card);
       border: 1px solid var(--d-border);
       border-radius: 18px;
       box-shadow: var(--d-shadow-hover);
       overflow: hidden;
       display: none;
-      text-align: left;
     }
     .d-suggest.open { display: block; }
     .d-suggest-item {
@@ -264,7 +339,7 @@
       background: transparent;
       color: var(--d-text);
       padding: 0.65rem 1rem;
-      font-size: 0.92rem;
+      font-size: 0.9rem;
       display: flex;
       align-items: center;
       gap: 0.65rem;
@@ -272,122 +347,189 @@
       cursor: pointer;
     }
     .d-suggest-item:hover { background: var(--d-chip-bg); }
-    .d-suggest-item i { color: var(--d-muted); }
 
-    /* Mode Tabs */
+    /* Mode Filter Pills */
     .d-modes {
       display: flex;
       align-items: center;
-      justify-content: center;
-      flex-wrap: nowrap;
+      justify-content: flex-start;
+      gap: 0.45rem;
       overflow-x: auto;
-      gap: 0.4rem;
-      margin-top: 1rem;
-      padding-bottom: 0.25rem;
+      padding: 0.95rem 0.1rem 0.35rem;
+      margin: 0 auto;
+      max-width: 780px;
       scrollbar-width: none;
     }
-    .d-modes::-webkit-scrollbar { display: none; }
-    body.has-results .d-modes {
-      justify-content: flex-start;
-      margin-top: 0.7rem;
-      border-bottom: 1px solid var(--d-border);
-      padding-bottom: 0.55rem;
+    @media (min-width: 680px) {
+      .d-modes { justify-content: center; }
     }
+    .d-modes::-webkit-scrollbar { display: none; }
     .d-mode-tab {
       appearance: none;
-      border: 1px solid transparent;
-      background: var(--d-chip-bg);
+      border: 1px solid var(--d-border);
+      background: var(--d-card);
       color: var(--d-muted);
       border-radius: 999px;
-      padding: 0.36rem 0.85rem;
-      font-size: 0.82rem;
+      padding: 0.38rem 0.85rem;
+      font-size: 0.81rem;
       font-weight: 600;
       display: inline-flex;
       align-items: center;
       gap: 0.35rem;
       cursor: pointer;
       white-space: nowrap;
+      flex-shrink: 0;
       transition: all 0.15s ease;
     }
-    .d-mode-tab:hover { color: var(--d-text); }
+    .d-mode-tab:hover { color: var(--d-text); border-color: var(--d-muted); }
     .d-mode-tab.active {
       background: var(--d-accent-soft);
       border-color: var(--d-accent);
       color: var(--d-accent);
     }
-    html[data-bs-theme="dark"] .d-mode-tab.active {
-      color: #fff;
-    }
+    html[data-bs-theme="dark"] .d-mode-tab.active { color: #fff; }
 
-    /* Trending Chips */
-    .d-trending {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: center;
-      gap: 0.5rem;
-      max-width: 680px;
-      margin-top: 1.25rem;
+    /* Landing Sections: Continue Studying + Study Sparks */
+    .d-landing-sections {
+      max-width: 900px;
+      margin: 1.35rem auto 0;
     }
-    body.has-results .d-trending { display: none; }
-    .d-chip {
+    body.has-results .d-landing-sections { display: none; }
+    .d-sec-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      margin: 1.15rem 0 0.65rem;
+    }
+    .d-sec-label {
+      font-size: 0.76rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--d-muted);
+    }
+    .d-sec-link {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--d-accent-2);
+    }
+    .d-threads-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 0.7rem;
+    }
+    .d-thread-card {
       appearance: none;
+      width: 100%;
       border: 1px solid var(--d-border);
-      background: var(--d-surface);
+      background: var(--d-card);
       color: var(--d-text);
-      border-radius: 999px;
-      padding: 0.42rem 0.85rem;
-      font-size: 0.82rem;
+      border-radius: 16px;
+      padding: 0.78rem 0.9rem;
+      display: flex;
+      align-items: center;
+      gap: 0.72rem;
+      text-align: left;
+      cursor: pointer;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03);
+      transition: transform 0.14s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .d-thread-card:hover { transform: translateY(-2px); border-color: var(--d-accent); box-shadow: var(--d-shadow); }
+    .d-thread-ico {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      background: var(--d-chip-bg);
       display: inline-flex;
       align-items: center;
-      gap: 0.35rem;
-      cursor: pointer;
-      transition: border-color 0.15s ease, background 0.15s ease;
+      justify-content: center;
+      font-size: 1.1rem;
+      flex-shrink: 0;
     }
-    .d-chip:hover { border-color: var(--d-accent); background: var(--d-accent-soft); }
+    .d-thread-title { font-size: 0.9rem; font-weight: 700; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .d-thread-meta { font-size: 0.75rem; color: var(--d-muted); }
 
-    /* Results Container */
-    .d-results-wrap {
-      display: none;
-      max-width: 1120px;
-      margin: 0 auto;
-      padding: 0.75rem 1rem calc(var(--d-bottom-h) + 110px + env(safe-area-inset-bottom, 0px));
+    /* Study Sparks 2-col grid */
+    .d-sparks-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.78rem;
     }
+    @media (max-width: 600px) {
+      .d-sparks-grid { grid-template-columns: 1fr; }
+    }
+    .d-spark-card {
+      appearance: none;
+      border: 1px solid var(--d-border);
+      background: var(--d-card);
+      color: var(--d-text);
+      border-radius: 18px;
+      padding: 0.92rem 1rem;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.03);
+      transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .d-spark-card:hover { transform: translateY(-2px); border-color: var(--d-accent); box-shadow: var(--d-shadow); }
+    .d-spark-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.4rem;
+    }
+    .d-spark-cat { font-size: 0.72rem; font-weight: 700; color: var(--d-accent); text-transform: uppercase; letter-spacing: 0.04em; }
+    html[data-bs-theme="dark"] .d-spark-cat { color: #fca5a5; }
+    .d-spark-badge {
+      font-size: 0.69rem;
+      font-weight: 700;
+      padding: 0.15rem 0.48rem;
+      border-radius: 999px;
+      background: var(--d-chip-bg);
+      color: var(--d-muted);
+    }
+    .d-spark-title { font-size: 0.97rem; font-weight: 700; }
+    .d-spark-desc { font-size: 0.82rem; color: var(--d-muted); line-height: 1.4; }
+
+    /* Results Area */
+    .d-results-wrap { display: none; margin-top: 0.85rem; }
     body.has-results .d-results-wrap { display: block; }
     .d-meta-line {
       font-size: 0.8rem;
       color: var(--d-muted);
-      margin-bottom: 0.85rem;
+      margin-bottom: 0.8rem;
       display: flex;
       align-items: center;
       justify-content: space-between;
       flex-wrap: wrap;
-      gap: 0.4rem;
+      gap: 0.45rem;
     }
-    .d-grid {
+    .d-results-grid {
       display: grid;
-      grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
-      gap: 1.25rem;
+      grid-template-columns: minmax(0, 1.48fr) minmax(0, 1fr);
+      gap: 1.1rem;
       align-items: start;
     }
-    @media (max-width: 920px) {
-      .d-grid { grid-template-columns: 1fr; }
+    @media (max-width: 900px) {
+      .d-results-grid { grid-template-columns: 1fr; }
     }
-
-    /* AI Overview Card */
     .d-ai-card {
-      background: var(--d-ai-bg);
-      border: 1px solid color-mix(in srgb, var(--d-accent) 28%, var(--d-border));
+      background: var(--d-card);
+      border: 1.5px solid color-mix(in srgb, var(--d-accent) 30%, var(--d-border));
       border-radius: 20px;
-      padding: 1.05rem 1.15rem;
-      margin-bottom: 1.15rem;
+      padding: 1rem 1.1rem;
+      margin-bottom: 1rem;
       box-shadow: var(--d-shadow);
     }
     .d-ai-head {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 0.5rem;
-      margin-bottom: 0.7rem;
+      gap: 0.45rem;
+      margin-bottom: 0.65rem;
       flex-wrap: wrap;
     }
     .d-ai-badge {
@@ -395,437 +537,323 @@
       align-items: center;
       gap: 0.35rem;
       font-weight: 700;
-      font-size: 0.88rem;
+      font-size: 0.86rem;
       color: var(--d-accent);
     }
-    html[data-bs-theme="dark"] .d-ai-badge { color: #93c5fd; }
-    .d-ai-actions {
-      display: flex;
-      align-items: center;
-      gap: 0.35rem;
-    }
+    html[data-bs-theme="dark"] .d-ai-badge { color: #fca5a5; }
     .d-mini-btn {
       appearance: none;
       border: 1px solid var(--d-border);
-      background: var(--d-card);
+      background: var(--d-chip-bg);
       color: var(--d-text);
       border-radius: 999px;
-      padding: 0.26rem 0.65rem;
-      font-size: 0.76rem;
+      padding: 0.25rem 0.6rem;
+      font-size: 0.74rem;
       font-weight: 600;
       display: inline-flex;
       align-items: center;
-      gap: 0.3rem;
+      gap: 0.28rem;
       cursor: pointer;
     }
-    .d-mini-btn:hover { background: var(--d-chip-bg); }
-    .d-markdown {
-      font-size: 0.94rem;
-      line-height: 1.62;
-      color: var(--d-text);
-      overflow-wrap: anywhere;
-    }
-    .d-markdown h1, .d-markdown h2, .d-markdown h3, .d-markdown h4 {
-      margin: 0.8rem 0 0.35rem;
-      font-size: 1rem;
-      font-weight: 700;
-    }
-    .d-markdown p { margin: 0.45rem 0; }
-    .d-markdown ul, .d-markdown ol { margin: 0.45rem 0; padding-left: 1.25rem; }
-    .d-markdown code {
+    .d-mini-btn:hover { border-color: var(--d-muted); }
+    .d-markdown { font-size: 0.93rem; line-height: 1.62; overflow-wrap: anywhere; }
+    .d-markdown h1, .d-markdown h2, .d-markdown h3 { font-size: 1rem; margin: 0.75rem 0 0.3rem; }
+    .d-markdown p { margin: 0.4rem 0; }
+    .d-markdown ul { margin: 0.4rem 0; padding-left: 1.2rem; }
+    .d-markdown code { background: var(--d-chip-bg); padding: 0.1rem 0.35rem; border-radius: 6px; font-size: 0.86em; }
+    .d-markdown pre { background: #181a24; color: #f8fafc; padding: 0.78rem; border-radius: 12px; overflow-x: auto; font-size: 0.82rem; }
+    .d-followups { display: flex; flex-wrap: wrap; gap: 0.42rem; margin-top: 0.8rem; padding-top: 0.7rem; border-top: 1px dashed var(--d-border); }
+    .d-chip {
+      appearance: none;
+      border: 1px solid var(--d-border);
       background: var(--d-chip-bg);
-      padding: 0.1rem 0.35rem;
-      border-radius: 6px;
-      font-size: 0.86em;
+      color: var(--d-text);
+      border-radius: 999px;
+      padding: 0.34rem 0.76rem;
+      font-size: 0.79rem;
+      font-weight: 600;
+      cursor: pointer;
     }
-    .d-markdown pre {
-      background: #181a24;
-      color: #f8fafc;
-      padding: 0.8rem;
-      border-radius: 12px;
-      overflow-x: auto;
-      font-size: 0.83rem;
-    }
-    .d-markdown pre code { background: transparent; padding: 0; color: inherit; }
-    .d-followups {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0.45rem;
-      margin-top: 0.85rem;
-      padding-top: 0.75rem;
-      border-top: 1px dashed var(--d-border);
-    }
+    .d-chip:hover { border-color: var(--d-accent); background: var(--d-accent-soft); }
 
-    /* Section Headings & Result Cards */
-    .d-section-title {
-      font-size: 0.82rem;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      color: var(--d-muted);
-      margin: 0.9rem 0 0.6rem;
-      display: flex;
-      align-items: center;
-      gap: 0.4rem;
-    }
     .d-result-card {
-      padding: 0.8rem 0.9rem;
-      border-radius: 14px;
-      border: 1px solid transparent;
-      margin-bottom: 0.5rem;
       background: var(--d-card);
+      border: 1px solid var(--d-border);
+      border-radius: 15px;
+      padding: 0.8rem 0.92rem;
+      margin-bottom: 0.55rem;
       transition: border-color 0.15s ease, box-shadow 0.15s ease;
     }
-    .d-result-card:hover {
-      border-color: var(--d-border);
-      box-shadow: var(--d-shadow);
+    .d-result-card:hover { border-color: var(--d-accent); box-shadow: var(--d-shadow); }
+    .d-cite-row { display: flex; align-items: center; gap: 0.42rem; font-size: 0.75rem; color: var(--d-url); margin-bottom: 0.22rem; }
+    .d-fav {
+      width: 22px; height: 22px; border-radius: 50%; background: var(--d-chip-bg); color: var(--d-accent);
+      font-weight: 700; font-size: 0.69rem; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; text-transform: uppercase;
     }
-    .d-result-cite {
-      display: flex;
-      align-items: center;
-      gap: 0.45rem;
-      margin-bottom: 0.25rem;
-      font-size: 0.76rem;
-      color: var(--d-url);
-      min-width: 0;
-    }
-    .d-favicon {
-      width: 22px;
-      height: 22px;
-      border-radius: 50%;
-      background: var(--d-chip-bg);
-      color: var(--d-accent);
-      font-weight: 700;
-      font-size: 0.7rem;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-      text-transform: uppercase;
-    }
-    .d-result-title {
-      display: block;
-      font-size: 1.04rem;
-      font-weight: 600;
-      color: var(--d-link);
-      margin-bottom: 0.22rem;
-      line-height: 1.32;
-    }
-    .d-result-snippet {
-      font-size: 0.87rem;
-      line-height: 1.5;
-      color: var(--d-muted);
-      margin: 0;
-    }
-    .d-paper-meta {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0.4rem;
-      margin-top: 0.4rem;
-      font-size: 0.74rem;
-      color: var(--d-muted);
-    }
-    .d-tag {
-      background: var(--d-chip-bg);
-      padding: 0.16rem 0.5rem;
-      border-radius: 999px;
-      font-weight: 600;
-    }
+    .d-result-title { display: block; font-size: 1rem; font-weight: 700; color: var(--d-link); margin-bottom: 0.2rem; line-height: 1.32; }
+    .d-snippet { margin: 0; font-size: 0.86rem; color: var(--d-muted); line-height: 1.48; }
+    .d-paper-meta { display: flex; flex-wrap: wrap; gap: 0.38rem; margin-top: 0.38rem; font-size: 0.74rem; color: var(--d-muted); }
+    .d-tag { background: var(--d-chip-bg); padding: 0.14rem 0.48rem; border-radius: 999px; font-weight: 600; }
     .d-tag.oa { background: rgba(16, 185, 129, 0.15); color: #047857; }
     html[data-bs-theme="dark"] .d-tag.oa { color: #6ee7b7; }
 
-    /* AI Chat Thread */
+    /* Chat Box Panel */
     .d-chat-panel {
-      background: var(--d-surface);
-      border: 1px solid var(--d-border);
-      border-radius: 18px;
-      padding: 0.9rem;
-    }
-    .d-chat-turn {
-      margin-bottom: 0.85rem;
-      display: flex;
-      flex-direction: column;
-      gap: 0.45rem;
-    }
-    .d-bubble {
-      padding: 0.75rem 0.92rem;
-      border-radius: 16px;
-      font-size: 0.91rem;
-      line-height: 1.55;
-      max-width: 100%;
-    }
-    .d-bubble.user {
-      align-self: flex-end;
-      background: var(--d-accent);
-      color: #fff;
-      border-bottom-right-radius: 5px;
-      max-width: 90%;
-    }
-    .d-bubble.ai {
-      align-self: flex-start;
       background: var(--d-card);
       border: 1px solid var(--d-border);
-      border-bottom-left-radius: 5px;
-      width: 100%;
+      border-radius: 20px;
+      padding: 0.9rem;
+      box-shadow: var(--d-shadow);
     }
+    .d-chat-turn { margin-bottom: 0.78rem; display: flex; flex-direction: column; gap: 0.38rem; }
+    .d-bubble { padding: 0.72rem 0.88rem; border-radius: 16px; font-size: 0.9rem; line-height: 1.52; }
+    .d-bubble.user { align-self: flex-end; background: var(--d-accent); color: #fff; border-bottom-right-radius: 5px; max-width: 92%; }
+    .d-bubble.ai { align-self: flex-start; background: var(--d-surface); border: 1px solid var(--d-border); border-bottom-left-radius: 5px; width: 100%; }
 
-    /* Sticky Follow-up Chat Composer */
+    /* Sticky follow-up composer */
     .d-composer {
       position: fixed;
-      left: 0;
-      right: 0;
+      left: 0; right: 0;
       bottom: calc(var(--d-bottom-h) + env(safe-area-inset-bottom, 0px));
-      z-index: 40;
+      z-index: 70;
       display: none;
       justify-content: center;
-      padding: 0.5rem 0.85rem 0.6rem;
-      background: linear-gradient(to top, var(--d-bg) 65%, transparent);
+      padding: 0.45rem 0.8rem 0.55rem;
+      background: linear-gradient(to top, var(--d-bg) 68%, transparent);
     }
     body.has-results .d-composer { display: flex; }
     @media (min-width: 992px) {
       .d-composer { bottom: 0; padding-bottom: 0.85rem; }
-      body.has-results .d-results-wrap { padding-bottom: 100px; }
     }
     .d-composer-inner {
       width: 100%;
       max-width: 780px;
       display: flex;
       align-items: center;
-      gap: 0.45rem;
+      gap: 0.42rem;
       background: var(--d-card);
-      border: 1px solid var(--d-border);
+      border: 1.5px solid var(--d-border);
       border-radius: 999px;
-      padding: 0.35rem 0.45rem 0.35rem 1rem;
+      padding: 0.34rem 0.42rem 0.34rem 0.95rem;
       box-shadow: var(--d-shadow-hover);
     }
-    .d-composer-inner input {
-      flex: 1;
-      border: 0;
-      outline: 0;
-      background: transparent;
-      color: var(--d-text);
-      font-size: 0.94rem;
-      min-width: 0;
-    }
+    .d-composer-inner input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--d-text); font-size: 0.92rem; }
 
-    /* Skeleton & Empty */
+    /* Skeleton & Alerts */
     .d-skeleton {
-      height: 14px;
-      border-radius: 8px;
+      height: 14px; border-radius: 8px; margin-bottom: 0.55rem;
       background: linear-gradient(90deg, var(--d-chip-bg) 25%, var(--d-border) 50%, var(--d-chip-bg) 75%);
       background-size: 200% 100%;
       animation: dShimmer 1.3s ease-in-out infinite;
-      margin-bottom: 0.55rem;
     }
     .d-skeleton.w-60 { width: 60%; }
     .d-skeleton.w-85 { width: 85%; }
     .d-skeleton.w-100 { width: 100%; }
-    @keyframes dShimmer {
-      0% { background-position: 200% 0; }
-      100% { background-position: -200% 0; }
-    }
-    .d-alert {
-      padding: 0.7rem 0.9rem;
-      border-radius: 12px;
-      font-size: 0.85rem;
-      background: rgba(217, 119, 6, 0.12);
-      border: 1px solid rgba(217, 119, 6, 0.35);
-      color: var(--d-text);
-      margin-bottom: 0.75rem;
-    }
-    .d-empty {
-      text-align: center;
-      padding: 1.5rem 1rem;
-      color: var(--d-muted);
-      font-size: 0.88rem;
-      background: var(--d-surface);
-      border: 1px dashed var(--d-border);
-      border-radius: 16px;
-    }
+    @keyframes dShimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+    .d-alert { padding: 0.72rem 0.9rem; border-radius: 14px; font-size: 0.84rem; background: var(--d-gold-bg); border: 1px solid var(--d-gold-border); color: var(--d-text); margin-bottom: 0.8rem; }
+    .d-empty { text-align: center; padding: 1.25rem 0.9rem; font-size: 0.86rem; color: var(--d-muted); background: var(--d-surface); border: 1px dashed var(--d-border); border-radius: 15px; }
 
-    /* Mobile Bottom Tab Bar (matching Study Hub) */
+    /* Mobile Bottom 5-Tab Bar */
     .d-bottom-nav {
       position: fixed;
-      left: 0;
-      right: 0;
-      bottom: 0;
-      z-index: 60;
+      left: 0; right: 0; bottom: 0;
+      z-index: 80;
       display: grid;
       grid-template-columns: repeat(5, minmax(0, 1fr));
-      padding: 0.35rem 0.25rem calc(0.35rem + env(safe-area-inset-bottom, 0px));
+      padding: 0.34rem 0.2rem calc(0.34rem + env(safe-area-inset-bottom, 0px));
       background: var(--d-card);
       border-top: 1px solid var(--d-border);
       box-shadow: 0 -6px 20px rgba(0, 0, 0, 0.08);
     }
-    @media (min-width: 992px) {
-      .d-bottom-nav { display: none; }
-    }
+    @media (min-width: 992px) { .d-bottom-nav { display: none; } }
     .d-btab {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 0.14rem;
-      color: var(--d-muted);
-      font-size: 0.67rem;
-      font-weight: 600;
-      padding: 0.3rem 0.1rem;
-      text-decoration: none !important;
-      border-radius: 12px;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 0.14rem; color: var(--d-muted); font-size: 0.67rem; font-weight: 600;
+      padding: 0.28rem 0.1rem; border-radius: 12px; text-decoration: none !important;
     }
     .d-btab i { font-size: 1.15rem; }
     .d-btab.active { color: var(--d-accent); background: var(--d-accent-soft); }
     html[data-bs-theme="dark"] .d-btab.active { color: #fff; }
 
-    /* Toast */
     .d-toast {
-      position: fixed;
-      top: calc(64px + env(safe-area-inset-top, 0px));
-      left: 50%;
-      transform: translateX(-50%);
-      z-index: 90;
-      background: #1f2937;
-      color: #fff;
-      padding: 0.5rem 1rem;
-      border-radius: 999px;
-      font-size: 0.82rem;
-      font-weight: 600;
-      box-shadow: var(--d-shadow-hover);
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 0.2s ease;
+      position: fixed; top: calc(var(--d-header-h) + env(safe-area-inset-top, 0px) + 12px); left: 50%; transform: translateX(-50%);
+      z-index: 95; background: #1f2937; color: #fff; padding: 0.48rem 0.95rem; border-radius: 999px;
+      font-size: 0.81rem; font-weight: 600; box-shadow: var(--d-shadow-hover); opacity: 0; pointer-events: none; transition: opacity 0.2s ease;
     }
     .d-toast.show { opacity: 1; }
-    @media (max-width: 520px) {
-      .d-hide-sm { display: none !important; }
-    }
+    @media (max-width: 560px) { .d-hide-sm { display: none !important; } }
   </style>
 </head>
 <body>
   <header class="d-header">
     <div class="d-header-left">
-      <a href="/" class="d-pill-btn" title="Back to Study Hub">
-        <i class="bi bi-arrow-left"></i>
-        <span>Study Hub</span>
+      <a href="/" class="d-brand-link" title="Back to Study Hub">
+        <picture>
+          <source srcset="/static/icon-192.webp" type="image/webp" />
+          <img src="/static/icon-192.png" alt="SDA" class="d-brand-icon" width="34" height="34" decoding="async" />
+        </picture>
+        <span>SDA <span class="b-disc">Discover</span></span>
       </a>
-      <span class="d-pill-btn d-hide-sm" style="border-color:transparent;background:transparent;color:var(--d-muted);">
-        <i class="bi bi-compass"></i> Discovery
-      </span>
     </div>
     <div class="d-header-right">
-      <button type="button" class="d-pill-btn d-hide-sm" id="newChatBtn" title="Clear and start a new search">
-        <i class="bi bi-plus-lg"></i><span>New</span>
-      </button>
-      <a href="/?open=ai" class="d-pill-btn" id="aiEngineLink" title="Connect or switch AI Engine">
-        <i class="bi bi-cpu"></i><span id="aiEngineLabel" class="d-hide-sm">AI Ready</span>
+      <span class="d-pill-btn d-hide-sm" id="sourcesCountPill" title="Active sources">
+        <span class="d-sources-dot"></span> Sources <span class="d-count-badge" id="sourcesCountBadge">3</span>
+      </span>
+      <a href="/#memories" class="d-pill-btn d-hide-sm" title="AI Memories & Personalization">
+        <i class="bi bi-brain"></i> Memories
       </a>
-      <button type="button" class="d-icon-btn" id="themeToggleBtn" aria-label="Toggle Light/Dark theme">
+      <button type="button" class="d-pill-btn" id="newThreadBtn" title="Start a new thread">
+        <i class="bi bi-plus-lg"></i><span>New Thread</span>
+      </button>
+      <button type="button" class="d-icon-btn" id="themeToggleBtn" aria-label="Toggle Light or Dark mode">
         <i class="bi bi-moon-stars" id="themeToggleIcon"></i>
       </button>
     </div>
   </header>
 
-  <main>
+  <main class="d-main">
     <section class="d-hero">
-      <div class="d-brand-wrap">
-        <picture>
-          <source srcset="/static/icon-192.webp" type="image/webp" />
-          <img src="/static/icon-192.png" alt="SDA logo" class="d-brand-logo" width="64" height="64" decoding="async" />
-        </picture>
-        <h1 class="d-wordmark">
-          <span class="c1">S</span><span class="c2">D</span><span class="c3">A</span>
-          <span class="c4">Discover</span>
-        </h1>
-        <p class="d-subtitle">Search the live web, academic papers, and your study notes — with instant AI Overview &amp; multi-turn chat.</p>
+      <div class="d-hero-text">
+        <span class="d-kicker"><i class="bi bi-stars"></i> Study &amp; Discovery AI</span>
+        <h1 class="d-title">What do you want to <span class="accent">master</span> today?</h1>
+        <p class="d-subtitle">Search the live web, academic papers, and your study notes with instant citations — personalized in any language by your AI Memories.</p>
       </div>
 
-      <div class="d-search-shell">
-        <form class="d-search-bar" id="searchForm" autocomplete="off">
-          <i class="bi bi-search d-lead-icon"></i>
-          <input
-            type="text"
-            class="d-search-input"
+      <div class="d-prompt-shell">
+        <form class="d-prompt-box" id="searchForm" autocomplete="off">
+          <textarea
+            class="d-prompt-input"
             id="searchInput"
-            placeholder="Ask AI or search web, papers, and notes..."
-            aria-label="Search or ask AI"
-          />
-          <button type="button" class="d-bar-btn" id="clearInputBtn" style="display:none;" aria-label="Clear search">
-            <i class="bi bi-x-lg"></i>
-          </button>
-          <button type="button" class="d-bar-btn" id="micBtn" aria-label="Voice search">
-            <i class="bi bi-mic-fill"></i>
-          </button>
-          <button type="submit" class="d-bar-btn send" id="searchSubmitBtn" aria-label="Search and ask AI">
-            <i class="bi bi-stars"></i>
-          </button>
+            rows="2"
+            placeholder="Ask anything in any language, or search web, papers &amp; notes..."
+            aria-label="Ask anything or search"
+          ></textarea>
+          <div class="d-prompt-toolbar">
+            <div class="d-tool-group">
+              <a href="/#notes" class="d-circle-btn" title="Upload study notes" aria-label="Upload study notes">
+                <i class="bi bi-plus-lg"></i>
+              </a>
+              <select class="d-scope-select" id="scopeSelect" aria-label="Search scope">
+                <option value="all">✦ All</option>
+                <option value="chat">AI Chat</option>
+                <option value="web">Web</option>
+                <option value="scholar">Scholar</option>
+                <option value="notes">My Notes</option>
+              </select>
+            </div>
+            <div class="d-tool-group">
+              <button type="button" class="d-fast-pill" id="speedToggleBtn" title="Switch Fast / Deep mode">
+                <span>•</span><span id="speedLabel">Fast</span>
+              </button>
+              <button type="button" class="d-circle-btn" id="micBtn" aria-label="Voice search">
+                <i class="bi bi-mic"></i>
+              </button>
+              <button type="submit" class="d-circle-btn send" id="searchSubmitBtn" aria-label="Search and ask AI">
+                <i class="bi bi-arrow-right"></i>
+              </button>
+            </div>
+          </div>
         </form>
         <div class="d-suggest" id="suggestDropdown" role="listbox"></div>
       </div>
 
       <div class="d-modes" id="modeTabs" role="tablist">
         <button type="button" class="d-mode-tab active" data-mode="all"><i class="bi bi-stars"></i> All</button>
-        <button type="button" class="d-mode-tab" data-mode="chat"><i class="bi bi-chat-dots-fill"></i> AI Chat</button>
+        <button type="button" class="d-mode-tab" data-mode="chat"><i class="bi bi-chat-dots"></i> AI Chat</button>
         <button type="button" class="d-mode-tab" data-mode="web"><i class="bi bi-globe2"></i> Web</button>
         <button type="button" class="d-mode-tab" data-mode="scholar"><i class="bi bi-mortarboard-fill"></i> Scholar</button>
-        <button type="button" class="d-mode-tab" data-mode="notes"><i class="bi bi-file-earmark-text-fill"></i> My Notes</button>
-      </div>
-
-      <div class="d-trending" id="trendingChips">
-        <button type="button" class="d-chip" data-q="How do transformer attention mechanisms work?">⚡ Transformers &amp; Attention</button>
-        <button type="button" class="d-chip" data-q="Newton laws of motion with examples">🚀 Newton's Laws</button>
-        <button type="button" class="d-chip" data-q="Best study techniques backed by cognitive science">🧠 Active Recall Science</button>
-        <button type="button" class="d-chip" data-q="Photosynthesis light and dark reactions">🌿 Photosynthesis</button>
-        <button type="button" class="d-chip" data-q="Quantum entanglement research papers">🔬 Quantum Entanglement</button>
-        <button type="button" class="d-chip" data-q="Gradient descent vs Adam optimizer">📊 Optimization in ML</button>
+        <button type="button" class="d-mode-tab" data-mode="notes"><i class="bi bi-file-earmark-text"></i> My Notes</button>
+        <button type="button" class="d-mode-tab" data-mode="papers"><i class="bi bi-journal-text"></i> Past Papers</button>
       </div>
     </section>
 
+    <!-- Landing: Continue Studying + Discover Today Study Sparks -->
+    <section class="d-landing-sections" id="landingSections">
+      <div class="d-sec-head">
+        <span class="d-sec-label">Continue Studying</span>
+        <span class="d-sec-link" id="recentThreadsHint">Recent threads</span>
+      </div>
+      <div class="d-threads-grid" id="recentThreadsGrid"></div>
+
+      <div class="d-sec-head" style="margin-top:1.35rem;">
+        <span class="d-sec-label">Discover Today • Study Sparks</span>
+        <span class="d-sec-link">Tap to explore</span>
+      </div>
+      <div class="d-sparks-grid">
+        <button type="button" class="d-spark-card" data-q="Explain transformer self-attention simply with intuition">
+          <div class="d-spark-top"><span class="d-spark-cat">⚡ AI &amp; CS</span><span class="d-spark-badge">Deep guide</span></div>
+          <div class="d-spark-title">Transformers &amp; Attention</div>
+          <div class="d-spark-desc">Explain self-attention simply with intuition.</div>
+        </button>
+        <button type="button" class="d-spark-card" data-q="Newton's laws of motion real-world examples and key exam formulas">
+          <div class="d-spark-top"><span class="d-spark-cat">🚀 Physics</span><span class="d-spark-badge">Formulas</span></div>
+          <div class="d-spark-title">Newton's Laws</div>
+          <div class="d-spark-desc">Real-world examples &amp; key exam formulas.</div>
+        </button>
+        <button type="button" class="d-spark-card" data-q="Active recall and spaced repetition techniques backed by cognitive science">
+          <div class="d-spark-top"><span class="d-spark-cat">🧠 Study Skills</span><span class="d-spark-badge">Science-backed</span></div>
+          <div class="d-spark-title">Active Recall Science</div>
+          <div class="d-spark-desc">How to double retention before exams.</div>
+        </button>
+        <button type="button" class="d-spark-card" data-q="Compare photosynthesis vs cellular respiration in a table">
+          <div class="d-spark-top"><span class="d-spark-cat">🌿 Biology</span><span class="d-spark-badge">Table view</span></div>
+          <div class="d-spark-title">Photosynthesis</div>
+          <div class="d-spark-desc">Compare vs. Cellular Respiration clearly.</div>
+        </button>
+        <button type="button" class="d-spark-card" data-q="Explain quantum entanglement for a beginner with simple analogies">
+          <div class="d-spark-top"><span class="d-spark-cat">🔬 Modern Physics</span><span class="d-spark-badge">ELI5</span></div>
+          <div class="d-spark-title">Quantum Entanglement</div>
+          <div class="d-spark-desc">Beginner breakdown with simple analogies.</div>
+        </button>
+        <button type="button" class="d-spark-card" data-q="Gradient descent vs Adam optimizer visual intuition in machine learning">
+          <div class="d-spark-top"><span class="d-spark-cat">📊 Machine Learning</span><span class="d-spark-badge">Visual guide</span></div>
+          <div class="d-spark-title">Optimization in ML</div>
+          <div class="d-spark-desc">Gradient descent intuitive visual guide.</div>
+        </button>
+      </div>
+    </section>
+
+    <!-- Results & Multi-Turn AI Chat -->
     <section class="d-results-wrap" id="resultsSection">
       <div class="d-meta-line">
         <span id="resultsMeta"></span>
         <span id="providerBadge"></span>
       </div>
-
-      <div class="d-grid">
-        <!-- Left column: AI Overview + Web + Scholar + Notes -->
+      <div class="d-results-grid">
         <div>
           <div id="aiOverviewSlot"></div>
           <div id="webResultsSlot"></div>
           <div id="scholarResultsSlot"></div>
           <div id="noteResultsSlot"></div>
         </div>
-
-        <!-- Right column: Multi-turn AI Chat box -->
-        <aside class="d-chat-panel" id="chatPanel">
-          <div class="d-ai-head" style="margin-bottom:0.65rem;">
+        <aside class="d-chat-panel">
+          <div class="d-ai-head">
             <span class="d-ai-badge"><i class="bi bi-chat-square-heart-fill"></i> AI Chat Box</span>
             <button type="button" class="d-mini-btn" id="clearChatBtn"><i class="bi bi-trash3"></i> Clear</button>
           </div>
           <div id="chatThread">
-            <div class="d-empty">Ask a follow-up question below to keep chatting about these results!</div>
+            <div class="d-empty">Ask a follow-up in any language below to continue chatting!</div>
           </div>
         </aside>
       </div>
     </section>
   </main>
 
-  <!-- Sticky follow-up AI Chat composer -->
   <form class="d-composer" id="chatComposerForm" autocomplete="off">
     <div class="d-composer-inner">
       <i class="bi bi-stars" style="color:var(--d-accent);"></i>
-      <input type="text" id="chatInput" placeholder="Ask a follow-up question or chat with AI..." aria-label="Follow-up chat message" />
-      <button type="submit" class="d-bar-btn send" id="chatSendBtn" aria-label="Send message">
+      <input type="text" id="chatInput" placeholder="Ask a follow-up in any language..." aria-label="Follow-up message" />
+      <button type="submit" class="d-circle-btn send" id="chatSendBtn" aria-label="Send message">
         <i class="bi bi-arrow-up"></i>
       </button>
     </div>
   </form>
 
-  <!-- Mobile Bottom Navigation -->
   <nav class="d-bottom-nav" aria-label="App Navigation">
-    <a href="/" class="d-btab"><i class="bi bi-house-door-fill"></i><span>Home</span></a>
+    <a href="/" class="d-btab"><i class="bi bi-house-door"></i><span>Home</span></a>
     <a href="/discover" class="d-btab active"><i class="bi bi-compass-fill"></i><span>Discover</span></a>
-    <a href="/#notes" class="d-btab"><i class="bi bi-file-earmark-text-fill"></i><span>Notes</span></a>
-    <a href="/#quiz" class="d-btab"><i class="bi bi-patch-question-fill"></i><span>Quiz</span></a>
+    <a href="/#notes" class="d-btab"><i class="bi bi-file-earmark-text"></i><span>Notes</span></a>
+    <a href="/#quiz" class="d-btab"><i class="bi bi-patch-question"></i><span>Quiz</span></a>
     <a href="/#tutor" class="d-btab"><i class="bi bi-robot"></i><span>Tutor</span></a>
   </nav>
 
@@ -835,6 +863,7 @@
   (() => {
     const AI_CFG_KEY = "sda_ai_config_v1";
     const LEGACY_GEMINI_KEY = "sda_gemini_api_key";
+    const THREADS_KEY = "sda_discover_threads_v1";
     const PALETTES = {
       ember: { light: { status: "#7b1e24", nav: "#f7f3ee" }, dark: { status: "#180d10", nav: "#180d10" } },
       oxford: { light: { status: "#1e3a8a", nav: "#eff6ff" }, dark: { status: "#0f172a", nav: "#0f172a" } },
@@ -845,6 +874,7 @@
 
     const state = {
       mode: "all",
+      speed: "Fast",
       query: "",
       history: [],
       lastOverview: "",
@@ -880,11 +910,11 @@
 
     function renderMarkdown(md) {
       let text = escapeHtml(md || "");
-      const codeBlocks = [];
+      const blocks = [];
       text = text.replace(/```([\s\S]*?)```/g, (_, code) => {
-        const idx = codeBlocks.length;
-        codeBlocks.push(`<pre><code>${code.trim()}</code></pre>`);
-        return `\u0000CODE${idx}\u0000`;
+        const i = blocks.length;
+        blocks.push(`<pre><code>${code.trim()}</code></pre>`);
+        return `\u0000CODE${i}\u0000`;
       });
       text = text
         .replace(/^### (.+)$/gm, "<h3>$1</h3>")
@@ -892,15 +922,13 @@
         .replace(/^# (.+)$/gm, "<h1>$1</h1>")
         .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
         .replace(/`([^`]+)`/g, "<code>$1</code>")
-        .replace(/^\s*[-*] (.+)$/gm, "<li>$1</li>")
-        .replace(/(<li>[\s\S]*?<\/li>)(?=\s*<li>|$)/g, "$1");
+        .replace(/^\s*[-*] (.+)$/gm, "<li>$1</li>");
       text = text.replace(/(<li>.*<\/li>(\s*<li>.*<\/li>)*)/gs, "<ul>$1</ul>");
       text = text
         .split(/\n{2,}/)
         .map((blk) => (/^<(h[1-3]|ul|ol|pre)/.test(blk.trim()) ? blk : `<p>${blk.replace(/\n/g, "<br/>")}</p>`))
         .join("");
-      text = text.replace(/\u0000CODE(\d+)\u0000/g, (_, i) => codeBlocks[Number(i)] || "");
-      return text;
+      return text.replace(/\u0000CODE(\d+)\u0000/g, (_, i) => blocks[Number(i)] || "");
     }
 
     function applyThemeAndPalette() {
@@ -912,8 +940,7 @@
       document.documentElement.setAttribute("data-bs-theme", isDark ? "dark" : "light");
       $("themeToggleIcon").className = isDark ? "bi bi-sun-fill" : "bi bi-moon-stars";
       const bars = PALETTES[validPal][isDark ? "dark" : "light"];
-      const meta = document.querySelector('meta[name="theme-color"]');
-      if (meta) meta.setAttribute("content", bars.status);
+      document.querySelector('meta[name="theme-color"]')?.setAttribute("content", bars.status);
       if (window.SDAAndroid && typeof window.SDAAndroid.setThemeColors === "function") {
         try { window.SDAAndroid.setThemeColors(bars.status, bars.nav); } catch {}
       }
@@ -935,12 +962,8 @@
       const keys = cfg.keys || {};
       const models = cfg.models || {};
       headers["X-AI-Provider"] = provider;
-      if (provider !== "auto" && keys[provider]) {
-        headers["X-AI-API-Key"] = keys[provider];
-      }
-      if (provider !== "auto" && models[provider]) {
-        headers["X-AI-Model"] = models[provider];
-      }
+      if (provider !== "auto" && keys[provider]) headers["X-AI-API-Key"] = keys[provider];
+      if (provider !== "auto" && models[provider]) headers["X-AI-Model"] = models[provider];
       if (keys.gemini) {
         headers["X-Gemini-API-Key"] = keys.gemini;
         headers["X-Gemini-TTS-Key"] = keys.gemini;
@@ -948,24 +971,44 @@
       return headers;
     }
 
-    function syncAiEngineBadge() {
-      const cfg = loadAiConfig();
-      const p = cfg.provider || "auto";
-      const label = p === "auto" ? "Inbuilt AI" : p.charAt(0).toUpperCase() + p.slice(1);
-      $("aiEngineLabel").textContent = label;
+    function loadRecentThreads() {
+      try {
+        const arr = JSON.parse(localStorage.getItem(THREADS_KEY) || "[]");
+        return Array.isArray(arr) ? arr : [];
+      } catch { return []; }
+    }
+
+    function saveRecentThread(query, sourceCount) {
+      const list = loadRecentThreads().filter((t) => t.query.toLowerCase() !== query.toLowerCase());
+      list.unshift({ query, sourceCount: Number(sourceCount || 0), ts: Date.now() });
+      try { localStorage.setItem(THREADS_KEY, JSON.stringify(list.slice(0, 6))); } catch {}
+      renderRecentThreads();
+    }
+
+    function renderRecentThreads() {
+      const grid = $("recentThreadsGrid");
+      const saved = loadRecentThreads();
+      const items = saved.length
+        ? saved.slice(0, 2).map((t) => ({ icon: "⚡", title: t.query, meta: `${t.sourceCount || 3} sources • Saved` }))
+        : [
+            { icon: "⚡", title: "Transformers & Attention", meta: "2h ago • 3 sources" },
+            { icon: "🧠", title: "Active Recall Science", meta: "Yesterday • Notes + Web" },
+          ];
+      grid.innerHTML = items.map((item) => `
+        <button type="button" class="d-thread-card" data-q="${escapeHtml(item.title)}">
+          <span class="d-thread-ico">${item.icon}</span>
+          <span style="min-width:0;flex:1;">
+            <span class="d-thread-title">${escapeHtml(item.title)}</span>
+            <span class="d-thread-meta">${escapeHtml(item.meta)}</span>
+          </span>
+          <i class="bi bi-chevron-right" style="color:var(--d-muted);"></i>
+        </button>`).join("");
     }
 
     function stopSpeech() {
-      if (state.activeAudio) {
-        try { state.activeAudio.pause(); } catch {}
-        state.activeAudio = null;
-      }
-      if (window.SDAAndroid && typeof window.SDAAndroid.stopSpeech === "function") {
-        try { window.SDAAndroid.stopSpeech(); } catch {}
-      }
-      if ("speechSynthesis" in window) {
-        try { window.speechSynthesis.cancel(); } catch {}
-      }
+      if (state.activeAudio) { try { state.activeAudio.pause(); } catch {} state.activeAudio = null; }
+      if (window.SDAAndroid && typeof window.SDAAndroid.stopSpeech === "function") { try { window.SDAAndroid.stopSpeech(); } catch {} }
+      if ("speechSynthesis" in window) { try { window.speechSynthesis.cancel(); } catch {} }
       if (state.activeSpeakBtn) {
         state.activeSpeakBtn.innerHTML = '<i class="bi bi-volume-up-fill"></i> Listen';
         state.activeSpeakBtn = null;
@@ -975,20 +1018,13 @@
     async function speakText(btn, rawText) {
       const text = String(rawText || "").replace(/[#*`]/g, " ").trim().slice(0, 1200);
       if (!text) return;
-      if (state.activeSpeakBtn === btn) {
-        stopSpeech();
-        return;
-      }
+      if (state.activeSpeakBtn === btn) { stopSpeech(); return; }
       stopSpeech();
       state.activeSpeakBtn = btn;
       btn.innerHTML = '<i class="bi bi-stop-fill"></i> Stop';
       try {
-        const resp = await fetch("/api/voice", {
-          method: "POST",
-          headers: buildAiHeaders(),
-          body: JSON.stringify({ text }),
-        });
-        if (!resp.ok) throw new Error("Server TTS unavailable");
+        const resp = await fetch("/api/voice", { method: "POST", headers: buildAiHeaders(), body: JSON.stringify({ text }) });
+        if (!resp.ok) throw new Error("TTS fallback");
         const blob = await resp.blob();
         const url = URL.createObjectURL(blob);
         const audio = new Audio(url);
@@ -998,10 +1034,7 @@
         await audio.play();
       } catch {
         if (window.SDAAndroid && typeof window.SDAAndroid.speakText === "function") {
-          try {
-            window.SDAAndroid.speakText(text, "en-IN");
-            return;
-          } catch {}
+          try { window.SDAAndroid.speakText(text, "en-IN"); return; } catch {}
         }
         if ("speechSynthesis" in window) {
           const u = new SpeechSynthesisUtterance(text);
@@ -1014,22 +1047,24 @@
       }
     }
 
+    function apiModeFor(uiMode) {
+      return uiMode === "papers" ? "scholar" : uiMode;
+    }
+
     function setActiveMode(mode) {
       state.mode = mode;
       document.querySelectorAll(".d-mode-tab").forEach((b) => b.classList.toggle("active", b.dataset.mode === mode));
-    }
-
-    function hideSuggestions() {
-      $("suggestDropdown").classList.remove("open");
+      const scopeSel = $("scopeSelect");
+      if ([...scopeSel.options].some((o) => o.value === apiModeFor(mode))) {
+        scopeSel.value = apiModeFor(mode);
+      }
     }
 
     function renderLoadingSkeleton() {
       $("aiOverviewSlot").innerHTML = `
         <div class="d-ai-card">
-          <div class="d-ai-head"><span class="d-ai-badge"><i class="bi bi-stars"></i> Generating AI Overview…</span></div>
-          <div class="d-skeleton w-85"></div>
-          <div class="d-skeleton w-100"></div>
-          <div class="d-skeleton w-60"></div>
+          <div class="d-ai-head"><span class="d-ai-badge"><i class="bi bi-stars"></i> Searching &amp; thinking…</span></div>
+          <div class="d-skeleton w-85"></div><div class="d-skeleton w-100"></div><div class="d-skeleton w-60"></div>
         </div>`;
       $("webResultsSlot").innerHTML = `
         <div class="d-result-card"><div class="d-skeleton w-60"></div><div class="d-skeleton w-100"></div></div>
@@ -1039,20 +1074,21 @@
     }
 
     function renderResults(data) {
-      $("resultsMeta").textContent = `${data.total_sources || 0} sources · ${(Number(data.latency_ms || 0) / 1000).toFixed(2)}s`;
+      $("sourcesCountBadge").textContent = String(data.total_sources || 0);
+      $("resultsMeta").textContent = `${data.total_sources || 0} sources • ${(Number(data.latency_ms || 0) / 1000).toFixed(2)}s`;
       $("providerBadge").textContent = data.ai_provider ? `AI: ${data.ai_provider}` : "";
+      if (data.memories_learned) showToast(`Saved ${data.memories_learned} new AI memory`);
       state.lastOverview = data.ai_overview || "";
 
-      // AI Overview
       if (data.ai_overview) {
-        const followups = (data.follow_ups || [])
-          .map((q) => `<button type="button" class="d-chip followup-chip" data-q="${escapeHtml(q)}"><i class="bi bi-arrow-return-right"></i> ${escapeHtml(q)}</button>`)
-          .join("");
+        const followups = (data.follow_ups || []).map((q) =>
+          `<button type="button" class="d-chip followup-chip" data-q="${escapeHtml(q)}">↳ ${escapeHtml(q)}</button>`
+        ).join("");
         $("aiOverviewSlot").innerHTML = `
           <div class="d-ai-card">
             <div class="d-ai-head">
-              <span class="d-ai-badge"><i class="bi bi-stars"></i> AI Overview</span>
-              <div class="d-ai-actions">
+              <span class="d-ai-badge"><i class="bi bi-stars"></i> AI Overview · Personalized</span>
+              <div style="display:flex;gap:0.32rem;">
                 <button type="button" class="d-mini-btn" id="overviewSpeakBtn"><i class="bi bi-volume-up-fill"></i> Listen</button>
                 <button type="button" class="d-mini-btn" id="overviewCopyBtn"><i class="bi bi-clipboard"></i> Copy</button>
               </div>
@@ -1061,8 +1097,8 @@
             ${followups ? `<div class="d-followups">${followups}</div>` : ""}
           </div>`;
         $("overviewSpeakBtn")?.addEventListener("click", (e) => speakText(e.currentTarget, state.lastOverview));
-        $("overviewCopyBtn")?.addEventListener("click", async () => {
-          try { await navigator.clipboard.writeText(state.lastOverview); showToast("Copied AI Overview"); } catch {}
+        $("overviewCopyBtn")?.addEventListener("click", () => {
+          navigator.clipboard?.writeText(state.lastOverview).then(() => showToast("Copied AI Overview")).catch(() => {});
         });
       } else if (data.ai_error) {
         $("aiOverviewSlot").innerHTML = `<div class="d-alert"><i class="bi bi-info-circle me-1"></i> ${escapeHtml(data.ai_error)} <a href="/?open=ai" style="font-weight:700;margin-left:4px;">Connect AI →</a></div>`;
@@ -1070,100 +1106,58 @@
         $("aiOverviewSlot").innerHTML = "";
       }
 
-      // Web Results
       const web = data.web_results || [];
-      if (web.length) {
-        $("webResultsSlot").innerHTML =
-          `<div class="d-section-title"><i class="bi bi-globe2"></i> Web Discovery</div>` +
-          web.map((item) => {
-            const url = safeUrl(item.url);
-            const letter = (item.domain || item.source || "W").slice(0, 1);
-            return `
-              <article class="d-result-card">
-                <div class="d-result-cite">
-                  <span class="d-favicon">${escapeHtml(letter)}</span>
-                  <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(item.domain || item.source)}</span>
-                </div>
-                <a class="d-result-title" href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(item.title)}</a>
-                <p class="d-result-snippet">${escapeHtml(item.snippet)}</p>
-              </article>`;
-          }).join("");
-      } else if (data.mode === "web") {
-        $("webResultsSlot").innerHTML = `<div class="d-empty">No web matches found for this query. Try broader keywords.</div>`;
-      } else {
-        $("webResultsSlot").innerHTML = "";
-      }
-
-      // Scholar Papers
-      const papers = data.scholar_results || [];
-      if (papers.length) {
-        $("scholarResultsSlot").innerHTML =
-          `<div class="d-section-title"><i class="bi bi-mortarboard-fill"></i> Research &amp; Scholar</div>` +
-          papers.map((p) => {
-            const url = safeUrl(p.url);
-            const authors = (p.authors || []).join(", ");
-            return `
-              <article class="d-result-card">
-                <a class="d-result-title" href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(p.title)}</a>
-                <div class="d-paper-meta">
-                  ${p.year ? `<span class="d-tag">${escapeHtml(p.year)}</span>` : ""}
-                  ${p.cited_by_count ? `<span class="d-tag">${escapeHtml(p.cited_by_count)} citations</span>` : ""}
-                  ${p.is_open_access ? `<span class="d-tag oa">Open Access</span>` : ""}
-                  ${authors ? `<span>${escapeHtml(authors)}</span>` : ""}
-                  ${p.venue ? `<span>· ${escapeHtml(p.venue)}</span>` : ""}
-                </div>
-              </article>`;
-          }).join("");
-      } else if (data.mode === "scholar") {
-        $("scholarResultsSlot").innerHTML = `<div class="d-empty">No academic papers found. Try specific topic keywords.</div>`;
-      } else {
-        $("scholarResultsSlot").innerHTML = "";
-      }
-
-      // User Study Notes
-      const notes = data.note_results || [];
-      if (notes.length) {
-        $("noteResultsSlot").innerHTML =
-          `<div class="d-section-title"><i class="bi bi-file-earmark-text-fill"></i> From Your Study Notes</div>` +
-          notes.map((n) => `
+      $("webResultsSlot").innerHTML = web.length
+        ? `<div class="d-sec-label" style="margin:0.8rem 0 0.5rem;">Web Discovery</div>` + web.map((item) => `
             <article class="d-result-card">
-              <div class="d-result-cite">
-                <span class="d-favicon"><i class="bi bi-file-text"></i></span>
-                <span>${escapeHtml(n.filename)} · Page ${escapeHtml(n.page_number)} (${Math.round(Number(n.similarity || 0) * 100)}%)</span>
+              <div class="d-cite-row"><span class="d-fav">${escapeHtml((item.domain || "W")[0])}</span><span>${escapeHtml(item.domain || item.source)}</span></div>
+              <a class="d-result-title" href="${escapeHtml(safeUrl(item.url))}" target="_blank" rel="noopener noreferrer">${escapeHtml(item.title)}</a>
+              <p class="d-snippet">${escapeHtml(item.snippet)}</p>
+            </article>`).join("")
+        : (data.mode === "web" ? `<div class="d-empty">No web matches found. Try broader keywords.</div>` : "");
+
+      const papers = data.scholar_results || [];
+      $("scholarResultsSlot").innerHTML = papers.length
+        ? `<div class="d-sec-label" style="margin:0.9rem 0 0.5rem;">Research &amp; Scholar Papers</div>` + papers.map((p) => `
+            <article class="d-result-card">
+              <a class="d-result-title" href="${escapeHtml(safeUrl(p.url))}" target="_blank" rel="noopener noreferrer">${escapeHtml(p.title)}</a>
+              <div class="d-paper-meta">
+                ${p.year ? `<span class="d-tag">${escapeHtml(p.year)}</span>` : ""}
+                ${p.is_open_access ? `<span class="d-tag oa">Open Access</span>` : ""}
+                ${(p.authors || []).length ? `<span>${escapeHtml(p.authors.join(", "))}</span>` : ""}
+                ${p.venue ? `<span>· ${escapeHtml(p.venue)}</span>` : ""}
               </div>
-              <p class="d-result-snippet">${escapeHtml(n.excerpt)}</p>
-            </article>`).join("");
-      } else if (data.mode === "notes") {
-        $("noteResultsSlot").innerHTML = `<div class="d-empty">No matching study notes yet. Upload notes in <a href="/">Study Hub</a>.</div>`;
-      } else {
-        $("noteResultsSlot").innerHTML = "";
-      }
+            </article>`).join("")
+        : (data.mode === "scholar" ? `<div class="d-empty">No academic papers found. Try specific topic keywords.</div>` : "");
+
+      const notes = data.note_results || [];
+      $("noteResultsSlot").innerHTML = notes.length
+        ? `<div class="d-sec-label" style="margin:0.9rem 0 0.5rem;">From Your Study Notes</div>` + notes.map((n) => `
+            <article class="d-result-card">
+              <div class="d-cite-row"><span class="d-fav"><i class="bi bi-file-text"></i></span><span>${escapeHtml(n.filename)} · Page ${escapeHtml(n.page_number)} (${Math.round(Number(n.similarity || 0) * 100)}%)</span></div>
+              <p class="d-snippet">${escapeHtml(n.excerpt)}</p>
+            </article>`).join("")
+        : (data.mode === "notes" ? `<div class="d-empty">No matching notes yet. Upload notes in <a href="/#notes">Study Hub</a>.</div>` : "");
     }
 
     function renderChatThread() {
-      const container = $("chatThread");
+      const box = $("chatThread");
       if (!state.history.length) {
-        container.innerHTML = `<div class="d-empty">Ask a follow-up question below to keep chatting about these results!</div>`;
+        box.innerHTML = `<div class="d-empty">Ask a follow-up in any language below to continue chatting!</div>`;
         return;
       }
-      container.innerHTML = state.history.map((msg, idx) => {
-        if (msg.role === "user") {
-          return `<div class="d-chat-turn"><div class="d-bubble user">${escapeHtml(msg.content)}</div></div>`;
-        }
-        return `
-          <div class="d-chat-turn">
-            <div class="d-bubble ai">
-              <div class="d-ai-head" style="margin-bottom:0.35rem;">
-                <span class="d-ai-badge" style="font-size:0.78rem;"><i class="bi bi-stars"></i> SDA AI</span>
-                <div class="d-ai-actions">
-                  <button type="button" class="d-mini-btn chat-speak-btn" data-idx="${idx}"><i class="bi bi-volume-up-fill"></i> Listen</button>
-                  <button type="button" class="d-mini-btn chat-copy-btn" data-idx="${idx}"><i class="bi bi-clipboard"></i></button>
-                </div>
+      box.innerHTML = state.history.map((m, idx) => m.role === "user"
+        ? `<div class="d-chat-turn"><div class="d-bubble user">${escapeHtml(m.content)}</div></div>`
+        : `<div class="d-chat-turn"><div class="d-bubble ai">
+            <div class="d-ai-head" style="margin-bottom:0.35rem;">
+              <span class="d-ai-badge" style="font-size:0.78rem;"><i class="bi bi-stars"></i> SDA AI</span>
+              <div style="display:flex;gap:0.28rem;">
+                <button type="button" class="d-mini-btn chat-speak-btn" data-idx="${idx}"><i class="bi bi-volume-up-fill"></i> Listen</button>
+                <button type="button" class="d-mini-btn chat-copy-btn" data-idx="${idx}"><i class="bi bi-clipboard"></i></button>
               </div>
-              <div class="d-markdown">${renderMarkdown(msg.content)}</div>
             </div>
-          </div>`;
-      }).join("");
+            <div class="d-markdown">${renderMarkdown(m.content)}</div>
+          </div></div>`).join("");
     }
 
     async function runDiscovery(rawQuery, { mode = state.mode, resetChat = false } = {}) {
@@ -1172,18 +1166,19 @@
       state.busy = true;
       state.query = q;
       $("searchInput").value = q;
-      $("clearInputBtn").style.display = "inline-flex";
-      hideSuggestions();
+      $("suggestDropdown").classList.remove("open");
       document.body.classList.add("has-results");
+      window.scrollTo({ top: 0, behavior: "instant" });
       if (resetChat) state.history = [];
       renderLoadingSkeleton();
       renderChatThread();
 
+      const resolvedQuery = mode === "papers" && !/past paper|question paper|exam/i.test(q) ? `${q} exam question paper` : q;
       try {
-        const url = new URL(window.location.href);
-        url.searchParams.set("q", q);
-        url.searchParams.set("mode", mode);
-        window.history.replaceState({}, "", url.toString());
+        const u = new URL(window.location.href);
+        u.searchParams.set("q", q);
+        u.searchParams.set("mode", mode);
+        window.history.replaceState({}, "", u.toString());
       } catch {}
 
       try {
@@ -1192,22 +1187,20 @@
         const resp = await fetch("/api/discover", {
           method: "POST",
           headers: buildAiHeaders(),
-          body: JSON.stringify({ query: q, mode, history: state.history.slice(-6) }),
+          body: JSON.stringify({ query: resolvedQuery, mode: apiModeFor(mode), history: state.history.slice(-6) }),
           signal: controller.signal,
         });
         clearTimeout(t);
         const data = await resp.json();
-        if (!resp.ok) throw new Error(data.error || "Discovery request failed.");
+        if (!resp.ok) throw new Error(data.error || "Discovery failed.");
         renderResults(data);
+        saveRecentThread(q, data.total_sources);
         if (data.ai_overview) {
-          state.history = [
-            { role: "user", content: q },
-            { role: "assistant", content: data.ai_overview },
-          ];
+          state.history = [{ role: "user", content: q }, { role: "assistant", content: data.ai_overview }];
           renderChatThread();
         }
       } catch (err) {
-        $("aiOverviewSlot").innerHTML = `<div class="d-alert">${escapeHtml(err.message || "Search failed. Please try again.")}</div>`;
+        $("aiOverviewSlot").innerHTML = `<div class="d-alert">${escapeHtml(err.message || "Search failed.")}</div>`;
       } finally {
         state.busy = false;
       }
@@ -1219,8 +1212,6 @@
       state.busy = true;
       $("chatInput").value = "";
       document.body.classList.add("has-results");
-
-      // Optimistic user bubble + skeleton assistant reply
       state.history.push({ role: "user", content: msg });
       renderChatThread();
       const thinking = document.createElement("div");
@@ -1236,9 +1227,9 @@
           body: JSON.stringify({ query: msg, mode: "chat", history: state.history.slice(-8) }),
         });
         const data = await resp.json();
-        if (!resp.ok) throw new Error(data.error || "AI chat request failed.");
-        const reply = data.ai_overview || data.ai_error || "No response received.";
-        state.history.push({ role: "assistant", content: reply });
+        if (!resp.ok) throw new Error(data.error || "Chat request failed.");
+        if (data.memories_learned) showToast(`Saved ${data.memories_learned} new AI memory`);
+        state.history.push({ role: "assistant", content: data.ai_overview || data.ai_error || "No response received." });
         renderChatThread();
       } catch (err) {
         state.history.pop();
@@ -1255,55 +1246,85 @@
       e.preventDefault();
       runDiscovery($("searchInput").value, { resetChat: true });
     });
-
-    $("chatComposerForm").addEventListener("submit", (e) => {
-      e.preventDefault();
-      sendChatFollowUp($("chatInput").value);
+    $("searchInput").addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        runDiscovery($("searchInput").value, { resetChat: true });
+      }
     });
-
     $("searchInput").addEventListener("input", (e) => {
       const val = e.target.value;
-      $("clearInputBtn").style.display = val ? "inline-flex" : "none";
       clearTimeout(state.suggestTimer);
-      if (val.trim().length < 2) {
-        hideSuggestions();
-        return;
-      }
+      if (val.trim().length < 2) { $("suggestDropdown").classList.remove("open"); return; }
       state.suggestTimer = setTimeout(async () => {
         try {
           const resp = await fetch(`/api/discover/suggest?q=${encodeURIComponent(val.trim())}`);
           const data = await resp.json();
           const list = data.suggestions || [];
           const dd = $("suggestDropdown");
-          if (!list.length) { hideSuggestions(); return; }
+          if (!list.length) { dd.classList.remove("open"); return; }
           dd.innerHTML = list.map((s) => `<button type="button" class="d-suggest-item" data-s="${escapeHtml(s)}"><i class="bi bi-search"></i><span>${escapeHtml(s)}</span></button>`).join("");
           dd.classList.add("open");
-        } catch { hideSuggestions(); }
+        } catch { $("suggestDropdown").classList.remove("open"); }
       }, 200);
     });
-
-    $("clearInputBtn").addEventListener("click", () => {
+    $("scopeSelect").addEventListener("change", (e) => setActiveMode(e.target.value));
+    $("speedToggleBtn").addEventListener("click", () => {
+      state.speed = state.speed === "Fast" ? "Deep" : "Fast";
+      $("speedLabel").textContent = state.speed;
+      showToast(`Mode set to ${state.speed}`);
+    });
+    $("chatComposerForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      sendChatFollowUp($("chatInput").value);
+    });
+    $("modeTabs").addEventListener("click", (e) => {
+      const tab = e.target.closest(".d-mode-tab");
+      if (!tab) return;
+      setActiveMode(tab.dataset.mode);
+      if (state.query) runDiscovery(state.query, { mode: state.mode });
+    });
+    $("newThreadBtn").addEventListener("click", () => {
+      stopSpeech();
+      state.query = "";
+      state.history = [];
       $("searchInput").value = "";
-      $("clearInputBtn").style.display = "none";
-      hideSuggestions();
-      $("searchInput").focus();
+      document.body.classList.remove("has-results");
+      renderChatThread();
+      window.scrollTo({ top: 0, behavior: "instant" });
+      const u = new URL(window.location.href);
+      u.searchParams.delete("q");
+      u.searchParams.delete("mode");
+      window.history.replaceState({}, "", u.toString());
+    });
+    $("clearChatBtn").addEventListener("click", () => { stopSpeech(); state.history = []; renderChatThread(); });
+    $("themeToggleBtn").addEventListener("click", () => {
+      const next = document.documentElement.getAttribute("data-bs-theme") === "dark" ? "Light" : "Dark";
+      localStorage.setItem("sb_theme", next);
+      applyThemeAndPalette();
+    });
+    $("micBtn").addEventListener("click", () => {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) { showToast("Voice typing isn't supported on this browser."); return; }
+      const rec = new SR();
+      rec.lang = "en-IN";
+      $("micBtn").classList.add("is-listening");
+      rec.onresult = (ev) => {
+        const transcript = ev.results?.[0]?.[0]?.transcript || "";
+        if (transcript) runDiscovery(transcript, { resetChat: true });
+      };
+      rec.onerror = () => showToast("Could not hear audio. Please try again.");
+      rec.onend = () => $("micBtn").classList.remove("is-listening");
+      try { rec.start(); } catch { $("micBtn").classList.remove("is-listening"); }
     });
 
     document.addEventListener("click", (e) => {
       const sug = e.target.closest(".d-suggest-item");
-      if (sug) {
-        runDiscovery(sug.dataset.s, { resetChat: true });
-        return;
-      }
-      const chip = e.target.closest(".d-chip[data-q]");
-      if (chip) {
-        if (chip.classList.contains("followup-chip")) {
-          sendChatFollowUp(chip.dataset.q);
-        } else {
-          runDiscovery(chip.dataset.q, { resetChat: true });
-        }
-        return;
-      }
+      if (sug) { runDiscovery(sug.dataset.s, { resetChat: true }); return; }
+      const spark = e.target.closest(".d-spark-card, .d-thread-card");
+      if (spark && spark.dataset.q) { runDiscovery(spark.dataset.q, { resetChat: true }); return; }
+      const fchip = e.target.closest(".followup-chip");
+      if (fchip) { sendChatFollowUp(fchip.dataset.q); return; }
       const speakBtn = e.target.closest(".chat-speak-btn");
       if (speakBtn) {
         const turn = state.history[Number(speakBtn.dataset.idx)];
@@ -1316,70 +1337,17 @@
         if (turn) navigator.clipboard?.writeText(turn.content).then(() => showToast("Copied reply")).catch(() => {});
         return;
       }
-      if (!e.target.closest(".d-search-shell")) hideSuggestions();
-    });
-
-    $("modeTabs").addEventListener("click", (e) => {
-      const tab = e.target.closest(".d-mode-tab");
-      if (!tab) return;
-      setActiveMode(tab.dataset.mode);
-      if (state.query) runDiscovery(state.query, { mode: state.mode });
-    });
-
-    $("newChatBtn").addEventListener("click", () => {
-      stopSpeech();
-      state.query = "";
-      state.history = [];
-      $("searchInput").value = "";
-      $("clearInputBtn").style.display = "none";
-      document.body.classList.remove("has-results");
-      renderChatThread();
-      const url = new URL(window.location.href);
-      url.searchParams.delete("q");
-      url.searchParams.delete("mode");
-      window.history.replaceState({}, "", url.toString());
-      $("searchInput").focus();
-    });
-
-    $("clearChatBtn").addEventListener("click", () => {
-      stopSpeech();
-      state.history = [];
-      renderChatThread();
-    });
-
-    $("themeToggleBtn").addEventListener("click", () => {
-      const curr = document.documentElement.getAttribute("data-bs-theme") === "dark" ? "Light" : "Dark";
-      localStorage.setItem("sb_theme", curr);
-      applyThemeAndPalette();
-    });
-
-    // Voice Search Mic (Web Speech API)
-    $("micBtn").addEventListener("click", () => {
-      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (!SR) {
-        showToast("Voice typing isn't supported on this browser.");
-        return;
-      }
-      const rec = new SR();
-      rec.lang = "en-IN";
-      rec.interimResults = false;
-      $("micBtn").classList.add("is-listening");
-      rec.onresult = (ev) => {
-        const transcript = ev.results?.[0]?.[0]?.transcript || "";
-        if (transcript) runDiscovery(transcript, { resetChat: true });
-      };
-      rec.onerror = () => showToast("Could not hear audio. Please try again.");
-      rec.onend = () => $("micBtn").classList.remove("is-listening");
-      try { rec.start(); } catch { $("micBtn").classList.remove("is-listening"); }
+      if (!e.target.closest(".d-prompt-shell")) $("suggestDropdown").classList.remove("open");
     });
 
     // Init
     applyThemeAndPalette();
-    syncAiEngineBadge();
+    renderRecentThreads();
+    window.scrollTo({ top: 0, behavior: "instant" });
     const params = new URLSearchParams(window.location.search);
     const initialMode = params.get("mode");
     const initialQ = params.get("q");
-    if (initialMode && ["all", "chat", "web", "scholar", "notes"].includes(initialMode)) {
+    if (initialMode && ["all", "chat", "web", "scholar", "notes", "papers"].includes(initialMode)) {
       setActiveMode(initialMode);
     }
     if (initialQ) {

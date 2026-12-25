@@ -70,9 +70,7 @@ NAV_PAGES = [
     "AI Summary",
     "Generate Quiz",
     "Ask AI Tutor",
-    "Flashcards",
-    "Focus Studio",
-    "My Performance",
+    "Memories",
     "Settings",
 ]
 

@@ -2276,14 +2276,14 @@ body.sda-splash-active .sb-shell {
                   <div class="col-6 col-sm-4"><button class="btn btn-outline-secondary w-100 h-100 sb-qa-btn" data-go="AI Summary">📝 AI Summary</button></div>
                   <div class="col-6 col-sm-4"><button class="btn btn-outline-secondary w-100 h-100 sb-qa-btn" data-go="Generate Quiz">❓ Take a Quiz</button></div>
                   <div class="col-6 col-sm-4"><button class="btn btn-outline-secondary w-100 h-100 sb-qa-btn" data-go="Ask AI Tutor">💬 Ask AI Tutor</button></div>
-                  <div class="col-6 col-sm-4"><button class="btn btn-outline-secondary w-100 h-100 sb-qa-btn" data-go="Flashcards">🃏 Flashcards</button></div>
+                  <div class="col-6 col-sm-4"><button class="btn btn-outline-secondary w-100 h-100 sb-qa-btn" data-go="Memories">🧠 AI Memories</button></div>
                   <div class="col-6 col-sm-4"><button class="btn btn-outline-secondary w-100 h-100 sb-qa-btn" data-go="Study Studio">📖 Study Studio</button></div>
                 </div>
               </div>
             </div>
           </div>
 
-          <div class="row g-3">
+          <div class="row g-3 mb-4">
             <div class="col-lg-6">
               <h5 class="fw-bold mb-3">Recent Uploaded Notes</h5>
               <div id="dashRecentDocs"></div>
@@ -2291,6 +2291,72 @@ body.sda-splash-active .sb-shell {
             <div class="col-lg-6">
               <h5 class="fw-bold mb-3">Recent Quiz Activity</h5>
               <div id="dashRecentQuizzes"></div>
+            </div>
+          </div>
+
+          <!-- Embedded Performance Analytics (Dashboard-only, no separate tab) -->
+          <div class="mt-4 pt-3 border-top" id="dashPerformanceSection">
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+              <div>
+                <h5 class="fw-bold mb-0"><i class="bi bi-graph-up-arrow me-1 text-primary"></i> My Performance</h5>
+                <div class="small text-body-secondary">Quiz scores, subject accuracy, weak topics, and past explanations right on your Dashboard.</div>
+              </div>
+            </div>
+
+            <div class="row g-3 mb-3">
+              <div class="col-6 col-xl-3"><div class="sb-metric-card h-100"><div class="sb-metric-label">Average Score</div><div class="sb-metric-value" id="perfAvgScore">0%</div></div></div>
+              <div class="col-6 col-xl-3"><div class="sb-metric-card h-100"><div class="sb-metric-label">Highest Score</div><div class="sb-metric-value" id="perfHighScore">0%</div></div></div>
+              <div class="col-6 col-xl-3"><div class="sb-metric-card h-100"><div class="sb-metric-label">Quizzes Attempted</div><div class="sb-metric-value" id="perfTotalQuizzes">0</div></div></div>
+              <div class="col-6 col-xl-3"><div class="sb-metric-card h-100"><div class="sb-metric-label">Overall Accuracy</div><div class="sb-metric-value" id="perfAccuracy">0%</div></div></div>
+            </div>
+
+            <div id="perfEmptyState" class="alert alert-info d-none mb-0">
+              No quiz attempts recorded yet. Complete a quiz to unlock performance charts and weak-topic insights here.
+            </div>
+
+            <div id="perfContentArea" class="d-none">
+              <div class="row g-3 mb-4">
+                <div class="col-lg-6">
+                  <div class="sb-card h-100">
+                    <h6 class="fw-bold mb-3">Quiz Score History</h6>
+                    <canvas id="perfLineChart" height="220"></canvas>
+                  </div>
+                </div>
+                <div class="col-lg-6">
+                  <div class="sb-card h-100">
+                    <h6 class="fw-bold mb-3">Subject / Document Performance</h6>
+                    <canvas id="perfBarChart" height="220"></canvas>
+                  </div>
+                </div>
+              </div>
+
+              <h6 class="fw-bold mb-2">Weak-Topic Analysis &amp; Revision Recommendations</h6>
+              <div id="perfWeakTopics" class="mb-4"></div>
+
+              <div class="sb-card mb-4">
+                <h6 class="fw-bold mb-3">Quiz Attempt History</h6>
+                <div class="table-responsive">
+                  <table class="table table-hover align-middle mb-0">
+                    <thead>
+                      <tr>
+                        <th>Quiz Name</th>
+                        <th>Document</th>
+                        <th>Difficulty</th>
+                        <th>Correct</th>
+                        <th>Score (%)</th>
+                        <th>Completed (UTC)</th>
+                      </tr>
+                    </thead>
+                    <tbody id="perfHistoryTbody"></tbody>
+                  </table>
+                </div>
+              </div>
+
+              <div class="sb-card">
+                <h6 class="fw-bold mb-3">Detailed Result Review</h6>
+                <select class="form-select sb-animated-select mb-3" id="perfAttemptSelect"></select>
+                <div id="perfAttemptDetails"></div>
+              </div>
             </div>
           </div>
         </section>
@@ -2568,178 +2634,73 @@ body.sda-splash-active .sb-shell {
           </div>
         </section>
 
-        <!-- View 6: Flashcards -->
-        <section class="sb-view d-none" data-view="Flashcards">
+        <!-- View 6: AI Memories (Separate section for behavior, thinking style & language memory) -->
+        <section class="sb-view d-none" data-view="Memories">
           <div class="sb-hero-card mb-4">
-            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
               <div>
-                <h2 class="fw-bold mb-1">Active Recall Flashcards</h2>
-                <p class="mb-0 opacity-90">Turn your uploaded lecture notes into 3D flip-cards with spaced-repetition confidence tracking.</p>
+                <h2 class="fw-bold mb-1">🧠 AI Memories</h2>
+                <p class="mb-0 opacity-90">Teach SDA how you think, learn, and communicate. Your memories personalize AI Tutor, Discovery, and AI Chat in every language.</p>
               </div>
-              <span class="sb-hero-pill" id="fcDiffBadge">✨ Prompt-Adaptive AI</span>
-            </div>
-          </div>
-
-          <div class="sb-card mb-4">
-            <div class="row g-3 align-items-end mb-3">
-              <div class="col-xl-3 col-lg-12">
-                <label class="form-label fw-semibold" for="fcDocSelect">Source Note</label>
-                <select class="form-select sb-animated-select" id="fcDocSelect"></select>
-              </div>
-              <div class="col-xl-5 col-md-6">
-                <label class="form-label fw-semibold">Card Focus</label>
-                <div class="sb-seg-group sb-seg-2 d-grid gap-1" id="fcModePills"></div>
-              </div>
-              <div class="col-xl-2 col-md-3">
-                <label class="form-label fw-semibold">Cards</label>
-                <div class="sb-seg-group sb-seg-3 d-grid gap-1" id="fcCountPills"></div>
-              </div>
-              <div class="col-xl-2 col-md-3">
-                <button type="button" class="btn btn-primary w-100 text-nowrap" id="fcBuildBtn">✨ Build Deck</button>
+              <div class="form-check form-switch bg-white bg-opacity-25 rounded-pill px-3 py-2 m-0 d-flex align-items-center gap-2">
+                <input class="form-check-input m-0" type="checkbox" role="switch" id="autoMemoryToggle" checked />
+                <label class="form-check-label small fw-semibold text-white" for="autoMemoryToggle">Auto-learn from chats</label>
               </div>
             </div>
-            <div>
-              <label class="form-label fw-semibold" for="fcCustomPrompt">Prompt / Depth Instruction <span class="text-body-secondary fw-normal">(optional)</span></label>
-              <input type="text" class="form-control" id="fcCustomPrompt" placeholder="e.g. Simple beginner flashcards, or advanced technical formulas..." />
-            </div>
-          </div>
-
-          <div id="flashcardsArea"></div>
-        </section>
-
-        <!-- View 7: Focus Studio -->
-        <section class="sb-view d-none" data-view="Focus Studio">
-          <div class="sb-hero-card mb-4">
-            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
-              <div>
-                <h2 class="fw-bold mb-1">Focus Studio &amp; Study Planner</h2>
-                <p class="mb-0 opacity-90">Stay locked in with a live Pomodoro countdown, adaptive weak-topic checklist, and instant cheat sheets.</p>
-              </div>
-              <span class="sb-hero-pill" id="focusDiffBadge">✨ Prompt-Adaptive AI</span>
-            </div>
-          </div>
-
-          <div class="row g-4 mb-4">
-            <div class="col-lg-5">
-              <div class="sb-card h-100">
-                <h5 class="fw-bold mb-3">⏱️ Pomodoro Focus Timer</h5>
-                <div class="d-flex flex-wrap gap-2 mb-3" id="focusPresetPills"></div>
-                <div class="sb-timer-box mb-3">
-                  <div class="sb-metric-label" id="focusTimerStatus">Deep Focus (25m) · Ready</div>
-                  <div class="sb-timer-digits" id="focusTimerDisplay">25:00</div>
-                </div>
-                <div class="progress mb-3" style="height: 8px;">
-                  <div class="progress-bar" id="focusProgressBar" style="width: 0%;"></div>
-                </div>
-                <div class="d-flex justify-content-between small mb-3">
-                  <span>Completed Sessions Today</span>
-                  <strong id="focusSessionsCount">0</strong>
-                </div>
-                <div class="d-flex gap-2">
-                  <button type="button" class="btn btn-primary flex-fill" id="focusStartBtn">▶ Start</button>
-                  <button type="button" class="btn btn-outline-secondary flex-fill" id="focusPauseBtn" disabled>⏸ Pause</button>
-                  <button type="button" class="btn btn-outline-secondary flex-fill" id="focusResetBtn">⏹ Reset</button>
-                </div>
-              </div>
-            </div>
-
-            <div class="col-lg-7">
-              <div class="sb-card h-100">
-                <h5 class="fw-bold mb-3">✅ Today's Adaptive Study Plan</h5>
-                <form class="input-group mb-3" id="plannerAddForm">
-                  <input type="text" class="form-control" id="plannerTaskInput" placeholder="Add a study goal (e.g., Revise Lecture 4 formulas)..." />
-                  <button type="submit" class="btn btn-primary px-3">+ Add</button>
-                </form>
-                <div id="plannerTasksList" class="d-flex flex-column gap-2"></div>
-                <div class="small text-body-secondary mt-3" id="plannerSummaryCount">Completed: 0/0 study tasks</div>
-              </div>
-            </div>
-          </div>
-
-          <div class="sb-card">
-            <h5 class="fw-bold mb-3">📌 Instant Cheat-Sheet Extractor</h5>
-            <div class="row g-2 align-items-end mb-2">
-              <div class="col-md-9">
-                <label class="form-label fw-semibold" for="cheatDocSelect">Select Note for Cheat Sheet</label>
-                <select class="form-select sb-animated-select" id="cheatDocSelect"></select>
-              </div>
-              <div class="col-md-3">
-                <button type="button" class="btn btn-primary w-100" id="extractCheatBtn">Extract Cheat Sheet</button>
-              </div>
-            </div>
-            <div class="mb-3">
-              <input type="text" class="form-control" id="cheatCustomPrompt" placeholder="Optional prompt (e.g. Simple overview for beginners, or advanced formulas only)..." />
-            </div>
-            <div class="d-flex justify-content-end mb-2 d-none" id="cheatVoiceBar">
-              <button type="button" class="btn btn-sm btn-outline-primary rounded-pill sb-voice-btn" id="voiceCheatBtn">
-                <i class="bi bi-volume-up-fill"></i> Voice Response
-              </button>
-            </div>
-            <div id="cheatResultBox" class="d-none border rounded-3 p-3 sb-markdown-body"></div>
-          </div>
-        </section>
-
-        <!-- View 8: My Performance -->
-        <section class="sb-view d-none" data-view="My Performance">
-          <div class="sb-hero-card mb-4">
-            <h2 class="fw-bold mb-1">My Learning Performance</h2>
-            <p class="mb-0 opacity-90">Track quiz scores, subject accuracy, weak topics needing revision, and review past quiz explanations.</p>
           </div>
 
           <div class="row g-3 mb-4">
-            <div class="col-6 col-xl-3"><div class="sb-metric-card h-100"><div class="sb-metric-label">Average Score</div><div class="sb-metric-value" id="perfAvgScore">0%</div></div></div>
-            <div class="col-6 col-xl-3"><div class="sb-metric-card h-100"><div class="sb-metric-label">Highest Score</div><div class="sb-metric-value" id="perfHighScore">0%</div></div></div>
-            <div class="col-6 col-xl-3"><div class="sb-metric-card h-100"><div class="sb-metric-label">Quizzes Attempted</div><div class="sb-metric-value" id="perfTotalQuizzes">0</div></div></div>
-            <div class="col-6 col-xl-3"><div class="sb-metric-card h-100"><div class="sb-metric-label">Overall Accuracy</div><div class="sb-metric-value" id="perfAccuracy">0%</div></div></div>
+            <div class="col-6 col-md-4"><div class="sb-metric-card h-100"><div class="sb-metric-label">Saved Memories</div><div class="sb-metric-value" id="memTotalCount">0</div></div></div>
+            <div class="col-6 col-md-4"><div class="sb-metric-card h-100"><div class="sb-metric-label">Active in AI</div><div class="sb-metric-value" id="memActiveCount">0</div></div></div>
+            <div class="col-12 col-md-4"><div class="sb-metric-card h-100"><div class="sb-metric-label">Languages</div><div class="sb-metric-value" style="font-size:1.15rem;">All Supported</div></div></div>
           </div>
 
-          <div id="perfEmptyState" class="alert alert-info d-none">
-            No quiz attempts recorded yet. Complete a quiz to unlock performance charts and weak-topic insights.
+          <div class="sb-card mb-4">
+            <h5 class="fw-bold mb-2">Add a Memory</h5>
+            <p class="small text-body-secondary mb-3">Tell the AI how to adapt to your behavior, thinking style, preferred language, or study goals.</p>
+            <form id="addMemoryForm" class="row g-2">
+              <div class="col-md-4">
+                <label class="form-label small fw-semibold" for="memCategory">Category</label>
+                <select class="form-select" id="memCategory">
+                  <option value="behavior">Behavior &amp; Tone</option>
+                  <option value="thinking">Thinking Style</option>
+                  <option value="language">Preferred Language</option>
+                  <option value="goal">Study / Exam Goal</option>
+                  <option value="topic">Topic Focus</option>
+                  <option value="note">Personal Note</option>
+                </select>
+              </div>
+              <div class="col-md-8">
+                <label class="form-label small fw-semibold" for="memTitle">Short Title (optional)</label>
+                <input type="text" class="form-control" id="memTitle" placeholder="e.g., Step-by-step learner" maxlength="80" />
+              </div>
+              <div class="col-12">
+                <label class="form-label small fw-semibold" for="memContent">What should the AI remember?</label>
+                <textarea class="form-control" id="memContent" rows="2" maxlength="500" placeholder="e.g., Always explain complex topics with simple analogies and respond in Hinglish or Gujarati when I write in it."></textarea>
+              </div>
+              <div class="col-12 d-flex flex-wrap align-items-center justify-content-between gap-2 mt-2">
+                <div class="d-flex flex-wrap gap-1">
+                  <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill mem-preset-btn" data-cat="thinking" data-title="Step-by-Step Thinker" data-content="Break down every complex concept into clear numbered steps with reasoning.">Step-by-step</button>
+                  <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill mem-preset-btn" data-cat="behavior" data-title="Concise Bullet Answers" data-content="Keep explanations concise and scannable with bullet points and highlighted key formulas.">Concise bullets</button>
+                  <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill mem-preset-btn" data-cat="language" data-title="Hindi / Hinglish Support" data-content="When I ask in Hindi or Hinglish, reply fluently and accurately in that exact style.">Hindi / Hinglish</button>
+                  <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill mem-preset-btn" data-cat="language" data-title="Gujarati Support" data-content="When I ask in Gujarati, reply naturally and accurately in Gujarati with technical terms preserved.">Gujarati</button>
+                  <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill mem-preset-btn" data-cat="thinking" data-title="Real-World Analogies" data-content="Always include an everyday real-world example or analogy before formal definitions.">Analogies</button>
+                </div>
+                <button type="submit" class="btn btn-primary rounded-pill px-4" id="saveMemoryBtn">
+                  <i class="bi bi-plus-lg me-1"></i>Save Memory
+                </button>
+              </div>
+            </form>
           </div>
 
-          <div id="perfContentArea" class="d-none">
-            <div class="row g-3 mb-4">
-              <div class="col-lg-6">
-                <div class="sb-card h-100">
-                  <h5 class="fw-bold mb-3">Quiz Score History</h5>
-                  <canvas id="perfLineChart" height="220"></canvas>
-                </div>
-              </div>
-              <div class="col-lg-6">
-                <div class="sb-card h-100">
-                  <h5 class="fw-bold mb-3">Subject / Document Performance</h5>
-                  <canvas id="perfBarChart" height="220"></canvas>
-                </div>
-              </div>
+          <div class="sb-card">
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+              <h5 class="fw-bold mb-0">Your Saved Memories</h5>
+              <button type="button" class="btn btn-sm btn-outline-danger rounded-pill" id="clearAllMemoriesBtn">
+                <i class="bi bi-trash3 me-1"></i>Clear All
+              </button>
             </div>
-
-            <h5 class="fw-bold mb-2">Weak-Topic Analysis &amp; Revision Recommendations</h5>
-            <div id="perfWeakTopics" class="mb-4"></div>
-
-            <div class="sb-card mb-4">
-              <h5 class="fw-bold mb-3">Quiz Attempt History</h5>
-              <div class="table-responsive">
-                <table class="table table-hover align-middle mb-0">
-                  <thead>
-                    <tr>
-                      <th>Quiz Name</th>
-                      <th>Document</th>
-                      <th>Difficulty</th>
-                      <th>Correct</th>
-                      <th>Score (%)</th>
-                      <th>Completed (UTC)</th>
-                    </tr>
-                  </thead>
-                  <tbody id="perfHistoryTbody"></tbody>
-                </table>
-              </div>
-            </div>
-
-            <div class="sb-card">
-              <h5 class="fw-bold mb-3">Detailed Result Review</h5>
-              <select class="form-select sb-animated-select mb-3" id="perfAttemptSelect"></select>
-              <div id="perfAttemptDetails"></div>
-            </div>
+            <div id="memoriesList"></div>
           </div>
         </section>
 
@@ -3153,9 +3114,7 @@ body.sda-splash-active .sb-shell {
     "AI Summary": "📝",
     "Generate Quiz": "❓",
     "Ask AI Tutor": "💬",
-    Flashcards: "🃏",
-    "Focus Studio": "⏱️",
-    "My Performance": "📊",
+    Memories: "🧠",
     Settings: "⚙️",
   };
 
@@ -4168,12 +4127,14 @@ body.sda-splash-active .sb-shell {
     const oc = bootstrap.Offcanvas.getInstance(offcanvasEl);
     if (oc) oc.hide();
 
-    if (pageName === "Dashboard") await refreshDashboard();
+    if (pageName === "Dashboard") {
+      await refreshDashboard();
+      loadPerformance().catch(() => {});
+    }
     if (pageName === "Study Studio") await loadStudyStudio();
     if (pageName === "Upload Notes") renderDocumentLibrary();
     if (pageName === "Ask AI Tutor") await loadTutorHistory();
-    if (pageName === "Focus Studio") await ensurePlannerLoaded();
-    if (pageName === "My Performance") await loadPerformance();
+    if (pageName === "Memories") await loadMemories();
     if (pageName === "Settings") await loadSettingsView();
   }
 
@@ -4471,18 +4432,32 @@ body.sda-splash-active .sb-shell {
         const f = filesToUpload[i];
         const basePct = (i / total) * 100;
         const slicePct = 100 / total;
-        if (statusMsg) statusMsg.textContent = `File ${i + 1}/${total}: Uploading ${f.name}...`;
-
-        const { status, data } = await uploadSingleFileWithProgress(f, (ratio) => {
-          const pct = Math.min(98, Math.round(basePct + ratio * slicePct * 0.45));
-          if (progressBar) progressBar.style.width = `${Math.max(5, pct)}%`;
-          if (statusMsg) {
-            statusMsg.textContent =
-              ratio >= 0.99
-                ? `File ${i + 1}/${total}: Extracting & indexing chunks for ${f.name}...`
-                : `File ${i + 1}/${total}: Uploading ${f.name} (${Math.round(ratio * 100)}%)...`;
+        const sizeMb = (f.size / (1024 * 1024)).toFixed(1);
+        const startMs = Date.now();
+        if (statusMsg) statusMsg.textContent = `File ${i + 1}/${total}: Uploading ${f.name} (${sizeMb} MB)...`;
+        const tick = setInterval(() => {
+          const secs = Math.floor((Date.now() - startMs) / 1000);
+          if (statusMsg && secs >= 2 && statusMsg.textContent.includes("Indexing")) {
+            statusMsg.textContent = `File ${i + 1}/${total}: Indexing ${f.name} (${sizeMb} MB) in parallel… ${secs}s`;
           }
-        });
+        }, 1000);
+
+        let result;
+        try {
+          result = await uploadSingleFileWithProgress(f, (ratio) => {
+            const pct = Math.min(98, Math.round(basePct + ratio * slicePct * 0.45));
+            if (progressBar) progressBar.style.width = `${Math.max(5, pct)}%`;
+            if (statusMsg) {
+              statusMsg.textContent =
+                ratio >= 0.99
+                  ? `File ${i + 1}/${total}: Indexing ${f.name} (${sizeMb} MB) in parallel…`
+                  : `File ${i + 1}/${total}: Uploading ${f.name} (${Math.round(ratio * 100)}% of ${sizeMb} MB)...`;
+            }
+          });
+        } finally {
+          clearInterval(tick);
+        }
+        const { status, data } = result;
 
         if (progressBar) progressBar.style.width = `${Math.round(((i + 1) / total) * 100)}%`;
         if (data.documents) {
@@ -5999,8 +5974,8 @@ body.sda-splash-active .sb-shell {
       showToast("Chat history cleared.", "info");
     });
 
-    // Flashcards
-    document.getElementById("fcBuildBtn").addEventListener("click", buildFlashcards);
+    // Flashcards (removed from UI; kept null-safe)
+    document.getElementById("fcBuildBtn")?.addEventListener("click", buildFlashcards);
 
     // Study Studio & Command Palette
     document.getElementById("studioDocSelect").addEventListener("change", (e) => loadStudyStudio(e.target.value));
@@ -6047,20 +6022,20 @@ body.sda-splash-active .sb-shell {
       }
     });
 
-    // Focus Studio
-    document.getElementById("focusStartBtn").addEventListener("click", startFocusTimer);
-    document.getElementById("focusPauseBtn").addEventListener("click", pauseFocusTimer);
-    document.getElementById("focusResetBtn").addEventListener("click", resetFocusTimer);
-    document.getElementById("plannerAddForm").addEventListener("submit", (e) => {
+    // Focus Studio (removed from UI; kept null-safe)
+    document.getElementById("focusStartBtn")?.addEventListener("click", startFocusTimer);
+    document.getElementById("focusPauseBtn")?.addEventListener("click", pauseFocusTimer);
+    document.getElementById("focusResetBtn")?.addEventListener("click", resetFocusTimer);
+    document.getElementById("plannerAddForm")?.addEventListener("submit", (e) => {
       e.preventDefault();
       const input = document.getElementById("plannerTaskInput");
-      if (input.value.trim()) {
+      if (input && input.value.trim()) {
         state.plannerTasks.push({ title: input.value.trim(), tag: "Custom", done: false });
         input.value = "";
         renderPlannerTasks();
       }
     });
-    document.getElementById("plannerTasksList").addEventListener("change", (e) => {
+    document.getElementById("plannerTasksList")?.addEventListener("change", (e) => {
       if (e.target.classList.contains("planner-cb")) {
         const idx = Number(e.target.dataset.tidx);
         const checked = e.target.checked;
@@ -6071,14 +6046,101 @@ body.sda-splash-active .sb-shell {
           labelSpan.classList.toggle("text-body-secondary", checked);
         }
         const done = state.plannerTasks.filter((t) => t.done).length;
-        document.getElementById("plannerSummaryCount").textContent = `Completed: ${done}/${state.plannerTasks.length} study tasks`;
+        const countEl = document.getElementById("plannerSummaryCount");
+        if (countEl) countEl.textContent = `Completed: ${done}/${state.plannerTasks.length} study tasks`;
       }
     });
-    document.getElementById("extractCheatBtn").addEventListener("click", extractCheatSheet);
+    document.getElementById("extractCheatBtn")?.addEventListener("click", extractCheatSheet);
 
-    // Performance Attempt Selector
-    document.getElementById("perfAttemptSelect").addEventListener("change", (e) => {
+    // Performance Attempt Selector (now inside Dashboard)
+    document.getElementById("perfAttemptSelect")?.addEventListener("change", (e) => {
       loadAttemptDetail(e.target.value);
+    });
+
+    // AI Memories Section Handlers
+    document.getElementById("addMemoryForm")?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const contentEl = document.getElementById("memContent");
+      const titleEl = document.getElementById("memTitle");
+      const catEl = document.getElementById("memCategory");
+      const content = (contentEl?.value || "").trim();
+      if (!content) return showToast("Please enter something for the AI to remember.", "warning");
+      try {
+        await apiFetch("/api/memories", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ content, title: (titleEl?.value || "").trim(), category: catEl?.value || "behavior" }),
+        });
+        if (contentEl) contentEl.value = "";
+        if (titleEl) titleEl.value = "";
+        showToast("AI Memory saved!", "success");
+        await loadMemories();
+      } catch (err) {
+        showToast(err.message, "danger");
+      }
+    });
+
+    document.getElementById("autoMemoryToggle")?.addEventListener("change", async (e) => {
+      try {
+        await apiFetch("/api/memories/settings", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ auto_memory_enabled: e.target.checked }),
+        });
+        showToast(e.target.checked ? "Auto-learning AI Memory enabled." : "Auto-learning paused.", "info");
+      } catch (err) {
+        showToast(err.message, "danger");
+      }
+    });
+
+    document.getElementById("clearAllMemoriesBtn")?.addEventListener("click", async () => {
+      try {
+        await apiFetch("/api/memories", { method: "DELETE" });
+        showToast("All memories cleared.", "info");
+        await loadMemories();
+      } catch (err) {
+        showToast(err.message, "danger");
+      }
+    });
+
+    document.addEventListener("click", async (e) => {
+      const preset = e.target.closest(".mem-preset-btn");
+      if (preset) {
+        const cat = document.getElementById("memCategory");
+        const title = document.getElementById("memTitle");
+        const content = document.getElementById("memContent");
+        if (cat) cat.value = preset.dataset.cat || "behavior";
+        if (title) title.value = preset.dataset.title || "";
+        if (content) content.value = preset.dataset.content || "";
+        content?.focus();
+        return;
+      }
+      const delMem = e.target.closest(".mem-delete-btn");
+      if (delMem) {
+        try {
+          await apiFetch(`/api/memories/${encodeURIComponent(delMem.dataset.memId)}`, { method: "DELETE" });
+          showToast("Memory deleted.", "info");
+          await loadMemories();
+        } catch (err) {
+          showToast(err.message, "danger");
+        }
+      }
+    });
+
+    document.addEventListener("change", async (e) => {
+      const toggle = e.target.closest(".mem-toggle-input");
+      if (toggle) {
+        try {
+          await apiFetch(`/api/memories/${encodeURIComponent(toggle.dataset.memId)}`, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ is_active: toggle.checked }),
+          });
+          await loadMemories();
+        } catch (err) {
+          showToast(err.message, "danger");
+        }
+      }
     });
 
     // ------------------------------------------------------------------
@@ -6529,10 +6591,6 @@ body.sda-splash-active .sb-shell {
 
       renderSidebarControls();
       renderQuizConfigPills();
-      renderFlashcardPills();
-      renderFocusPresets();
-      renderFlashcardsArea();
-      updateFocusUI();
       populateDocumentSelects();
       applyUiScale(state.uiScale);
       applyTheme(state.theme);
@@ -6543,12 +6601,14 @@ body.sda-splash-active .sb-shell {
       state.dashboard = boot.dashboard || {};
       state.dashboardDirty = false;
       renderDashboard(state.dashboard);
+      loadPerformance().catch(() => {});
 
       // Deep-link support from /discover page (both web and Android APK)
       const hashMap = {
         "#notes": "Upload Notes",
         "#quiz": "Generate Quiz",
         "#tutor": "Ask AI Tutor",
+        "#memories": "Memories",
         "#settings": "Settings",
       };
       const targetView = hashMap[(window.location.hash || "").toLowerCase()];
@@ -6562,6 +6622,59 @@ body.sda-splash-active .sb-shell {
       }
     } catch (err) {
       showToast(`Failed to initialize SDA: Study & Discovery AI: ${err.message}`, "danger");
+    }
+  }
+
+  async function loadMemories() {
+    const listEl = document.getElementById("memoriesList");
+    if (listEl) listEl.innerHTML = renderSkeletonCards(2);
+    try {
+      const data = await apiFetch("/api/memories");
+      const items = data.memories || [];
+      const totalEl = document.getElementById("memTotalCount");
+      const activeEl = document.getElementById("memActiveCount");
+      const autoEl = document.getElementById("autoMemoryToggle");
+      if (totalEl) totalEl.textContent = String(data.total ?? items.length);
+      if (activeEl) activeEl.textContent = String(data.active_count ?? items.filter((m) => m.is_active).length);
+      if (autoEl && typeof data.auto_memory_enabled === "boolean") autoEl.checked = data.auto_memory_enabled;
+      if (!listEl) return;
+      if (!items.length) {
+        listEl.innerHTML = `<div class="sda-empty-state">
+          <div class="sda-empty-icon"><i class="bi bi-stars"></i></div>
+          <div class="fw-bold mb-1">No AI memories yet</div>
+          <div class="small text-body-secondary">Add a preference above or just chat naturally in Discover &amp; AI Tutor — SDA learns your language and thinking style automatically!</div>
+        </div>`;
+        return;
+      }
+      const catLabels = {
+        behavior: "Behavior",
+        thinking: "Thinking Style",
+        language: "Language",
+        goal: "Goal",
+        topic: "Topic",
+        note: "Note",
+      };
+      listEl.innerHTML = items.map((m) => `
+        <div class="border rounded-3 p-3 mb-2 d-flex align-items-start justify-content-between gap-3 ${m.is_active ? "" : "opacity-50"}">
+          <div class="min-w-0 flex-grow-1">
+            <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+              <span class="badge text-bg-primary rounded-pill">${escapeHtml(catLabels[m.category] || m.category)}</span>
+              <span class="badge ${m.source === "auto" ? "text-bg-warning" : "text-bg-secondary"} rounded-pill">${m.source === "auto" ? "Auto-learned" : "Manual"}</span>
+              ${m.title ? `<strong class="small">${escapeHtml(m.title)}</strong>` : ""}
+            </div>
+            <div class="small" style="overflow-wrap:anywhere;">${escapeHtml(m.content)}</div>
+          </div>
+          <div class="d-flex align-items-center gap-2 flex-shrink-0">
+            <div class="form-check form-switch m-0">
+              <input class="form-check-input mem-toggle-input" type="checkbox" role="switch" data-mem-id="${escapeHtml(m.id)}" ${m.is_active ? "checked" : ""} title="Enable or pause this memory" />
+            </div>
+            <button type="button" class="btn btn-sm btn-outline-danger rounded-circle mem-delete-btn" data-mem-id="${escapeHtml(m.id)}" title="Delete memory" aria-label="Delete memory">
+              <i class="bi bi-trash3"></i>
+            </button>
+          </div>
+        </div>`).join("");
+    } catch (err) {
+      if (listEl) listEl.innerHTML = `<div class="alert alert-danger mb-0">${escapeHtml(err.message)}</div>`;
     }
   }
 

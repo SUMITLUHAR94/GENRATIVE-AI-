@@ -347,6 +347,7 @@ class DiscoveryService:
         web_results: list[dict[str, str]],
         scholar_results: list[dict[str, Any]],
         note_results: list[dict[str, Any]],
+        memory_context: str = "",
     ) -> tuple[str, str, str]:
         """Return (ai_markdown, provider_label, error_message)."""
         cfg = _request_ai_config_var.get()
@@ -387,8 +388,10 @@ class DiscoveryService:
         prompt_parts = [
             "You are SDA (Study & Discovery AI), an expert study assistant and web discovery copilot.",
             mode_instruction,
-            "Match the language of the user's query (English, Hindi, Gujarati, etc.). Use clean Markdown (headings, bullets, code blocks if useful). Do not invent URLs.",
+            "Match the language of the user's query accurately (English, Hindi, Gujarati, Marathi, Tamil, Telugu, Bengali, Spanish, French, Arabic, Hinglish, etc.). Use clean Markdown (headings, bullets, code blocks if useful). Do not invent URLs.",
         ]
+        if memory_context.strip():
+            prompt_parts.append(memory_context.strip())
         if history_lines:
             prompt_parts.append("Recent conversation:\n" + "\n".join(history_lines))
         if context_lines:
@@ -409,6 +412,7 @@ class DiscoveryService:
         query: str,
         mode: str = "all",
         history: list[dict[str, str]] | None = None,
+        memory_context: str = "",
     ) -> dict[str, Any]:
         started = time.perf_counter()
         clean_query = query.strip()[:500]
@@ -454,6 +458,7 @@ class DiscoveryService:
             web_results=web_results,
             scholar_results=scholar_results,
             note_results=note_results,
+            memory_context=memory_context,
         )
 
         return {
