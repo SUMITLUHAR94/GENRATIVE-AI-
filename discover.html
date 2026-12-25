@@ -1238,7 +1238,7 @@
           navigator.clipboard?.writeText(state.lastOverview).then(() => showToast("Copied AI Overview")).catch(() => {});
         });
       } else if (data.ai_error) {
-        $("aiOverviewSlot").innerHTML = `<div class="d-alert"><i class="bi bi-info-circle me-1"></i> ${escapeHtml(data.ai_error)} <a href="/?open=ai" style="font-weight:700;margin-left:4px;">Connect AI →</a></div>`;
+        $("aiOverviewSlot").innerHTML = `<div class="d-alert"><i class="bi bi-info-circle me-1"></i> ${escapeHtml(data.ai_error)}</div>`;
       } else {
         $("aiOverviewSlot").innerHTML = "";
       }

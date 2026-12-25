@@ -172,9 +172,14 @@ def test_settings_view_has_no_api_key_input_and_modals_exist():
     settings_html = m.group(1)
     assert 'type="password"' not in settings_html
     assert "settingsGeminiKeyInput" not in settings_html
-    assert "Account &amp; AI Engine" in settings_html
+    assert "Account &amp; Sync" in settings_html
     assert 'id="authModal"' in html
-    assert 'id="freeAiModal"' in html
+    assert 'id="freeAiModal"' not in html
+    assert "Connect Free AI" not in html
+    assert "freeAiKeyInput" not in html
+    assert "openFreeAiModalBtn" not in html
+    assert ".min-w-0" in html
+    assert "grid-template-columns: auto minmax(0, 1fr) auto;" in html
     assert "Continue with Google" in html
     assert "Phone OTP" not in html
     assert "authEmailPane" not in html

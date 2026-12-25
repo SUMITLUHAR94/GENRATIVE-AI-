@@ -2074,29 +2074,6 @@ body.sda-splash-active .sb-shell {
       height: 52px;
       font-size: 1.25rem;
     }
-    .sda-provider-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
-      gap: 0.65rem;
-    }
-    .sda-provider-card {
-      text-align: left;
-      border: 1px solid var(--bs-border-color);
-      border-radius: 0.85rem;
-      padding: 0.75rem 0.85rem;
-      background: var(--bs-body-bg);
-      color: inherit;
-      transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
-      cursor: pointer;
-    }
-    .sda-provider-card:hover {
-      border-color: rgba(var(--bs-primary-rgb), 0.55);
-    }
-    .sda-provider-card.active {
-      border-color: var(--bs-primary);
-      background: rgba(var(--bs-primary-rgb), 0.08);
-      box-shadow: 0 0 0 2px rgba(var(--bs-primary-rgb), 0.16);
-    }
     .sda-access-box {
       font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
       font-size: 0.84rem;
@@ -2127,9 +2104,6 @@ body.sda-splash-active .sb-shell {
         min-height: 36px;
         padding-left: 0.55rem !important;
         padding-right: 0.55rem !important;
-      }
-      .sda-provider-grid {
-        grid-template-columns: 1fr;
       }
     }
 
@@ -2469,14 +2443,72 @@ body.sda-splash-active .sb-shell {
     .sda-disc-bubble { max-width: 88%; padding: 0.68rem 0.95rem; border-radius: 1.1rem; font-size: 0.92rem; line-height: 1.5; }
     .sda-disc-bubble.user { margin-left: auto; background: var(--sb-hero-grad); color: #fff; border-bottom-right-radius: 0.35rem; }
     .sda-disc-bubble.ai { background: var(--bs-tertiary-bg); border-bottom-left-radius: 0.35rem; }
-    .sda-sched-block { display: flex; align-items: center; gap: 0.7rem; padding: 0.5rem 0.7rem; border-radius: 0.7rem; border-left: 4px solid var(--bs-primary); background: var(--bs-tertiary-bg); font-size: 0.86rem; }
+    .sda-sched-block {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 0.65rem;
+      width: 100%;
+      max-width: 100%;
+      box-sizing: border-box;
+      overflow: hidden;
+      padding: 0.55rem 0.72rem;
+      border-radius: 0.75rem;
+      border-left: 4px solid var(--bs-primary);
+      background: var(--bs-tertiary-bg);
+      font-size: 0.86rem;
+    }
     .sda-sched-block[data-type="college"] { border-left-color: #2563eb; }
     .sda-sched-block[data-type="break"] { border-left-color: #16a34a; opacity: 0.88; }
     .sda-sched-block[data-type="revision"] { border-left-color: #d97706; }
     .sda-sched-block[data-type="other"] { border-left-color: #6b7280; }
-    .sda-sched-time { font-family: ui-monospace, Menlo, monospace; font-size: 0.78rem; font-weight: 700; white-space: nowrap; min-width: 96px; }
+    .sda-sched-time {
+      font-family: ui-monospace, Menlo, monospace;
+      font-size: 0.76rem;
+      font-weight: 700;
+      white-space: nowrap;
+      line-height: 1.25;
+      color: var(--sb-text);
+    }
+    .sda-sched-body {
+      min-width: 0;
+      max-width: 100%;
+    }
+    .sda-sched-label {
+      font-weight: 600;
+      line-height: 1.3;
+      white-space: normal;
+      overflow-wrap: anywhere;
+      word-break: break-word;
+    }
+    @media (max-width: 575.98px) {
+      .sda-sched-block {
+        gap: 0.5rem;
+        padding: 0.5rem 0.62rem;
+        font-size: 0.82rem;
+      }
+      .sda-sched-time {
+        font-size: 0.7rem;
+      }
+    }
 
-    /* Global anti-overflow & crisp long-filename wrapping (mobile + tablet + desktop) */
+    /* Global anti-overflow across ALL pages (Bootstrap 5.3 omits .min-w-0!) */
+    html,
+    body {
+      max-width: 100%;
+      overflow-x: clip;
+    }
+    .min-w-0 {
+      min-width: 0 !important;
+    }
+    .row > * {
+      min-width: 0;
+    }
+    .d-flex > .text-truncate,
+    .d-flex > .min-w-0 {
+      min-width: 0 !important;
+      max-width: 100%;
+    }
     .sb-card,
     .sb-hero-card,
     .alert,
@@ -2487,6 +2519,23 @@ body.sda-splash-active .sb-shell {
     .list-group-item {
       min-width: 0;
       max-width: 100%;
+      overflow-wrap: anywhere;
+      word-break: break-word;
+    }
+    .sb-card,
+    .sb-hero-card,
+    .list-group-item {
+      overflow-x: clip;
+    }
+    .sb-card pre,
+    .sb-markdown-body pre,
+    .sda-disc-bubble pre {
+      max-width: 100%;
+      overflow-x: auto;
+    }
+    .sb-card code,
+    .sb-markdown-body code,
+    .sda-disc-bubble code {
       overflow-wrap: anywhere;
       word-break: break-word;
     }
@@ -2596,9 +2645,6 @@ body.sda-splash-active .sb-shell {
           <button type="button" class="btn btn-sm btn-outline-primary flex-fill" id="sidebarAuthBtn">
             <i class="bi bi-person-circle me-1"></i>Sign In
           </button>
-          <button type="button" class="btn btn-sm btn-outline-secondary" id="sidebarFreeAiBtn" title="Connect Free AI Platform" aria-label="Connect Free AI Platform">
-            <i class="bi bi-cpu"></i>
-          </button>
         </div>
         <button type="button" class="btn btn-sm btn-outline-success w-100 mt-1" id="sidebarDownloadAppBtn">
           <i class="bi bi-download me-1"></i>Download App
@@ -2634,9 +2680,6 @@ body.sda-splash-active .sb-shell {
             <button type="button" class="btn btn-sm btn-outline-primary flex-fill" id="mobileDrawerAuthBtn">
               <i class="bi bi-person-circle me-1"></i>Sign In
             </button>
-            <button type="button" class="btn btn-sm btn-outline-secondary flex-fill" id="mobileDrawerFreeAiBtn">
-              <i class="bi bi-cpu me-1"></i>Free AI
-            </button>
           </div>
           <button type="button" class="btn btn-sm btn-outline-success w-100" id="mobileDrawerDownloadAppBtn">
             <i class="bi bi-download me-1"></i>Download / Install App
@@ -2661,9 +2704,6 @@ body.sda-splash-active .sb-shell {
             </button>
             <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-2 px-sm-3" id="openCmdPaletteBtn" title="Quick Jump (Ctrl+K)" aria-label="Quick Jump">
               <i class="bi bi-search"></i><span class="d-none d-md-inline ms-1">Quick Jump</span><kbd class="ms-1 d-none d-xxl-inline">Ctrl+K</kbd>
-            </button>
-            <button type="button" class="btn btn-sm btn-outline-warning rounded-pill px-2 px-sm-3 d-inline-flex align-items-center gap-1" id="openFreeAiModalBtn" title="AI Engine & Free Platforms" aria-label="Connect Free AI">
-              <i class="bi bi-cpu"></i><span class="d-none d-sm-inline" id="topbarAiLabel">AI Engine</span>
             </button>
             <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-2 px-sm-3 d-inline-flex align-items-center gap-1" id="openAuthModalBtn" title="Account & Sign In" aria-label="Sign In">
               <span id="topbarAuthAvatar" class="d-none"></span>
@@ -2707,12 +2747,9 @@ body.sda-splash-active .sb-shell {
           <div class="alert alert-warning d-none mb-4 d-flex flex-wrap align-items-center justify-content-between gap-2" id="dashApiWarning">
             <span>
               <i class="bi bi-cpu-fill me-2"></i>
-              SDA AI is temporarily unavailable. Please try again shortly or sign in to manage your account.
+              SDA AI is temporarily unavailable. Please try again shortly.
             </span>
             <div class="d-flex flex-wrap gap-2">
-              <button type="button" class="btn btn-sm btn-warning fw-semibold text-nowrap" id="dashOpenFreeAiBtn">
-                <i class="bi bi-cpu me-1"></i>Connect Free AI
-              </button>
               <button type="button" class="btn btn-sm btn-outline-dark fw-semibold text-nowrap" id="dashOpenAuthBtn">
                 <i class="bi bi-person-circle me-1"></i>Sign In
               </button>
@@ -3541,11 +3578,11 @@ body.sda-splash-active .sb-shell {
 
           <div class="sb-card mt-4">
             <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
-              <h5 class="fw-bold mb-0"><i class="bi bi-person-badge-fill me-2 text-primary"></i>Account &amp; AI Engine</h5>
-              <span class="sb-badge" id="settingsAiEngineBadge">Checking...</span>
+              <h5 class="fw-bold mb-0"><i class="bi bi-person-badge-fill me-2 text-primary"></i>Account &amp; Sync</h5>
+              <span class="sb-badge text-bg-success" id="settingsAiEngineBadge">SDA AI</span>
             </div>
             <p class="small text-body-secondary mb-3" id="settingsAccountSummary">
-              Sign in with Google to sync your study space across devices and get your auto-generated <strong>SDA Access ID</strong>. Manage free AI platforms from the separate <strong>Connect Free AI</strong> dialog.
+              Sign in with Google to sync your study space across devices and get your auto-generated <strong>SDA Access ID</strong>.
             </p>
             <div class="d-none mb-3" id="settingsAccessIdWrap">
               <div class="small fw-semibold mb-1 d-flex align-items-center gap-2">
@@ -3559,7 +3596,6 @@ body.sda-splash-active .sb-shell {
             </div>
             <div class="d-flex flex-wrap gap-2">
               <button type="button" class="btn btn-primary btn-sm px-3" id="settingsOpenAuthBtn"><i class="bi bi-person-circle me-1"></i>Sign In / Account</button>
-              <button type="button" class="btn btn-outline-primary btn-sm px-3" id="settingsOpenFreeAiBtn"><i class="bi bi-cpu me-1"></i>Connect Free AI</button>
               <button type="button" class="btn btn-outline-success btn-sm px-3" id="settingsDownloadAppBtn"><i class="bi bi-download me-1"></i>Download App</button>
             </div>
           </div>
@@ -3628,7 +3664,7 @@ body.sda-splash-active .sb-shell {
       <i class="bi bi-robot"></i>
       <span>Tutor</span>
     </button>
-    <button type="button" class="sda-bottom-tab" id="mobileBottomAccountBtn" aria-label="Account and Free AI">
+    <button type="button" class="sda-bottom-tab" id="mobileBottomAccountBtn" aria-label="Account">
       <span class="sda-bottom-avatar d-none" id="mobileBottomAvatar"></span>
       <i class="bi bi-person-circle" id="mobileBottomAuthIcon"></i>
       <span id="mobileBottomAuthLabel">Account</span>
@@ -3712,60 +3748,8 @@ body.sda-splash-active .sb-shell {
             </div>
 
             <div class="d-flex flex-wrap gap-2">
-              <button type="button" class="btn btn-outline-primary flex-fill" id="profileOpenFreeAiBtn"><i class="bi bi-cpu me-1"></i>Connect Free AI</button>
               <button type="button" class="btn btn-outline-danger flex-fill" id="authSignOutBtn"><i class="bi bi-box-arrow-right me-1"></i>Sign Out</button>
             </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Connect Free AI Platforms Modal (separate from Settings) -->
-  <div class="modal fade" id="freeAiModal" tabindex="-1" aria-labelledby="freeAiModalLabel" aria-hidden="true">
-    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
-      <div class="modal-content sb-modal-content">
-        <div class="modal-header border-bottom">
-          <h6 class="modal-title fw-bold" id="freeAiModalLabel"><i class="bi bi-cpu-fill me-2 text-primary"></i>Connect Free AI Platform</h6>
-          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-        </div>
-        <div class="modal-body">
-          <p class="small text-body-secondary mb-3">
-            Choose <strong>SDA Inbuilt AI</strong> (zero setup when server key is active) or connect a <strong>free API key</strong> from any supported platform below. Keys stay <strong>only in this browser</strong> (never saved on the server).
-          </p>
-
-          <div class="sda-provider-grid mb-3" id="freeAiProviderGrid"></div>
-
-          <div class="border rounded-3 p-3 bg-body-tertiary">
-            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
-              <strong id="freeAiSelectedTitle">SDA Inbuilt AI (Auto)</strong>
-              <a href="#" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-primary d-none" id="freeAiGetKeyLink">
-                Get Free Key <i class="bi bi-box-arrow-up-right ms-1"></i>
-              </a>
-            </div>
-            <p class="small text-body-secondary mb-3" id="freeAiSelectedDesc"></p>
-
-            <div class="mb-3 d-none" id="freeAiModelWrap">
-              <label class="form-label small fw-semibold mb-1" for="freeAiModelSelect">Model</label>
-              <select class="form-select" id="freeAiModelSelect"></select>
-            </div>
-
-            <div class="mb-3 d-none" id="freeAiKeyWrap">
-              <label class="form-label small fw-semibold mb-1" for="freeAiKeyInput">Free API Key <span class="text-body-secondary fw-normal">(stored locally in this browser only)</span></label>
-              <div class="input-group">
-                <input type="password" class="form-control" id="freeAiKeyInput" placeholder="Paste your free API key..." autocomplete="off" spellcheck="false" />
-                <button type="button" class="btn btn-outline-secondary" id="freeAiToggleKeyBtn" aria-label="Show or hide key">
-                  <i class="bi bi-eye"></i>
-                </button>
-              </div>
-            </div>
-
-            <div class="d-flex flex-wrap gap-2">
-              <button type="button" class="btn btn-primary btn-sm px-3" id="freeAiSaveBtn"><i class="bi bi-check2-circle me-1"></i>Save &amp; Use</button>
-              <button type="button" class="btn btn-outline-primary btn-sm px-3" id="freeAiTestBtn"><i class="bi bi-wifi me-1"></i>Test Connection</button>
-              <button type="button" class="btn btn-outline-danger btn-sm px-3" id="freeAiClearBtn"><i class="bi bi-trash3 me-1"></i>Clear Key</button>
-            </div>
-            <div class="small mt-2 d-none" id="freeAiStatusMsg" role="status"></div>
           </div>
         </div>
       </div>
@@ -4430,43 +4414,28 @@ body.sda-splash-active .sb-shell {
   }
 
   function getActiveAiSelection() {
-    const cfg = loadStoredAiConfig();
-    const prov = cfg.provider || "auto";
-    const key = prov === "auto" ? "" : String(cfg.keys?.[prov] || "").trim();
-    const model = prov === "auto" ? "" : String(cfg.models?.[prov] || "").trim();
-    return { provider: prov, key, model, allKeys: cfg.keys || {}, allModels: cfg.models || {} };
+    return { provider: "auto", key: "", model: "", allKeys: {}, allModels: {} };
   }
 
   function getBrowserGeminiKey() {
-    const sel = getActiveAiSelection();
-    return sel.key || "";
+    return "";
   }
 
   function getProviderList() {
-    const list = state.config?.ai_providers;
-    if (Array.isArray(list) && list.length) return list;
     return [
-      { id: "auto", name: "SDA Inbuilt AI (Auto)", short_name: "Inbuilt AI", badge: "Built-in", key_url: "", default_model: "", models: [], description: "Uses the server's inbuilt AI key when configured.", server_configured: Boolean(state.preferences?.gemini_configured) },
+      { id: "auto", name: "SDA AI", short_name: "SDA AI", badge: "Built-in", key_url: "", default_model: "", models: [], description: "Built-in SDA AI powered automatically for your account.", server_configured: Boolean(state.preferences?.gemini_configured) },
     ];
   }
 
   function isGeminiReady() {
-    const sel = getActiveAiSelection();
-    if (sel.provider !== "auto" && sel.key) return true;
     return Boolean(state.preferences?.gemini_configured || state.preferences?.ai_status?.configured);
   }
 
   function getActiveAiDisplayLabel() {
-    const sel = getActiveAiSelection();
-    const list = getProviderList();
-    if (sel.provider !== "auto" && sel.key) {
-      const meta = list.find((p) => p.id === sel.provider);
-      return meta ? meta.short_name : sel.provider;
-    }
     if (state.preferences?.ai_status?.configured) {
-      return state.preferences.ai_status.provider_name || "Inbuilt AI";
+      return state.preferences.ai_status.provider_name || "SDA AI";
     }
-    return "Connect AI";
+    return "SDA AI";
   }
 
   function syncAccountUI() {
@@ -4559,7 +4528,7 @@ body.sda-splash-active .sb-shell {
       if (sVal) sVal.textContent = acct.sda_access_id || "—";
     } else {
       if (sSummary) {
-        sSummary.innerHTML = `Sign in with Google to sync your study space across devices and get your auto-generated <strong>SDA Access ID</strong>. Manage free AI platforms from the separate <strong>Connect Free AI</strong> dialog.`;
+        sSummary.innerHTML = `Sign in with Google to sync your study space across devices and get your auto-generated <strong>SDA Access ID</strong>.`;
       }
       if (sWrap) sWrap.classList.add("d-none");
     }
@@ -4568,16 +4537,9 @@ body.sda-splash-active .sb-shell {
   function syncGeminiKeyUI() {
     const ready = isGeminiReady();
     const label = getActiveAiDisplayLabel();
-    const topAiBtn = document.getElementById("openFreeAiModalBtn");
-    const topAiLabel = document.getElementById("topbarAiLabel");
-    if (topAiLabel) topAiLabel.textContent = label;
-    if (topAiBtn) {
-      topAiBtn.classList.toggle("btn-outline-success", ready);
-      topAiBtn.classList.toggle("btn-outline-warning", !ready);
-    }
     const settingsBadge = document.getElementById("settingsAiEngineBadge");
     if (settingsBadge) {
-      settingsBadge.textContent = ready ? label : "Not Connected";
+      settingsBadge.textContent = ready ? label : "SDA AI";
       settingsBadge.className = ready ? "sb-badge text-bg-success" : "sb-badge";
     }
     const warn = document.getElementById("dashApiWarning");
@@ -6982,9 +6944,8 @@ body.sda-splash-active .sb-shell {
     });
 
     // ------------------------------------------------------------------
-    // Account, Firebase Google Sign-In & Free AI Modal
+    // Account & Firebase Google Sign-In
     // ------------------------------------------------------------------
-    let freeAiSelectedId = loadStoredAiConfig().provider || "auto";
     let firebaseCtx = null;
     let firebaseLoadPromise = null;
 
@@ -7152,118 +7113,9 @@ body.sda-splash-active .sb-shell {
       ensureFirebaseAuth().catch(() => {});
     }
 
-    function showFreeAiStatus(text, kind = "info") {
-      const msgEl = document.getElementById("freeAiStatusMsg");
-      if (!msgEl) return;
-      msgEl.textContent = text;
-      msgEl.className = `small mt-2 text-${kind}`;
-    }
-
-    function renderFreeAiProviderCards() {
-      const grid = document.getElementById("freeAiProviderGrid");
-      if (!grid) return;
-      const providers = getProviderList();
-      const stored = loadStoredAiConfig();
-      grid.innerHTML = providers
-        .map((p) => {
-          const isActive = p.id === freeAiSelectedId;
-          const hasBrowserKey = p.id !== "auto" && Boolean((stored.keys?.[p.id] || "").trim());
-          const pill = hasBrowserKey
-            ? `<span class="badge text-bg-success">Saved</span>`
-            : p.server_configured
-              ? `<span class="badge text-bg-primary">Inbuilt Ready</span>`
-              : `<span class="badge text-bg-light border">${escapeHtml(p.badge || "Free")}</span>`;
-          return `
-            <button type="button" class="sda-provider-card ${isActive ? "active" : ""}" data-provider-id="${escapeHtml(p.id)}">
-              <div class="d-flex align-items-center justify-content-between gap-2 mb-1">
-                <strong class="small">${escapeHtml(p.short_name)}</strong>
-                ${pill}
-              </div>
-              <div class="small text-body-secondary text-truncate">${escapeHtml(p.id === "auto" ? "Server inbuilt key" : (p.default_model || ""))}</div>
-            </button>
-          `;
-        })
-        .join("");
-
-      grid.querySelectorAll("[data-provider-id]").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          freeAiSelectedId = btn.dataset.providerId || "auto";
-          renderFreeAiSelectionDetail();
-          renderFreeAiProviderCards();
-        });
-      });
-    }
-
-    function renderFreeAiSelectionDetail() {
-      const providers = getProviderList();
-      const stored = loadStoredAiConfig();
-      const meta = providers.find((p) => p.id === freeAiSelectedId) || providers[0];
-      if (!meta) return;
-
-      const title = document.getElementById("freeAiSelectedTitle");
-      const desc = document.getElementById("freeAiSelectedDesc");
-      const link = document.getElementById("freeAiGetKeyLink");
-      const modelWrap = document.getElementById("freeAiModelWrap");
-      const modelSel = document.getElementById("freeAiModelSelect");
-      const keyWrap = document.getElementById("freeAiKeyWrap");
-      const keyInput = document.getElementById("freeAiKeyInput");
-      const clearBtn = document.getElementById("freeAiClearBtn");
-
-      if (title) title.textContent = meta.name;
-      if (desc) desc.textContent = meta.description || "";
-      if (link) {
-        if (meta.key_url) {
-          link.href = meta.key_url;
-          link.classList.remove("d-none");
-        } else {
-          link.classList.add("d-none");
-        }
-      }
-      if (modelWrap && modelSel) {
-        const models = Array.isArray(meta.models) ? meta.models : [];
-        if (models.length && meta.id !== "auto") {
-          modelWrap.classList.remove("d-none");
-          const savedModel = stored.models?.[meta.id] || meta.default_model || models[0];
-          modelSel.innerHTML = models
-            .map((m) => `<option value="${escapeHtml(m)}" ${m === savedModel ? "selected" : ""}>${escapeHtml(m)}</option>`)
-            .join("");
-        } else {
-          modelWrap.classList.add("d-none");
-        }
-      }
-      if (keyWrap && keyInput) {
-        const isAuto = meta.id === "auto";
-        keyWrap.classList.toggle("d-none", isAuto);
-        keyInput.value = isAuto ? "" : (stored.keys?.[meta.id] || "");
-        keyInput.placeholder = `Paste your free ${meta.short_name} API key...`;
-      }
-      if (clearBtn) {
-        clearBtn.disabled = meta.id === "auto" || !(stored.keys?.[meta.id] || "").trim();
-      }
-    }
-
-    function openFreeAiModal() {
-      freeAiSelectedId = loadStoredAiConfig().provider || "auto";
-      renderFreeAiProviderCards();
-      renderFreeAiSelectionDetail();
-      const msgEl = document.getElementById("freeAiStatusMsg");
-      if (msgEl) msgEl.classList.add("d-none");
-      const el = document.getElementById("freeAiModal");
-      if (el) bootstrap.Modal.getOrCreateInstance(el).show();
-      const drawerEl = document.getElementById("mobileSidebar");
-      if (drawerEl) bootstrap.Offcanvas.getInstance(drawerEl)?.hide();
-    }
-
     // Wire Open buttons
     ["openAuthModalBtn", "sidebarAuthBtn", "mobileDrawerAuthBtn", "mobileBottomAccountBtn", "dashOpenAuthBtn", "settingsOpenAuthBtn"].forEach((id) => {
       document.getElementById(id)?.addEventListener("click", openAuthModal);
-    });
-    ["openFreeAiModalBtn", "sidebarFreeAiBtn", "mobileDrawerFreeAiBtn", "dashOpenFreeAiBtn", "settingsOpenFreeAiBtn"].forEach((id) => {
-      document.getElementById(id)?.addEventListener("click", openFreeAiModal);
-    });
-    document.getElementById("profileOpenFreeAiBtn")?.addEventListener("click", () => {
-      bootstrap.Modal.getInstance(document.getElementById("authModal"))?.hide();
-      openFreeAiModal();
     });
 
     // Native Android APK Google Sign-In completion callback (invoked via sdaai://auth deep link)
@@ -7339,73 +7191,6 @@ body.sda-splash-active .sb-shell {
     };
     document.getElementById("profileCopyAccessIdBtn")?.addEventListener("click", copyAccessId);
     document.getElementById("settingsCopyAccessIdBtn")?.addEventListener("click", copyAccessId);
-
-    // Free AI Platforms Modal Actions
-    document.getElementById("freeAiToggleKeyBtn")?.addEventListener("click", (e) => {
-      const inp = document.getElementById("freeAiKeyInput");
-      if (!inp) return;
-      const isHidden = inp.type === "password";
-      inp.type = isHidden ? "text" : "password";
-      const icon = e.currentTarget.querySelector("i");
-      if (icon) icon.className = isHidden ? "bi bi-eye-slash" : "bi bi-eye";
-    });
-    document.getElementById("freeAiSaveBtn")?.addEventListener("click", () => {
-      const stored = loadStoredAiConfig();
-      stored.provider = freeAiSelectedId;
-      if (freeAiSelectedId !== "auto") {
-        const val = (document.getElementById("freeAiKeyInput")?.value || "").trim();
-        const modelVal = document.getElementById("freeAiModelSelect")?.value || "";
-        if (val && (val.length < 20 || /\s/.test(val))) {
-          showFreeAiStatus("That key looks invalid (too short or contains spaces).", "danger");
-          return;
-        }
-        if (val) stored.keys[freeAiSelectedId] = val;
-        if (modelVal) stored.models[freeAiSelectedId] = modelVal;
-      }
-      saveStoredAiConfig(stored);
-      renderFreeAiProviderCards();
-      renderFreeAiSelectionDetail();
-      syncGeminiKeyUI();
-      showFreeAiStatus(
-        freeAiSelectedId === "auto"
-          ? "Switched to SDA Inbuilt AI (server key)."
-          : "Saved locally in this browser. Click Test Connection to verify.",
-        "success"
-      );
-      showToast("AI platform preference saved.", "success");
-    });
-    document.getElementById("freeAiTestBtn")?.addEventListener("click", async () => {
-      const modelVal = document.getElementById("freeAiModelSelect")?.value || "";
-      const keyVal = (document.getElementById("freeAiKeyInput")?.value || "").trim();
-      const headers = { "X-AI-Provider": freeAiSelectedId };
-      if (freeAiSelectedId !== "auto") {
-        if (modelVal) headers["X-AI-Model"] = modelVal;
-        if (keyVal) headers["X-AI-Api-Key"] = keyVal;
-      }
-      showFreeAiStatus("Testing connection...", "secondary");
-      try {
-        const res = await apiFetch("/api/ai/test", { method: "POST", headers });
-        showFreeAiStatus(res.message || "Connected successfully!", "success");
-        showToast("AI connection verified!", "success");
-      } catch (err) {
-        showFreeAiStatus(err.message || "Connection test failed.", "danger");
-        showToast(err.message || "Connection test failed.", "danger");
-      }
-    });
-    document.getElementById("freeAiClearBtn")?.addEventListener("click", () => {
-      if (freeAiSelectedId === "auto") return;
-      const stored = loadStoredAiConfig();
-      delete stored.keys[freeAiSelectedId];
-      if (stored.provider === freeAiSelectedId) stored.provider = "auto";
-      saveStoredAiConfig(stored);
-      const inp = document.getElementById("freeAiKeyInput");
-      if (inp) inp.value = "";
-      renderFreeAiProviderCards();
-      renderFreeAiSelectionDetail();
-      syncGeminiKeyUI();
-      showFreeAiStatus("Cleared saved browser key for this platform.", "secondary");
-      showToast("Cleared saved browser key.", "info");
-    });
 
     // Settings appearance save/reset (no API key input in Settings)
     document.getElementById("saveSettingsBtn").addEventListener("click", async () => {
@@ -7493,13 +7278,6 @@ body.sda-splash-active .sb-shell {
       const targetView = (qView && NAV_ICONS[qView]) ? qView : hashMap[(window.location.hash || "").toLowerCase()];
       if (targetView) navigateTo(targetView);
       loadStudySchedules().catch(() => {});
-      const urlParams = new URLSearchParams(window.location.search);
-      if (urlParams.get("open") === "ai") {
-        const aiModalEl = document.getElementById("freeAiModal");
-        if (aiModalEl && window.bootstrap) {
-          setTimeout(() => bootstrap.Modal.getOrCreateInstance(aiModalEl).show(), 300);
-        }
-      }
     } catch (err) {
       showToast(`Failed to initialize SDA: Study & Discovery AI: ${err.message}`, "danger");
     }
@@ -7925,10 +7703,10 @@ body.sda-splash-active .sb-shell {
     const list = Array.isArray(items) ? items : [];
     listEl.innerHTML = list.length
       ? list.map((s) => `
-        <div class="d-flex align-items-center justify-content-between gap-2 border rounded-3 p-2">
-          <div class="min-w-0">
-            <div class="fw-semibold small">${escapeHtml(s.title)} ${s.is_active ? '<span class="badge text-bg-success ms-1">Active</span>' : ""}</div>
-            <div class="text-body-secondary" style="font-size:0.74rem;">${(s.blocks || []).length} blocks · ${escapeHtml(s.strategy || "")}</div>
+        <div class="d-flex align-items-center justify-content-between gap-2 border rounded-3 p-2 min-w-0" style="overflow-x:clip;">
+          <div class="min-w-0 flex-grow-1">
+            <div class="fw-semibold small d-flex flex-wrap align-items-center gap-1" style="overflow-wrap:anywhere;"><span>${escapeHtml(s.title)}</span>${s.is_active ? '<span class="badge text-bg-success">Active</span>' : ""}</div>
+            <div class="text-body-secondary" style="font-size:0.74rem;overflow-wrap:anywhere;">${(s.blocks || []).length} blocks · ${escapeHtml(s.strategy || "")}</div>
           </div>
           <div class="d-flex gap-1 flex-shrink-0">
             ${s.is_active ? "" : `<button type="button" class="btn btn-sm btn-outline-primary sched-activate-btn" data-sid="${escapeHtml(s.id)}">Use</button>`}
@@ -8040,11 +7818,11 @@ body.sda-splash-active .sb-shell {
     return (blocks || []).map((b) => `
       <div class="sda-sched-block mb-1" data-type="${escapeHtml(b.type || "study")}">
         <span class="sda-sched-time">${escapeHtml(b.start)}–${escapeHtml(b.end)}</span>
-        <div class="min-w-0 flex-grow-1">
-          <div class="fw-semibold text-truncate">${escapeHtml(b.label)}</div>
-          ${b.subject ? `<div class="text-body-secondary" style="font-size:0.74rem;">${escapeHtml(b.subject)}</div>` : ""}
+        <div class="sda-sched-body">
+          <div class="sda-sched-label">${escapeHtml(b.label)}</div>
+          ${b.subject ? `<div class="text-body-secondary" style="font-size:0.74rem;overflow-wrap:anywhere;">${escapeHtml(b.subject)}</div>` : ""}
         </div>
-        ${b.reminder ? `<i class="bi bi-bell-fill text-warning flex-shrink-0" title="Reminder enabled"></i>` : ""}
+        ${b.reminder ? `<i class="bi bi-bell-fill text-warning flex-shrink-0" title="Reminder enabled"></i>` : `<span></span>`}
       </div>`).join("");
   }
 
@@ -8107,12 +7885,12 @@ body.sda-splash-active .sb-shell {
     }
     if (leadSel) leadSel.value = String(sched.reminder_lead_min ?? 5);
     body.innerHTML = `
-      <div class="d-flex justify-content-between align-items-center mb-2">
-        <div>
-          <div class="fw-bold">${escapeHtml(sched.title)}</div>
-          <div class="small text-body-secondary">${escapeHtml(sched.strategy || "")}</div>
+      <div class="d-flex justify-content-between align-items-start gap-2 mb-2 min-w-0">
+        <div class="min-w-0 flex-grow-1">
+          <div class="fw-bold" style="overflow-wrap:anywhere;">${escapeHtml(sched.title)}</div>
+          <div class="small text-body-secondary" style="overflow-wrap:anywhere;">${escapeHtml(sched.strategy || "")}</div>
         </div>
-        <div class="form-check form-switch m-0">
+        <div class="form-check form-switch m-0 flex-shrink-0 text-nowrap pt-1">
           <input class="form-check-input" type="checkbox" id="schedRemToggle" ${sched.reminders_enabled ? "checked" : ""} />
           <label class="form-check-label small" for="schedRemToggle">Reminders</label>
         </div>

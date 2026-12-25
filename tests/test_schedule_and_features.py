@@ -251,7 +251,7 @@ def test_discover_gemini_ui_and_schedule_persistence_hooks():
         assert f'id="{req_id}"' in html
 
     # Service worker bumped
-    assert 'sda-shell-v20' in Path("static/sw.js").read_text(encoding="utf-8")
+    assert 'sda-shell-v21' in Path("static/sw.js").read_text(encoding="utf-8")
     # Android cookie flush on stop + versionCode 11
     main_java = Path("android-app/app/src/main/java/run/cloud/sda_kd/app/MainActivity.java").read_text(encoding="utf-8")
     assert "protected void onStop()" in main_java
