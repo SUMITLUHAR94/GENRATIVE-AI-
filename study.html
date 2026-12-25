@@ -2832,7 +2832,10 @@ body.sda-splash-active .sb-shell {
               Sign in with Google to sync your study space across devices and get your auto-generated <strong>SDA Access ID</strong>. Manage free AI platforms from the separate <strong>Connect Free AI</strong> dialog.
             </p>
             <div class="d-none mb-3" id="settingsAccessIdWrap">
-              <div class="small fw-semibold mb-1">Your SDA Access ID <span class="text-body-secondary fw-normal">(personal account ID — not a Google/Groq key)</span></div>
+              <div class="small fw-semibold mb-1 d-flex align-items-center gap-2">
+                <span>Your SDA Access ID</span>
+                <span class="badge rounded-pill text-bg-success-subtle border text-success">Auto-Created</span>
+              </div>
               <div class="d-flex flex-wrap align-items-center gap-2">
                 <code class="sda-access-box flex-grow-1" id="settingsAccessIdVal">—</code>
                 <button type="button" class="btn btn-sm btn-outline-secondary" id="settingsCopyAccessIdBtn"><i class="bi bi-clipboard me-1"></i>Copy</button>
@@ -2951,14 +2954,16 @@ body.sda-splash-active .sb-shell {
             </div>
 
             <div class="mb-3">
-              <label class="form-label small fw-semibold mb-1">Auto-Generated SDA Access ID</label>
+              <label class="form-label small fw-semibold mb-1 d-flex align-items-center gap-2">
+                <span>Your SDA Access ID</span>
+                <span class="badge rounded-pill text-bg-success-subtle border text-success">Auto-Created</span>
+              </label>
               <div class="d-flex flex-wrap align-items-center gap-2">
                 <code class="sda-access-box flex-grow-1" id="profileAccessId">—</code>
                 <button type="button" class="btn btn-sm btn-outline-secondary" id="profileCopyAccessIdBtn"><i class="bi bi-clipboard me-1"></i>Copy</button>
-                <button type="button" class="btn btn-sm btn-outline-warning" id="profileRotateAccessIdBtn"><i class="bi bi-arrow-repeat me-1"></i>New ID</button>
               </div>
               <div class="form-text">
-                Identifies your account across devices for SDA's inbuilt AI engine. Real third-party keys (Gemini, Groq, OpenRouter) can only be issued from each provider's own console.
+                Automatically created and synced to your Google Account on both Website and Android App — no manual key generation needed.
               </div>
             </div>
 
@@ -6283,8 +6288,12 @@ body.sda-splash-active .sb-shell {
                   email: fbUser.email || "",
                 }),
               });
+              const hadAccount = Boolean(state.account && state.account.sda_access_id);
               state.account = res.account || null;
               await refreshWorkspaceAfterAuth();
+              if (!hadAccount && state.account && state.account.sda_access_id) {
+                showToast("Signed in! Your personal SDA key is ready.", "success");
+              }
             } catch (err) {
               console.warn("Failed syncing Firebase account:", err);
             }
@@ -6502,16 +6511,6 @@ body.sda-splash-active .sb-shell {
     };
     document.getElementById("profileCopyAccessIdBtn")?.addEventListener("click", copyAccessId);
     document.getElementById("settingsCopyAccessIdBtn")?.addEventListener("click", copyAccessId);
-    document.getElementById("profileRotateAccessIdBtn")?.addEventListener("click", async () => {
-      try {
-        const res = await apiFetch("/api/account/rotate-access-id", { method: "POST" });
-        state.account = res.account || state.account;
-        syncAccountUI();
-        showToast("New SDA Access ID generated!", "success");
-      } catch (err) {
-        showToast(err.message || "Could not rotate ID.", "danger");
-      }
-    });
 
     // Free AI Platforms Modal Actions
     document.getElementById("freeAiToggleKeyBtn")?.addEventListener("click", (e) => {
