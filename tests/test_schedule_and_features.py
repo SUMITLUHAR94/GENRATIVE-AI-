@@ -169,3 +169,92 @@ def test_branded_gujarati_pdf_uses_noto_fonts_and_logo():
     assert len(gu_pdf) > 25000
     assert len(PdfReader(io.BytesIO(gu_pdf)).pages) == 1
 
+
+def test_pdf_summary_language_matching_ignores_casual_english_prompt():
+    from utils.prompts import (
+        build_summary_prompt,
+        detect_document_language_hint,
+        infer_requested_output_language,
+    )
+
+    # First 7k chars are English cover/metadata, body is Gujarati -> must still detect Gujarati!
+    mixed_gu_pdf = ("Cover Page Std 10 Social Science Index Table " * 200) + " ભારતનો સાંસ્કૃતિક વારસો અને ઐતિહાસિક સ્થળો વિશે સમજૂતી. " * 20
+    assert detect_document_language_hint(mixed_gu_pdf) == "Gujarati"
+
+    # Casual English instructions must NOT override uploaded PDF language
+    assert infer_requested_output_language("short exam summary with bullet points") == ""
+    assert infer_requested_output_language("do not write in English") == ""
+    assert infer_requested_output_language("give english grammar notes without English headings") == ""
+    # Explicit translation requests DO override
+    assert infer_requested_output_language("translate this summary to English") == "English"
+    assert infer_requested_output_language("answer in English please") == "English"
+
+    gu_prompt = build_summary_prompt(
+        document_name="Std-10_Social_Science_GujaratiMedium.pdf",
+        notes_content="ભારતનો સાંસ્કૃતિક વારસો અત્યંત સમૃદ્ધ છે અને તેમાં વિવિધ કળાઓનો સમાવેશ થાય છે.",
+        summary_type="Short Summary",
+        difficulty="Intermediate",
+        user_prompt="short exam summary with important points",
+    )
+    assert "MANDATORY OUTPUT LANGUAGE RULE" in gu_prompt
+    assert "Gujarati" in gu_prompt
+    assert "FINAL LANGUAGE CHECK:" in gu_prompt
+    assert "Do NOT write English headings" in gu_prompt
+
+    mr_prompt = build_summary_prompt(
+        document_name="Marathi_Notes.pdf",
+        notes_content="भारताचा सांस्कृतिक वारसा अत्यंत समृद्ध आहे आणि त्यात विविध कला आहेत.",
+        summary_type="Medium Summary",
+        difficulty="Intermediate",
+        user_prompt="bullet points summary",
+    )
+    assert "Devanagari" in mr_prompt
+    assert "Marathi" in mr_prompt
+
+
+def test_discover_gemini_ui_and_schedule_persistence_hooks():
+    html = Path("study.html").read_text(encoding="utf-8")
+    # Schedule persistence + cold restart rehydration hooks
+    assert "sda_schedules_v1:" in html
+    assert "rehydrateServerSchedules" in html
+    assert "saveLocalSchedules" in html
+    assert "hydrateScheduleProfileForm" in html
+    assert "persistActiveSchedulePatch" in html
+
+    # Gemini Discover UI + Ember Compass animated background hooks
+    assert 'id="discStage"' in html
+    assert "sda-disc-bg" in html
+    assert "sda-disc-orbit" in html
+    assert "sda-disc-spark" in html
+    assert "sda-disc-composer" in html
+    assert "sda-disc-spark-btn" in html
+    assert "prefers-reduced-motion: reduce" in html
+
+    # Preserve all required Discover IDs
+    for req_id in (
+        "discSearchForm",
+        "discSearchInput",
+        "discMicBtn",
+        "discSuggestBox",
+        "discModeTabs",
+        "discNewThreadBtn",
+        "discResultsMeta",
+        "discOverviewSlot",
+        "discSourcesSlot",
+        "discChatCard",
+        "discChatThread",
+        "discClearChatBtn",
+        "discFollowupForm",
+        "discChatInput",
+        "discThreadsList",
+    ):
+        assert f'id="{req_id}"' in html
+
+    # Service worker bumped
+    assert 'sda-shell-v20' in Path("static/sw.js").read_text(encoding="utf-8")
+    # Android cookie flush on stop + versionCode 11
+    main_java = Path("android-app/app/src/main/java/run/cloud/sda_kd/app/MainActivity.java").read_text(encoding="utf-8")
+    assert "protected void onStop()" in main_java
+    manifest = Path("android-app/app/src/main/AndroidManifest.xml").read_text(encoding="utf-8")
+    assert 'android:versionCode="11"' in manifest
+    assert 'android:versionName="1.0.0"' in manifest

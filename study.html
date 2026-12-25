@@ -2133,18 +2133,342 @@ body.sda-splash-active .sb-shell {
       }
     }
 
-    /* Embedded Discover & Study Schedule (concise, responsive) */
-    .sda-disc-shell { max-width: 920px; margin: 0 auto; }
-    .sda-disc-modes { display: flex; flex-wrap: wrap; gap: 0.4rem; }
-    .sda-disc-tab { border: 1px solid var(--bs-border-color); background: var(--bs-body-bg); color: inherit; border-radius: 999px; padding: 0.34rem 0.85rem; font-size: 0.84rem; font-weight: 600; cursor: pointer; }
-    .sda-disc-tab.active { background: var(--bs-primary); border-color: var(--bs-primary); color: #fff; }
-    .sda-disc-suggest { position: absolute; left: 0; right: 0; top: 100%; margin-top: 4px; z-index: 40; background: var(--bs-body-bg); border: 1px solid var(--bs-border-color); border-radius: 0.85rem; box-shadow: 0 12px 28px rgba(0,0,0,.14); overflow: hidden; }
-    .sda-disc-suggest button { display: flex; align-items: center; gap: 0.5rem; width: 100%; text-align: left; border: 0; background: transparent; color: inherit; padding: 0.55rem 0.85rem; font-size: 0.88rem; }
+    /* Embedded Discover — Gemini Search Canvas + Ember Compass Ambient Background */
+    .sda-disc-stage {
+      position: relative;
+      overflow: hidden;
+      border-radius: 1.5rem;
+      padding: clamp(1rem, 2.8vw, 1.85rem);
+      border: 1px solid var(--sb-border);
+      background: linear-gradient(155deg, rgba(255, 250, 244, 0.96) 0%, rgba(253, 243, 232, 0.94) 55%, rgba(254, 246, 238, 0.96) 100%);
+      box-shadow: 0 18px 44px -18px rgba(127, 29, 29, 0.22);
+      min-height: 460px;
+      isolation: isolate;
+    }
+    [data-bs-theme="dark"] .sda-disc-stage {
+      background: linear-gradient(155deg, rgba(22, 10, 12, 0.96) 0%, rgba(30, 12, 16, 0.94) 52%, rgba(16, 8, 10, 0.97) 100%);
+      box-shadow: 0 22px 52px -18px rgba(0, 0, 0, 0.65);
+    }
+    .sda-disc-bg {
+      position: absolute;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+    .sda-disc-orb {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(52px);
+      will-change: transform;
+      opacity: 0.55;
+    }
+    [data-bs-theme="dark"] .sda-disc-orb { opacity: 0.48; }
+    .sda-disc-orb.is-1 {
+      width: 340px;
+      height: 340px;
+      top: -110px;
+      left: -80px;
+      background: radial-gradient(circle, rgba(var(--bs-primary-rgb), 0.42) 0%, rgba(var(--bs-primary-rgb), 0) 70%);
+      animation: sdaDiscOrbDriftA 14s ease-in-out infinite alternate;
+    }
+    .sda-disc-orb.is-2 {
+      width: 360px;
+      height: 360px;
+      bottom: -130px;
+      right: -90px;
+      background: radial-gradient(circle, rgba(245, 158, 11, 0.42) 0%, rgba(245, 158, 11, 0) 72%);
+      animation: sdaDiscOrbDriftB 17s ease-in-out infinite alternate;
+    }
+    .sda-disc-orb.is-3 {
+      width: 280px;
+      height: 280px;
+      top: 26%;
+      left: 50%;
+      transform: translateX(-50%);
+      background: radial-gradient(circle, rgba(251, 191, 36, 0.24) 0%, rgba(220, 38, 38, 0.14) 45%, transparent 72%);
+      animation: sdaDiscOrbPulse 9s ease-in-out infinite;
+    }
+    .sda-disc-orbit {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 390px;
+      height: 390px;
+      margin-left: -195px;
+      margin-top: -195px;
+      border-radius: 50%;
+      border: 1.5px dashed rgba(217, 119, 6, 0.30);
+      animation: sdaOrbitDash 36s linear infinite;
+    }
+    [data-bs-theme="dark"] .sda-disc-orbit { border-color: rgba(253, 224, 71, 0.22); }
+    .sda-disc-orbit.is-outer {
+      width: 560px;
+      height: 560px;
+      margin-left: -280px;
+      margin-top: -280px;
+      border-style: dotted;
+      border-color: rgba(var(--bs-primary-rgb), 0.22);
+      animation: sdaOrbitDashReverse 54s linear infinite;
+    }
+    .sda-disc-spark {
+      position: absolute;
+      bottom: -14px;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: radial-gradient(circle, #fef3c7 0%, #f59e0b 55%, rgba(220, 38, 38, 0) 100%);
+      box-shadow: 0 0 12px rgba(245, 158, 11, 0.65);
+      opacity: 0;
+      animation: sdaDiscSparkRise 9s ease-in infinite;
+    }
+    .sda-disc-spark.s1 { left: 12%; animation-delay: 0s; animation-duration: 8.5s; }
+    .sda-disc-spark.s2 { left: 26%; width: 5px; height: 5px; animation-delay: 2.1s; animation-duration: 10s; }
+    .sda-disc-spark.s3 { left: 43%; width: 7px; height: 7px; animation-delay: 4.3s; animation-duration: 9.2s; }
+    .sda-disc-spark.s4 { left: 61%; width: 5px; height: 5px; animation-delay: 1.4s; animation-duration: 11s; }
+    .sda-disc-spark.s5 { left: 78%; width: 6px; height: 6px; animation-delay: 3.6s; animation-duration: 8.8s; }
+    .sda-disc-spark.s6 { left: 89%; width: 4px; height: 4px; animation-delay: 5.2s; animation-duration: 10.5s; }
+    @keyframes sdaDiscOrbDriftA {
+      0% { transform: translate(0, 0) scale(1); }
+      100% { transform: translate(55px, 42px) scale(1.12); }
+    }
+    @keyframes sdaDiscOrbDriftB {
+      0% { transform: translate(0, 0) scale(1); }
+      100% { transform: translate(-60px, -48px) scale(1.15); }
+    }
+    @keyframes sdaDiscOrbPulse {
+      0%, 100% { opacity: 0.34; transform: translateX(-50%) scale(0.92); }
+      50% { opacity: 0.62; transform: translateX(-50%) scale(1.14); }
+    }
+    @keyframes sdaOrbitDashReverse {
+      0% { transform: rotate(360deg); }
+      100% { transform: rotate(0deg); }
+    }
+    @keyframes sdaDiscSparkRise {
+      0% { transform: translateY(0) scale(0.6); opacity: 0; }
+      15% { opacity: 0.85; }
+      75% { opacity: 0.45; }
+      100% { transform: translateY(-420px) translateX(18px) scale(1.1); opacity: 0; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .sda-disc-orb, .sda-disc-orbit, .sda-disc-spark, .sda-disc-hero-emblem { animation: none !important; }
+      .sda-disc-spark { display: none; }
+    }
+
+    .sda-disc-shell {
+      position: relative;
+      z-index: 2;
+      max-width: 860px;
+      margin: 0 auto;
+    }
+    .sda-disc-topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem;
+      margin-bottom: 1rem;
+    }
+    .sda-disc-brand-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.3rem 0.78rem;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      background: rgba(255, 255, 255, 0.72);
+      border: 1px solid var(--sb-border);
+      backdrop-filter: blur(10px);
+    }
+    [data-bs-theme="dark"] .sda-disc-brand-pill {
+      background: rgba(31, 16, 18, 0.72);
+      color: #fde68a;
+    }
+    .sda-disc-hero {
+      text-align: center;
+      padding: clamp(1rem, 4vw, 2.3rem) 0.5rem 1.35rem;
+      transition: all 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .sda-disc-stage.has-results .sda-disc-hero,
+    .sda-disc-stage.has-results .sda-disc-sparks {
+      display: none;
+    }
+    .sda-disc-hero-emblem {
+      position: relative;
+      width: 56px;
+      height: 56px;
+      margin: 0 auto 0.9rem;
+      border-radius: 16px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--sb-hero-grad);
+      color: #fef3c7;
+      font-size: 1.55rem;
+      box-shadow: 0 12px 26px -6px rgba(var(--bs-primary-rgb), 0.5), 0 0 0 6px rgba(245, 158, 11, 0.14);
+      animation: sdaSplashGlow 3.2s ease-in-out infinite;
+    }
+    .sda-disc-hero-title {
+      font-size: clamp(1.55rem, 3.6vw, 2.35rem);
+      font-weight: 800;
+      line-height: 1.15;
+      letter-spacing: -0.025em;
+      margin-bottom: 0.45rem;
+      background: linear-gradient(120deg, var(--bs-primary) 0%, #d97706 50%, var(--bs-primary) 100%);
+      background-size: 200% auto;
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      animation: sdaDiscShimmer 6s linear infinite;
+    }
+    [data-bs-theme="dark"] .sda-disc-hero-title {
+      background-image: linear-gradient(120deg, #fef3c7 0%, #f59e0b 45%, #f87171 90%, #fef3c7 100%);
+    }
+    @keyframes sdaDiscShimmer {
+      0% { background-position: 0% center; }
+      100% { background-position: 200% center; }
+    }
+    .sda-disc-composer {
+      position: relative;
+      border-radius: 1.55rem;
+      padding: 0.7rem 0.85rem 0.65rem;
+      background: rgba(255, 255, 255, 0.88);
+      border: 1.5px solid rgba(var(--bs-primary-rgb), 0.18);
+      box-shadow: 0 14px 36px -14px rgba(127, 29, 29, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.7);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      transition: border-color 0.2s ease, box-shadow 0.25s ease, transform 0.2s ease;
+    }
+    [data-bs-theme="dark"] .sda-disc-composer {
+      background: rgba(28, 14, 17, 0.86);
+      border-color: rgba(245, 158, 11, 0.30);
+      box-shadow: 0 16px 40px -14px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(253, 224, 71, 0.08);
+    }
+    .sda-disc-composer:focus-within {
+      border-color: var(--bs-primary);
+      box-shadow: 0 18px 42px -12px rgba(var(--bs-primary-rgb), 0.32), 0 0 0 4px rgba(245, 158, 11, 0.16);
+      transform: translateY(-1px);
+    }
+    .sda-disc-input-row {
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
+      padding: 0.2rem 0.25rem 0.45rem;
+    }
+    .sda-disc-input-row .form-control {
+      border: 0 !important;
+      background: transparent !important;
+      box-shadow: none !important;
+      padding: 0.45rem 0.25rem;
+      font-size: 1rem;
+      font-weight: 500;
+    }
+    .sda-disc-composer-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+      padding-top: 0.4rem;
+      border-top: 1px solid rgba(var(--bs-primary-rgb), 0.09);
+    }
+    [data-bs-theme="dark"] .sda-disc-composer-bar {
+      border-top-color: rgba(245, 158, 11, 0.15);
+    }
+    .sda-disc-modes { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+    .sda-disc-tab {
+      border: 1px solid transparent;
+      background: rgba(var(--bs-primary-rgb), 0.06);
+      color: inherit;
+      border-radius: 999px;
+      padding: 0.26rem 0.72rem;
+      font-size: 0.79rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+    .sda-disc-tab:hover { background: rgba(var(--bs-primary-rgb), 0.14); }
+    .sda-disc-tab.active {
+      background: var(--sb-hero-grad);
+      border-color: rgba(253, 224, 71, 0.35);
+      color: #fff;
+      box-shadow: 0 4px 12px -4px rgba(var(--bs-primary-rgb), 0.48);
+    }
+    .sda-disc-actions { display: inline-flex; align-items: center; gap: 0.4rem; margin-left: auto; }
+    .sda-disc-send-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.35rem;
+      border: 0;
+      border-radius: 999px;
+      padding: 0.42rem 0.95rem;
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: #fff;
+      background: var(--sb-hero-grad);
+      box-shadow: 0 6px 16px -4px rgba(var(--bs-primary-rgb), 0.5);
+      transition: transform 0.16s ease, box-shadow 0.2s ease;
+    }
+    .sda-disc-send-btn:hover { transform: translateY(-1px); box-shadow: 0 10px 20px -4px rgba(var(--bs-primary-rgb), 0.55); }
+    .sda-disc-sparks {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.6rem;
+      margin-top: 1.15rem;
+    }
+    @media (max-width: 575.98px) {
+      .sda-disc-sparks { grid-template-columns: 1fr; }
+    }
+    .sda-disc-spark-btn {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.65rem;
+      text-align: left;
+      width: 100%;
+      padding: 0.72rem 0.9rem;
+      border-radius: 1rem;
+      border: 1px solid var(--sb-border);
+      background: rgba(255, 255, 255, 0.72);
+      color: inherit;
+      backdrop-filter: blur(12px);
+      transition: transform 0.18s ease, border-color 0.2s ease, background 0.2s ease;
+      cursor: pointer;
+    }
+    [data-bs-theme="dark"] .sda-disc-spark-btn {
+      background: rgba(31, 16, 18, 0.70);
+    }
+    .sda-disc-spark-btn:hover {
+      transform: translateY(-2px);
+      border-color: var(--bs-primary);
+      background: rgba(255, 255, 255, 0.94);
+    }
+    [data-bs-theme="dark"] .sda-disc-spark-btn:hover { background: rgba(42, 20, 24, 0.9); }
+    .sda-disc-spark-ico {
+      width: 32px;
+      height: 32px;
+      border-radius: 10px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      background: rgba(var(--bs-primary-rgb), 0.11);
+      color: var(--bs-primary);
+      font-size: 0.95rem;
+    }
+    [data-bs-theme="dark"] .sda-disc-spark-ico { color: #fbbf24; background: rgba(245, 158, 11, 0.16); }
+    .sda-disc-suggest { position: absolute; left: 0; right: 0; top: calc(100% + 6px); z-index: 40; background: var(--bs-body-bg); border: 1px solid var(--sb-border); border-radius: 1rem; box-shadow: 0 16px 34px rgba(0,0,0,.18); overflow: hidden; }
+    .sda-disc-suggest button { display: flex; align-items: center; gap: 0.5rem; width: 100%; text-align: left; border: 0; background: transparent; color: inherit; padding: 0.6rem 0.95rem; font-size: 0.88rem; }
     .sda-disc-suggest button:hover { background: rgba(var(--bs-primary-rgb), 0.08); }
-    .sda-disc-card { border: 1px solid var(--bs-border-color); border-radius: 1rem; padding: 0.9rem 1rem; background: var(--bs-body-bg); }
-    .sda-disc-bubble { max-width: 88%; padding: 0.65rem 0.9rem; border-radius: 1rem; font-size: 0.92rem; line-height: 1.5; }
-    .sda-disc-bubble.user { margin-left: auto; background: var(--bs-primary); color: #fff; }
-    .sda-disc-bubble.ai { background: var(--bs-tertiary-bg); }
+    .sda-disc-card { border: 1px solid var(--sb-border); border-radius: 1.1rem; padding: 0.95rem 1.05rem; background: rgba(255, 255, 255, 0.86); backdrop-filter: blur(12px); transition: border-color 0.18s ease, transform 0.18s ease; }
+    [data-bs-theme="dark"] .sda-disc-card { background: rgba(28, 14, 17, 0.86); }
+    a.sda-disc-card:hover { border-color: var(--bs-primary); transform: translateY(-1px); }
+    .sda-disc-glass-card { background: rgba(255, 255, 255, 0.84) !important; backdrop-filter: blur(12px); border: 1px solid var(--sb-border) !important; }
+    [data-bs-theme="dark"] .sda-disc-glass-card { background: rgba(28, 14, 17, 0.84) !important; }
+    .sda-disc-bubble { max-width: 88%; padding: 0.68rem 0.95rem; border-radius: 1.1rem; font-size: 0.92rem; line-height: 1.5; }
+    .sda-disc-bubble.user { margin-left: auto; background: var(--sb-hero-grad); color: #fff; border-bottom-right-radius: 0.35rem; }
+    .sda-disc-bubble.ai { background: var(--bs-tertiary-bg); border-bottom-left-radius: 0.35rem; }
     .sda-sched-block { display: flex; align-items: center; gap: 0.7rem; padding: 0.5rem 0.7rem; border-radius: 0.7rem; border-left: 4px solid var(--bs-primary); background: var(--bs-tertiary-bg); font-size: 0.86rem; }
     .sda-sched-block[data-type="college"] { border-left-color: #2563eb; }
     .sda-sched-block[data-type="break"] { border-left-color: #16a34a; opacity: 0.88; }
@@ -2561,62 +2885,118 @@ body.sda-splash-active .sb-shell {
           </div>
         </section>
 
-        <!-- View 1a: Integrated Discover & AI Chat (no page reload, no replay splash) -->
+        <!-- View 1a: Integrated Discover & AI Chat (Gemini Search Canvas + Ember Compass Ambient Background) -->
         <section class="sb-view d-none" data-view="Discover">
-          <div class="sda-disc-shell">
-            <div class="sb-hero-card mb-3">
-              <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
-                <div>
-                  <h2 class="fw-bold mb-1">Discover &amp; AI Chat</h2>
-                  <p class="mb-0 opacity-90 small">Search the web, research papers, and your notes with personalized multilingual AI answers.</p>
-                </div>
-                <button type="button" class="btn btn-sm btn-light rounded-pill fw-semibold" id="discNewThreadBtn">
+          <div class="sda-disc-stage" id="discStage">
+            <div class="sda-disc-bg" aria-hidden="true">
+              <div class="sda-disc-orb is-1"></div>
+              <div class="sda-disc-orb is-2"></div>
+              <div class="sda-disc-orb is-3"></div>
+              <div class="sda-disc-orbit"></div>
+              <div class="sda-disc-orbit is-outer"></div>
+              <span class="sda-disc-spark s1"></span>
+              <span class="sda-disc-spark s2"></span>
+              <span class="sda-disc-spark s3"></span>
+              <span class="sda-disc-spark s4"></span>
+              <span class="sda-disc-spark s5"></span>
+              <span class="sda-disc-spark s6"></span>
+            </div>
+
+            <div class="sda-disc-shell">
+              <div class="sda-disc-topbar">
+                <span class="sda-disc-brand-pill">
+                  <i class="bi bi-compass-fill text-primary"></i>
+                  <span>SDA Discover</span>
+                </span>
+                <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill fw-semibold px-3" id="discNewThreadBtn">
                   <i class="bi bi-plus-lg me-1"></i>New Chat
                 </button>
               </div>
-            </div>
 
-            <div class="sb-card mb-3">
-              <form id="discSearchForm" class="position-relative" autocomplete="off">
-                <div class="input-group">
-                  <input type="text" class="form-control" id="discSearchInput" placeholder="Ask anything or search topics, papers, past questions…" />
-                  <button type="button" class="btn btn-outline-secondary" id="discMicBtn" title="Voice input" aria-label="Voice input"><i class="bi bi-mic-fill"></i></button>
-                  <button type="submit" class="btn btn-primary fw-semibold px-3"><i class="bi bi-search me-1"></i><span class="d-none d-sm-inline">Search</span></button>
+              <div class="sda-disc-hero" id="discHero">
+                <div class="sda-disc-hero-emblem" aria-hidden="true">
+                  <i class="bi bi-stars"></i>
+                </div>
+                <h2 class="sda-disc-hero-title">What will you discover today?</h2>
+                <p class="mb-0 small text-body-secondary">Search the web, scholarly papers, and your uploaded notes — accurate answers in any language.</p>
+              </div>
+
+              <form id="discSearchForm" class="sda-disc-composer mb-3" autocomplete="off">
+                <div class="sda-disc-input-row">
+                  <i class="bi bi-stars text-primary fs-5 ms-1 flex-shrink-0" aria-hidden="true"></i>
+                  <input type="text" class="form-control" id="discSearchInput" placeholder="Ask SDA anything, search papers, or explore your notes…" />
+                </div>
+                <div class="sda-disc-composer-bar">
+                  <div class="sda-disc-modes" id="discModeTabs">
+                    <button type="button" class="sda-disc-tab active" data-mode="all">All</button>
+                    <button type="button" class="sda-disc-tab" data-mode="chat">AI Chat</button>
+                    <button type="button" class="sda-disc-tab" data-mode="web">Web</button>
+                    <button type="button" class="sda-disc-tab" data-mode="scholar">Scholar</button>
+                    <button type="button" class="sda-disc-tab" data-mode="notes">My Notes</button>
+                    <button type="button" class="sda-disc-tab" data-mode="papers">Papers</button>
+                  </div>
+                  <div class="sda-disc-actions">
+                    <button type="button" class="btn btn-sm btn-outline-secondary rounded-circle" id="discMicBtn" title="Voice input" aria-label="Voice input" style="width:34px;height:34px;padding:0;display:inline-flex;align-items:center;justify-content:center;"><i class="bi bi-mic-fill"></i></button>
+                    <button type="submit" class="sda-disc-send-btn"><i class="bi bi-arrow-up"></i><span>Ask</span></button>
+                  </div>
                 </div>
                 <div class="sda-disc-suggest d-none" id="discSuggestBox"></div>
               </form>
-              <div class="sda-disc-modes mt-2" id="discModeTabs">
-                <button type="button" class="sda-disc-tab active" data-mode="all">All</button>
-                <button type="button" class="sda-disc-tab" data-mode="chat">AI Chat</button>
-                <button type="button" class="sda-disc-tab" data-mode="web">Web</button>
-                <button type="button" class="sda-disc-tab" data-mode="scholar">Scholar</button>
-                <button type="button" class="sda-disc-tab" data-mode="notes">My Notes</button>
-                <button type="button" class="sda-disc-tab" data-mode="papers">Papers</button>
-              </div>
-            </div>
 
-            <div id="discResultsMeta" class="small text-body-secondary mb-2"></div>
-            <div id="discOverviewSlot" class="mb-3"></div>
-            <div id="discSourcesSlot" class="d-flex flex-column gap-2 mb-3"></div>
-
-            <div class="sb-card mb-3" id="discChatCard">
-              <div class="d-flex justify-content-between align-items-center mb-2">
-                <h6 class="fw-bold mb-0"><i class="bi bi-stars me-1 text-primary"></i>Conversation</h6>
-                <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill" id="discClearChatBtn">Clear</button>
+              <div class="sda-disc-sparks mb-3" id="discSparksGrid">
+                <button type="button" class="sda-disc-spark-btn" data-mode="all" data-query="Explain photosynthesis simply with key exam points">
+                  <span class="sda-disc-spark-ico"><i class="bi bi-lightbulb-fill"></i></span>
+                  <span class="min-w-0">
+                    <strong class="d-block small">Concept Explorer</strong>
+                    <span class="text-body-secondary" style="font-size:0.78rem;">Explain photosynthesis simply with key exam points</span>
+                  </span>
+                </button>
+                <button type="button" class="sda-disc-spark-btn" data-mode="scholar" data-query="Machine learning in education recent research papers">
+                  <span class="sda-disc-spark-ico"><i class="bi bi-journal-bookmark-fill"></i></span>
+                  <span class="min-w-0">
+                    <strong class="d-block small">Research &amp; Papers</strong>
+                    <span class="text-body-secondary" style="font-size:0.78rem;">Recent scholarly papers on AI in education</span>
+                  </span>
+                </button>
+                <button type="button" class="sda-disc-spark-btn" data-mode="notes" data-query="Summarize key formulas and definitions from my uploaded notes">
+                  <span class="sda-disc-spark-ico"><i class="bi bi-file-earmark-text-fill"></i></span>
+                  <span class="min-w-0">
+                    <strong class="d-block small">Search My Notes</strong>
+                    <span class="text-body-secondary" style="font-size:0.78rem;">Key formulas and definitions from my PDFs</span>
+                  </span>
+                </button>
+                <button type="button" class="sda-disc-spark-btn" data-mode="chat" data-query="ગુજરાતીમાં પરીક્ષાની તૈયારી માટે શ્રેષ્ઠ ટિપ્સ આપો">
+                  <span class="sda-disc-spark-ico"><i class="bi bi-translate"></i></span>
+                  <span class="min-w-0">
+                    <strong class="d-block small">Multilingual Study Help</strong>
+                    <span class="text-body-secondary" style="font-size:0.78rem;">Ask in Gujarati, Hindi, Marathi, or any language</span>
+                  </span>
+                </button>
               </div>
-              <div id="discChatThread" class="d-flex flex-column gap-2 mb-2"></div>
-              <form id="discFollowupForm" class="d-flex gap-2">
-                <input type="text" class="form-control form-control-sm" id="discChatInput" placeholder="Ask a follow-up in any language…" />
-                <button type="submit" class="btn btn-sm btn-primary px-3"><i class="bi bi-send-fill"></i></button>
-              </form>
-            </div>
 
-            <div class="sb-card">
-              <div class="d-flex justify-content-between align-items-center mb-2">
-                <h6 class="fw-bold mb-0"><i class="bi bi-clock-history me-1"></i>Your Saved Threads</h6>
-                <small class="text-body-secondary">Synced per account</small>
+              <div id="discResultsMeta" class="small text-body-secondary mb-2"></div>
+              <div id="discOverviewSlot" class="mb-3"></div>
+              <div id="discSourcesSlot" class="d-flex flex-column gap-2 mb-3"></div>
+
+              <div class="sb-card sda-disc-glass-card mb-3" id="discChatCard">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                  <h6 class="fw-bold mb-0"><i class="bi bi-stars me-1 text-primary"></i>Conversation</h6>
+                  <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill" id="discClearChatBtn">Clear</button>
+                </div>
+                <div id="discChatThread" class="d-flex flex-column gap-2 mb-2"></div>
+                <form id="discFollowupForm" class="d-flex gap-2">
+                  <input type="text" class="form-control form-control-sm rounded-pill px-3" id="discChatInput" placeholder="Ask a follow-up in any language…" />
+                  <button type="submit" class="btn btn-sm btn-primary rounded-pill px-3"><i class="bi bi-send-fill"></i></button>
+                </form>
               </div>
-              <div id="discThreadsList" class="row g-2"></div>
+
+              <div class="sb-card sda-disc-glass-card">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                  <h6 class="fw-bold mb-0"><i class="bi bi-clock-history me-1"></i>Your Saved Threads</h6>
+                  <small class="text-body-secondary">Synced per account</small>
+                </div>
+                <div id="discThreadsList" class="row g-2"></div>
+              </div>
             </div>
           </div>
         </section>
@@ -6661,7 +7041,9 @@ body.sda-splash-active .sb-shell {
         state.discActiveThreadId = "";
         state.discThreads = [];
         state.schedActive = null;
+        state.schedSaved = [];
         state.schedOptions = [];
+        document.getElementById("discStage")?.classList.remove("has-results");
         syncNativeScheduleReminders(null);
         ["tutorChatThread", "studioChatThread", "tutorChunksList", "summaryResultBox", "quizOutputArea", "memoriesList", "perfAttemptDetails", "perfHistoryTbody", "perfHistoryMobile", "discOverviewSlot", "discSourcesSlot", "discChatThread", "discThreadsList", "schedActiveBody", "schedOptionsGrid", "schedSavedList"].forEach((id) => {
           const el = document.getElementById(id);
@@ -7251,6 +7633,9 @@ body.sda-splash-active .sb-shell {
   state.discBusy = false;
 
   const discSafeUrl = (u) => /^https?:\/\//i.test(String(u || "").trim()) ? String(u).trim() : "";
+  const setDiscHasResults = (flag) => {
+    document.getElementById("discStage")?.classList.toggle("has-results", Boolean(flag));
+  };
 
   function renderDiscChat() {
     const box = document.getElementById("discChatThread");
@@ -7315,6 +7700,7 @@ body.sda-splash-active .sb-shell {
     if (!q || state.discBusy) return;
     state.discBusy = true;
     state.discQuery = q;
+    setDiscHasResults(true);
     const inp = document.getElementById("discSearchInput");
     if (inp) inp.value = q;
     document.getElementById("discSuggestBox")?.classList.add("d-none");
@@ -7365,6 +7751,7 @@ body.sda-splash-active .sb-shell {
     const msg = String(rawMsg || "").trim();
     if (!msg || state.discBusy) return;
     state.discBusy = true;
+    setDiscHasResults(true);
     const inp = document.getElementById("discChatInput");
     if (inp) inp.value = "";
     state.discHistory.push({ role: "user", content: msg });
@@ -7414,11 +7801,16 @@ body.sda-splash-active .sb-shell {
     });
     document.getElementById("discNewThreadBtn")?.addEventListener("click", () => {
       state.discQuery = ""; state.discHistory = []; state.discActiveThreadId = "";
+      setDiscHasResults(false);
       ["discSearchInput"].forEach((id) => { const el = document.getElementById(id); if (el) el.value = ""; });
       ["discOverviewSlot", "discSourcesSlot", "discResultsMeta"].forEach((id) => { const el = document.getElementById(id); if (el) el.innerHTML = ""; });
       renderDiscChat();
     });
-    document.getElementById("discClearChatBtn")?.addEventListener("click", () => { state.discHistory = []; renderDiscChat(); });
+    document.getElementById("discClearChatBtn")?.addEventListener("click", () => {
+      state.discHistory = [];
+      if (!document.getElementById("discOverviewSlot")?.innerHTML.trim()) setDiscHasResults(false);
+      renderDiscChat();
+    });
     document.getElementById("discMicBtn")?.addEventListener("click", () => {
       const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
       if (!SR) { showToast("Voice typing unavailable on this browser.", "warning"); return; }
@@ -7433,6 +7825,14 @@ body.sda-splash-active .sb-shell {
       if (state.discQuery) runIntegratedDiscovery(state.discQuery);
     });
     document.addEventListener("click", (e) => {
+      const spark = e.target.closest(".sda-disc-spark-btn");
+      if (spark) {
+        const mode = spark.dataset.mode || "all";
+        state.discMode = mode;
+        document.querySelectorAll(".sda-disc-tab").forEach((b) => b.classList.toggle("active", b.dataset.mode === mode));
+        runIntegratedDiscovery(spark.dataset.query || "", { resetChat: true });
+        return;
+      }
       const sug = e.target.closest(".disc-sug-btn");
       if (sug) { runIntegratedDiscovery(sug.dataset.s, { resetChat: true }); return; }
       const thr = e.target.closest(".disc-thread-open");
@@ -7443,7 +7843,9 @@ body.sda-splash-active .sb-shell {
           state.discQuery = match.title || "";
           state.discMode = match.mode || "all";
           state.discHistory = Array.isArray(match.messages) ? match.messages.map((m) => ({ role: m.role, content: m.content })) : [];
+          document.querySelectorAll(".sda-disc-tab").forEach((b) => b.classList.toggle("active", b.dataset.mode === state.discMode));
           const inp = document.getElementById("discSearchInput"); if (inp) inp.value = state.discQuery;
+          setDiscHasResults(true);
           renderDiscChat();
         }
         return;
@@ -7459,9 +7861,125 @@ body.sda-splash-active .sb-shell {
   // Study Schedule & Live Reminders / Notifications Controller
   // ------------------------------------------------------------------
   state.schedActive = null;
+  state.schedSaved = [];
   state.schedOptions = [];
   state.schedProfile = null;
   state.schedFiredKeys = new Set();
+  state.schedRehydrating = false;
+
+  function getScheduleStorageKey() {
+    const uid = (state.account && state.account.uid) ? String(state.account.uid) : "guest";
+    return `sda_schedules_v1:${uid}`;
+  }
+
+  function saveLocalSchedules(items, active) {
+    const safeItems = Array.isArray(items) ? items : [];
+    const safeActive = active || safeItems.find((s) => s.is_active) || safeItems[0] || null;
+    try {
+      if (!safeItems.length && !safeActive) {
+        localStorage.removeItem(getScheduleStorageKey());
+        return;
+      }
+      localStorage.setItem(getScheduleStorageKey(), JSON.stringify({
+        items: safeItems.slice(0, 12),
+        activeId: safeActive ? safeActive.id : null,
+        updatedAt: new Date().toISOString(),
+      }));
+    } catch {}
+  }
+
+  function readLocalSchedules() {
+    try {
+      const raw = localStorage.getItem(getScheduleStorageKey());
+      if (!raw) return { items: [], active: null };
+      const parsed = JSON.parse(raw);
+      const items = Array.isArray(parsed?.items) ? parsed.items.filter((s) => s && Array.isArray(s.blocks) && s.blocks.length) : [];
+      if (!items.length) return { items: [], active: null };
+      const active = items.find((s) => String(s.id) === String(parsed.activeId)) || items.find((s) => s.is_active) || items[0];
+      return { items, active };
+    } catch {
+      return { items: [], active: null };
+    }
+  }
+
+  function hydrateScheduleProfileForm(profile) {
+    if (!profile || typeof profile !== "object") return;
+    const setVal = (id, val) => { const el = document.getElementById(id); if (el && val !== undefined && val !== null && val !== "") el.value = String(val); };
+    setVal("schedWake", profile.wake_time);
+    setVal("schedSleep", profile.sleep_time);
+    setVal("schedCollegeStart", profile.college_start);
+    setVal("schedCollegeEnd", profile.college_end);
+    setVal("schedHours", profile.study_hours);
+    setVal("schedPref", profile.preferred_time);
+    setVal("schedGoal", profile.goal);
+    setVal("schedOther", profile.other_commitments);
+    if (Array.isArray(profile.subjects)) setVal("schedSubjects", profile.subjects.join(", "));
+    else if (typeof profile.subjects === "string") setVal("schedSubjects", profile.subjects);
+    const colChk = document.getElementById("schedHasCollege");
+    if (colChk && typeof profile.has_college === "boolean") colChk.checked = profile.has_college;
+  }
+
+  function renderSavedSchedulesList(items) {
+    const listEl = document.getElementById("schedSavedList");
+    if (!listEl) return;
+    const list = Array.isArray(items) ? items : [];
+    listEl.innerHTML = list.length
+      ? list.map((s) => `
+        <div class="d-flex align-items-center justify-content-between gap-2 border rounded-3 p-2">
+          <div class="min-w-0">
+            <div class="fw-semibold small">${escapeHtml(s.title)} ${s.is_active ? '<span class="badge text-bg-success ms-1">Active</span>' : ""}</div>
+            <div class="text-body-secondary" style="font-size:0.74rem;">${(s.blocks || []).length} blocks · ${escapeHtml(s.strategy || "")}</div>
+          </div>
+          <div class="d-flex gap-1 flex-shrink-0">
+            ${s.is_active ? "" : `<button type="button" class="btn btn-sm btn-outline-primary sched-activate-btn" data-sid="${escapeHtml(s.id)}">Use</button>`}
+            <button type="button" class="btn btn-sm btn-outline-danger sched-del-btn" data-sid="${escapeHtml(s.id)}"><i class="bi bi-trash3"></i></button>
+          </div>
+        </div>`).join("")
+      : `<div class="small text-body-secondary">No saved schedules yet.</div>`;
+  }
+
+  async function rehydrateServerSchedules(localItems, localActive) {
+    if (state.schedRehydrating || !localItems.length) return;
+    state.schedRehydrating = true;
+    try {
+      const ordered = [...localItems].sort((a, b) => {
+        const aAct = localActive && String(a.id) === String(localActive.id) ? 1 : 0;
+        const bAct = localActive && String(b.id) === String(localActive.id) ? 1 : 0;
+        return aAct - bAct;
+      });
+      const restored = [];
+      for (const s of ordered) {
+        if (!Array.isArray(s.blocks) || !s.blocks.length) continue;
+        const isAct = Boolean(localActive && String(s.id) === String(localActive.id));
+        const res = await apiFetch("/api/schedules", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            title: s.title,
+            strategy: s.strategy || "",
+            profile: s.profile || {},
+            blocks: s.blocks,
+            is_active: isAct,
+            reminders_enabled: Boolean(s.reminders_enabled ?? true),
+            reminder_lead_min: Number(s.reminder_lead_min ?? 5),
+          }),
+        });
+        if (res && res.schedule) restored.push(res.schedule);
+      }
+      if (restored.length) {
+        const act = restored.find((s) => s.is_active) || restored[restored.length - 1];
+        state.schedSaved = restored;
+        state.schedActive = act;
+        saveLocalSchedules(restored, act);
+        syncNativeScheduleReminders(act);
+        renderActiveSchedule();
+        renderSavedSchedulesList(restored);
+      }
+    } catch {}
+    finally {
+      state.schedRehydrating = false;
+    }
+  }
 
   function playReminderChime() {
     try {
@@ -7552,6 +8070,31 @@ body.sda-splash-active .sb-shell {
     banner.classList.remove("d-none");
   }
 
+  async function persistActiveSchedulePatch(patch) {
+    const cur = state.schedActive;
+    if (!cur) return;
+    const optimistic = { ...cur, ...patch };
+    state.schedActive = optimistic;
+    state.schedSaved = (state.schedSaved || []).map((s) => String(s.id) === String(cur.id) ? optimistic : s);
+    saveLocalSchedules(state.schedSaved, state.schedActive);
+    syncNativeScheduleReminders(state.schedActive);
+    try {
+      const res = await apiFetch(`/api/schedules/${encodeURIComponent(cur.id)}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(patch),
+      });
+      if (res && res.schedule) {
+        state.schedActive = res.schedule;
+        state.schedSaved = (state.schedSaved || []).map((s) => String(s.id) === String(cur.id) ? res.schedule : s);
+        saveLocalSchedules(state.schedSaved, state.schedActive);
+        syncNativeScheduleReminders(state.schedActive);
+      }
+    } catch {
+      rehydrateServerSchedules(state.schedSaved, state.schedActive);
+    }
+  }
+
   function renderActiveSchedule() {
     const body = document.getElementById("schedActiveBody");
     const leadSel = document.getElementById("schedLeadSelect");
@@ -7576,44 +8119,59 @@ body.sda-splash-active .sb-shell {
       </div>
       ${renderScheduleBlocks(sched.blocks)}`;
     document.getElementById("schedRemToggle")?.addEventListener("change", async (e) => {
-      try {
-        const res = await apiFetch(`/api/schedules/${encodeURIComponent(sched.id)}`, {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ reminders_enabled: e.target.checked }),
-        });
-        state.schedActive = res.schedule;
-        syncNativeScheduleReminders(state.schedActive);
-        showToast(e.target.checked ? "Study reminders enabled." : "Study reminders paused.", "success");
-      } catch (err) { showToast(err.message, "danger"); }
+      await persistActiveSchedulePatch({ reminders_enabled: e.target.checked });
+      showToast(e.target.checked ? "Study reminders enabled." : "Study reminders paused.", "success");
     });
     updateNextBlockBanner();
   }
 
   async function loadStudySchedules() {
-    const listEl = document.getElementById("schedSavedList");
-    try {
-      const data = await apiFetch("/api/schedules");
-      const items = data.schedules || [];
-      state.schedActive = data.active || null;
+    const cached = readLocalSchedules();
+    // Instant UI display from local backup so restarts never flash empty
+    if (cached.items.length && !state.schedActive) {
+      state.schedSaved = cached.items;
+      state.schedActive = cached.active;
+      hydrateScheduleProfileForm(cached.active?.profile);
       syncNativeScheduleReminders(state.schedActive);
       renderActiveSchedule();
-      if (listEl) {
-        listEl.innerHTML = items.length
-          ? items.map((s) => `
-            <div class="d-flex align-items-center justify-content-between gap-2 border rounded-3 p-2">
-              <div class="min-w-0">
-                <div class="fw-semibold small">${escapeHtml(s.title)} ${s.is_active ? '<span class="badge text-bg-success ms-1">Active</span>' : ""}</div>
-                <div class="text-body-secondary" style="font-size:0.74rem;">${(s.blocks || []).length} blocks · ${escapeHtml(s.strategy || "")}</div>
-              </div>
-              <div class="d-flex gap-1 flex-shrink-0">
-                ${s.is_active ? "" : `<button type="button" class="btn btn-sm btn-outline-primary sched-activate-btn" data-sid="${escapeHtml(s.id)}">Use</button>`}
-                <button type="button" class="btn btn-sm btn-outline-danger sched-del-btn" data-sid="${escapeHtml(s.id)}"><i class="bi bi-trash3"></i></button>
-              </div>
-            </div>`).join("")
-          : `<div class="small text-body-secondary">No saved schedules yet.</div>`;
+      renderSavedSchedulesList(cached.items);
+    }
+    try {
+      const data = await apiFetch("/api/schedules");
+      const items = Array.isArray(data.schedules) ? data.schedules : [];
+      if (items.length) {
+        state.schedSaved = items;
+        state.schedActive = data.active || items.find((s) => s.is_active) || items[0] || null;
+        saveLocalSchedules(items, state.schedActive);
+        hydrateScheduleProfileForm(state.schedActive?.profile);
+        syncNativeScheduleReminders(state.schedActive);
+        renderActiveSchedule();
+        renderSavedSchedulesList(items);
+      } else if (cached.items.length) {
+        // Server DB is empty (e.g. cold Cloud Run restart) — keep user's saved schedule & re-hydrate DB!
+        state.schedSaved = cached.items;
+        state.schedActive = cached.active;
+        hydrateScheduleProfileForm(cached.active?.profile);
+        syncNativeScheduleReminders(state.schedActive);
+        renderActiveSchedule();
+        renderSavedSchedulesList(cached.items);
+        rehydrateServerSchedules(cached.items, cached.active);
+      } else {
+        state.schedSaved = [];
+        state.schedActive = null;
+        syncNativeScheduleReminders(null);
+        renderActiveSchedule();
+        renderSavedSchedulesList([]);
       }
-    } catch {}
+    } catch {
+      if (cached.items.length) {
+        state.schedSaved = cached.items;
+        state.schedActive = cached.active;
+        syncNativeScheduleReminders(state.schedActive);
+        renderActiveSchedule();
+        renderSavedSchedulesList(cached.items);
+      }
+    }
   }
 
   function checkScheduleReminders() {
@@ -7664,16 +8222,8 @@ body.sda-splash-active .sb-shell {
     });
     document.getElementById("schedLeadSelect")?.addEventListener("change", async (e) => {
       if (!state.schedActive) return;
-      try {
-        const res = await apiFetch(`/api/schedules/${encodeURIComponent(state.schedActive.id)}`, {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ reminder_lead_min: Number(e.target.value) }),
-        });
-        state.schedActive = res.schedule;
-        syncNativeScheduleReminders(state.schedActive);
-        showToast("Reminder lead time updated.", "success");
-      } catch (err) { showToast(err.message, "danger"); }
+      await persistActiveSchedulePatch({ reminder_lead_min: Number(e.target.value) });
+      showToast("Reminder lead time updated.", "success");
     });
     document.getElementById("schedForm")?.addEventListener("submit", async (e) => {
       e.preventDefault();
@@ -7734,45 +8284,83 @@ body.sda-splash-active .sb-shell {
       if (pick) {
         const opt = state.schedOptions[Number(pick.dataset.idx)];
         if (!opt) return;
+        const payload = {
+          title: opt.title,
+          strategy: opt.strategy,
+          profile: state.schedProfile || {},
+          blocks: opt.blocks,
+          is_active: true,
+          reminders_enabled: true,
+          reminder_lead_min: Number(document.getElementById("schedLeadSelect")?.value || 5),
+        };
         try {
           const res = await apiFetch("/api/schedules", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              title: opt.title,
-              strategy: opt.strategy,
-              profile: state.schedProfile || {},
-              blocks: opt.blocks,
-              is_active: true,
-              reminders_enabled: true,
-              reminder_lead_min: Number(document.getElementById("schedLeadSelect")?.value || 5),
-            }),
+            body: JSON.stringify(payload),
           });
-          state.schedActive = res.schedule;
+          const savedSched = res.schedule;
+          const prev = (state.schedSaved || []).filter((s) => String(s.id) !== String(savedSched.id)).map((s) => ({ ...s, is_active: false }));
+          state.schedSaved = [savedSched, ...prev];
+          state.schedActive = savedSched;
+          saveLocalSchedules(state.schedSaved, savedSched);
+          syncNativeScheduleReminders(savedSched);
+          renderActiveSchedule();
+          renderSavedSchedulesList(state.schedSaved);
           document.getElementById("schedOptionsWrap")?.classList.add("d-none");
-          await loadStudySchedules();
-          showToast(`"${opt.title}" set with reminders!`, "success");
-        } catch (err) { showToast(err.message, "danger"); }
+          showToast(`"${opt.title}" saved with reminders!`, "success");
+        } catch (err) {
+          // Offline/temporary fallback: save locally so user never loses their picked schedule!
+          const localSched = { ...payload, id: `local-${Date.now()}` };
+          const prev = (state.schedSaved || []).map((s) => ({ ...s, is_active: false }));
+          state.schedSaved = [localSched, ...prev];
+          state.schedActive = localSched;
+          saveLocalSchedules(state.schedSaved, localSched);
+          syncNativeScheduleReminders(localSched);
+          renderActiveSchedule();
+          renderSavedSchedulesList(state.schedSaved);
+          document.getElementById("schedOptionsWrap")?.classList.add("d-none");
+          showToast(`"${opt.title}" saved on your device! (${err.message})`, "warning");
+        }
         return;
       }
       const act = e.target.closest(".sched-activate-btn");
       if (act) {
+        const sid = act.dataset.sid;
+        state.schedSaved = (state.schedSaved || []).map((s) => ({ ...s, is_active: String(s.id) === String(sid) }));
+        state.schedActive = state.schedSaved.find((s) => String(s.id) === String(sid)) || state.schedActive;
+        saveLocalSchedules(state.schedSaved, state.schedActive);
+        syncNativeScheduleReminders(state.schedActive);
+        renderActiveSchedule();
+        renderSavedSchedulesList(state.schedSaved);
         try {
-          await apiFetch(`/api/schedules/${encodeURIComponent(act.dataset.sid)}`, {
+          await apiFetch(`/api/schedules/${encodeURIComponent(sid)}`, {
             method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ is_active: true }),
           });
-          await loadStudySchedules();
           showToast("Schedule activated!", "success");
-        } catch (err) { showToast(err.message, "danger"); }
+        } catch {
+          rehydrateServerSchedules(state.schedSaved, state.schedActive);
+          showToast("Schedule activated!", "success");
+        }
         return;
       }
       const del = e.target.closest(".sched-del-btn");
       if (del) {
+        const sid = del.dataset.sid;
+        const remaining = (state.schedSaved || []).filter((s) => String(s.id) !== String(sid));
+        const nextActive = (state.schedActive && String(state.schedActive.id) === String(sid))
+          ? (remaining.find((s) => s.is_active) || remaining[0] || null)
+          : state.schedActive;
+        state.schedSaved = remaining.map((s) => ({ ...s, is_active: Boolean(nextActive && String(s.id) === String(nextActive.id)) }));
+        state.schedActive = nextActive ? { ...nextActive, is_active: true } : null;
+        saveLocalSchedules(state.schedSaved, state.schedActive);
+        syncNativeScheduleReminders(state.schedActive);
+        renderActiveSchedule();
+        renderSavedSchedulesList(state.schedSaved);
         try {
-          await apiFetch(`/api/schedules/${encodeURIComponent(del.dataset.sid)}`, { method: "DELETE" });
-          await loadStudySchedules();
-          showToast("Schedule removed.", "info");
-        } catch (err) { showToast(err.message, "danger"); }
+          await apiFetch(`/api/schedules/${encodeURIComponent(sid)}`, { method: "DELETE" });
+        } catch {}
+        showToast("Schedule removed.", "info");
       }
     });
     setInterval(checkScheduleReminders, 20000);

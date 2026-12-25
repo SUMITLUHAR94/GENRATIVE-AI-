@@ -402,8 +402,17 @@ _SCRIPT_RANGES = (
 
 
 def detect_document_language_hint(text: str) -> str:
-    """Return a detected non-ASCII script hint from document text, or empty string."""
-    sample = (text or "")[:6000]
+    """Return a detected non-ASCII script hint by sampling start, middle, and end of text."""
+    full = text or ""
+    if not full.strip():
+        return ""
+    if len(full) <= 18000:
+        sample = full
+    else:
+        chunk = 6000
+        mid = max(0, (len(full) - chunk) // 2)
+        sample = f"{full[:chunk]}\n{full[mid:mid + chunk]}\n{full[-chunk:]}"
+
     counts: dict[str, int] = {}
     for ch in sample:
         code = ord(ch)
@@ -422,7 +431,6 @@ def detect_document_language_hint(text: str) -> str:
 _OUTPUT_LANG_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
     ("Gujarati", _compile_multilingual_pattern(("gujarati", "gujrati", "gujlish"), ("ગુજરાતી", "ગુજરાતીમાં"))),
     ("Hindi", _compile_multilingual_pattern(("hindi", "hinglish"), ("हिंदी", "हिन्दी", "हिंदी में", "हिन्दी में"))),
-    ("English", _compile_multilingual_pattern(("english", "angreji"), ("अंग्रेजी", "अंग्रेज़ी", "અંગ્રેજી"))),
     ("Marathi", _compile_multilingual_pattern(("marathi",), ("मराठी",))),
     ("Bengali", _compile_multilingual_pattern(("bengali", "bangla"), ("বাংলা",))),
     ("Tamil", _compile_multilingual_pattern(("tamil",), ("தமிழ்",))),
@@ -430,9 +438,28 @@ _OUTPUT_LANG_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
     ("Punjabi", _compile_multilingual_pattern(("punjabi",), ("ਪੰਜਾਬੀ",))),
 )
 
+_EXPLICIT_ENGLISH_REQUEST_RE = re.compile(
+    r"(?:"
+    r"(?:in|into|to|using)\s+(?:the\s+)?(?:english|angreji)\b"
+    r"|\b(?:english|angreji)\s+(?:summary|version|translation|output|response|answer|explanation|me|mein|ma|mai|lo|la)\b"
+    r"|\b(?:translate|convert|explain|summarize|summarise|write|give|answer|reply|respond)\b[^.!?\n]{0,28}\b(?:in|into|to)\s+(?:the\s+)?(?:english|angreji)\b"
+    r"|(?:अंग्रेजी|अंग्रेज़ी|અંગ્રેજી)"
+    r")",
+    re.IGNORECASE,
+)
+
+_NEGATED_ENGLISH_RE = re.compile(
+    r"\b(?:not|don['’]?t|do\s+not|never|no|without)\b[^.!?\n]{0,25}\b(?:english|angreji)\b",
+    re.IGNORECASE,
+)
+
 
 def infer_requested_output_language(prompt_text: str | None) -> str:
-    """Detect an explicit response language requested or used by the student prompt."""
+    """Detect an explicit response language requested or used by the student prompt.
+
+    Short English instructions like "short exam summary" or "bullet points" return ""
+    so that the uploaded PDF's own language is always preserved by default.
+    """
     text = (prompt_text or "").strip()
     if not text:
         return ""
@@ -459,24 +486,45 @@ def infer_requested_output_language(prompt_text: str | None) -> str:
     for lang_label, pattern in _OUTPUT_LANG_PATTERNS:
         if pattern.search(lowered):
             return lang_label
+
+    cleaned_for_en = _NEGATED_ENGLISH_RE.sub(" ", lowered)
+    if _EXPLICIT_ENGLISH_REQUEST_RE.search(cleaned_for_en):
+        return "English"
     return ""
 
 
+def _resolve_target_language_label(lang_hint: str) -> str:
+    if not lang_hint:
+        return ""
+    if "Devanagari" in lang_hint:
+        return "the exact Devanagari language used in the notes (Hindi if the notes are in Hindi, or Marathi if the notes are in Marathi)"
+    return lang_hint
+
+
 def build_multilingual_prompt_rule(user_prompt: str | None = "", notes_content: str = "") -> str:
-    """Return consistent multilingual understanding + output language guidance."""
+    """Return consistent multilingual understanding + strict output language guidance."""
     requested = infer_requested_output_language(user_prompt)
     lang_hint = detect_document_language_hint(notes_content)
-    hint_clause = f" (detected script: {lang_hint})" if lang_hint else ""
     if requested:
         return (
-            "MULTILINGUAL LANGUAGE & GRAMMAR RULE:\n"
+            "MULTILINGUAL LANGUAGE & GRAMMAR RULE (MANDATORY):\n"
             "- Understand student prompts in any language (Hindi, Gujarati, Marathi, Tamil, Telugu, Bengali, Hinglish, Gujlish, English, or others).\n"
-            f"- The student requested or wrote their prompt in **{requested}**. Write the ENTIRE response (headings, explanations, definitions, keywords, and answers) in accurate, natural, grammatically correct **{requested}** using proper native script, spelling, punctuation, and clean Markdown formatting while preserving technical/code identifiers accurately."
+            f"- The student explicitly requested or wrote their prompt in **{requested}**. Write the ENTIRE response (headings, explanations, definitions, keywords, and answers) in accurate, natural, grammatically correct **{requested}** using proper native script, spelling, punctuation, and clean Markdown formatting while preserving technical/code identifiers accurately."
+        )
+    if lang_hint:
+        target_desc = _resolve_target_language_label(lang_hint)
+        return (
+            "MANDATORY OUTPUT LANGUAGE RULE (STRICT — DO NOT TRANSLATE TO ENGLISH):\n"
+            f"- The uploaded study notes are written in **{lang_hint}**.\n"
+            f"- Respond in THAT EXACT SAME LANGUAGE (**{target_desc}**) for the entire output, even if the student's instruction prompt is written in English (for example \"short summary\", \"exam points\", \"bullet points\").\n"
+            "- Write ALL section headings, overview paragraphs, definitions, key concepts, keywords, bullets, and exam points in that exact native language & script.\n"
+            "- Use strictly accurate native grammar, spelling, natural phrasing, proper punctuation, and clean Markdown formatting (never broken transliteration).\n"
+            "- Do NOT translate the notes into English unless the student explicitly asks to translate into English."
         )
     return (
         "LANGUAGE RULE (with strict grammar & formatting):\n"
         "- Understand student prompts in any language (Hindi, Gujarati, Marathi, Tamil, Telugu, Bengali, Hinglish, Gujlish, English, or others).\n"
-        f"- Detect the primary language of the STUDY NOTES CONTENT{hint_clause}.\n"
+        "- Detect the primary language of the STUDY NOTES CONTENT.\n"
         "- Respond in THAT EXACT SAME LANGUAGE for the entire output (including headings, section titles, definitions, key concepts, keywords, and exam points), unless the student's prompt explicitly asks for a different output language.\n"
         "- Use strictly accurate native grammar, spelling, natural phrasing, proper punctuation, and well-structured Markdown headings/bullets (never broken transliteration).\n"
         "- Do NOT translate non-English study notes into English by default."
@@ -518,7 +566,17 @@ def build_summary_prompt(
     extras_block = "\n".join(extra_sections) if extra_sections else "- Include only the main summary."
     lang_rule = build_multilingual_prompt_rule(user_prompt, notes_content)
     requested_lang = infer_requested_output_language(user_prompt)
-    section_lang_note = requested_lang or "the notes' language"
+    detected_lang = detect_document_language_hint(notes_content)
+    section_lang_note = (
+        requested_lang
+        or _resolve_target_language_label(detected_lang)
+        or "the exact language of the uploaded notes"
+    )
+    closing_rule = (
+        f"FINAL LANGUAGE CHECK: Write the ENTIRE summary — every heading, bullet, definition, concept, keyword, and exam point — strictly in {section_lang_note} with accurate native script, grammar, and clean Markdown formatting."
+    )
+    if not requested_lang and detected_lang:
+        closing_rule += " Do NOT write English headings or translate these non-English notes into English."
 
     return f"""You are SDA: Study & Discovery AI, an expert AI EdTech Tutor.
 
@@ -535,7 +593,7 @@ LEARNING LEVEL ({difficulty}):
 SUMMARY FORMAT ({summary_type}):
 {type_guide}
 
-REQUIRED SECTIONS (write section titles in {section_lang_note}):
+REQUIRED SECTIONS (translate ALL section titles and content into {section_lang_note}):
 - **Summary Overview** (formatted according to {summary_type})
 {extras_block}
 
@@ -544,7 +602,7 @@ STUDY NOTES CONTENT:
 {notes_content}
 \"\"\"
 
-Generate a clean, well-formatted Markdown response in {section_lang_note} now."""
+{closing_rule}"""
 
 
 def build_quiz_prompt(
