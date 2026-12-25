@@ -8,6 +8,7 @@ import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.graphics.Insets;
+import android.media.AudioAttributes;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -181,6 +182,13 @@ public class MainActivity extends Activity {
             ttsEngine = new TextToSpeech(this, status -> {
                 if (status == TextToSpeech.SUCCESS && ttsEngine != null) {
                     ttsReady = true;
+                    try {
+                        ttsEngine.setAudioAttributes(new AudioAttributes.Builder()
+                                .setUsage(AudioAttributes.USAGE_ASSISTANT)
+                                .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                                .build());
+                        ttsEngine.setSpeechRate(1.02f);
+                    } catch (Throwable ignored) {}
                     ttsEngine.setOnUtteranceProgressListener(new UtteranceProgressListener() {
                         @Override
                         public void onStart(String utteranceId) {}
@@ -614,7 +622,19 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public String getAppVersion() {
-            return "1.4.0";
+            return "1.5.0";
+        }
+
+        @JavascriptInterface
+        public boolean hasVoiceForLanguage(final String langCode) {
+            if (!ttsReady || ttsEngine == null) return false;
+            try {
+                String tag = (langCode == null || langCode.trim().isEmpty()) ? "en-IN" : langCode.trim();
+                Locale loc = Locale.forLanguageTag(tag);
+                return ttsEngine.isLanguageAvailable(loc) >= TextToSpeech.LANG_AVAILABLE;
+            } catch (Throwable ignored) {
+                return false;
+            }
         }
 
         @JavascriptInterface

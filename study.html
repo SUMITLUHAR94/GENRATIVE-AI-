@@ -3523,6 +3523,24 @@ body.sda-splash-active .sb-shell {
     if (token === state.speechToken) stopVoiceSpeech();
   }
 
+  function hasFastDeviceVoice(langCode) {
+    if (window.SDAAndroid && typeof window.SDAAndroid.speakText === "function") {
+      if (typeof window.SDAAndroid.hasVoiceForLanguage === "function") {
+        try {
+          if (window.SDAAndroid.hasVoiceForLanguage(langCode || "en-IN")) return true;
+        } catch {}
+      } else {
+        return true;
+      }
+    }
+    if ("speechSynthesis" in window && typeof SpeechSynthesisUtterance !== "undefined") {
+      const v = pickVoiceForLang(langCode);
+      if (v) return true;
+      if (String(langCode || "en").toLowerCase().startsWith("en")) return true;
+    }
+    return false;
+  }
+
   function toggleVoiceSpeech(btnEl, rawText) {
     if (btnEl && state.speechActiveBtn === btnEl) {
       stopVoiceSpeech();
@@ -3540,23 +3558,31 @@ body.sda-splash-active .sb-shell {
     const sarvamReady = Boolean(state.preferences?.sarvam_configured);
     const langCode = detectSpeechLang(cleanText, false);
 
-    // 1. Prefer Gemini TTS (using user's saved Gemini API key or server key) or Sarvam AI
+    // 1. Instant-start (<150ms) using native Android TTS (APK) or local browser voice when available
+    if (hasFastDeviceVoice(langCode)) {
+      const startFast = () => {
+        const ok = speakWithDeviceFallback(btnEl, cleanText, token, langCode);
+        if (!ok && (geminiKeyReady || sarvamReady)) {
+          playVoiceAudioFallback(btnEl, cleanText, token, false);
+        }
+      };
+      if (cancelledPrev) {
+        setTimeout(startFast, 40);
+      } else {
+        startFast();
+      }
+      return;
+    }
+
+    // 2. Fall back to fast chunked cloud TTS (Gemini TTS / Sarvam) when no local voice matches that script
     if (geminiKeyReady || sarvamReady) {
       playVoiceAudioFallback(btnEl, cleanText, token, true);
       return;
     }
 
-    // 2. Otherwise use zero-key native Android TTS (APK) or browser Web Speech immediately
-    const startDevice = () => {
-      const ok = speakWithDeviceFallback(btnEl, cleanText, token, langCode);
-      if (!ok) {
-        playVoiceAudioFallback(btnEl, cleanText, token, false);
-      }
-    };
-    if (cancelledPrev) {
-      setTimeout(startDevice, 60);
-    } else {
-      startDevice();
+    const ok = speakWithDeviceFallback(btnEl, cleanText, token, langCode);
+    if (!ok) {
+      playVoiceAudioFallback(btnEl, cleanText, token, false);
     }
   }
   // ------------------------------------------------------------------
@@ -6237,6 +6263,23 @@ body.sda-splash-active .sb-shell {
 
     async function refreshWorkspaceAfterAuth() {
       try {
+        // Immediately wipe previous user's in-memory state & rendered chat/workspace DOM
+        state.tutorChatHistory = [];
+        state.studioChatHistory = [];
+        state.studioCache = {};
+        state.studioDocId = "";
+        state.studioPages = [];
+        state.perfData = null;
+        state.lastSummary = null;
+        state.currentQuiz = null;
+        state.documents = [];
+        state.dashboard = {};
+        ["tutorChatThread", "studioChatThread", "tutorChunksList", "summaryResultBox", "quizOutputArea", "memoriesList", "perfAttemptDetails", "perfHistoryTbody"].forEach((id) => {
+          const el = document.getElementById(id);
+          if (el) el.innerHTML = "";
+        });
+        document.getElementById("tutorChunksAccordion")?.classList.add("d-none");
+
         const boot = await apiFetch("/api/bootstrap");
         state.config = boot.config || state.config;
         state.preferences = boot.preferences || state.preferences;
@@ -6244,13 +6287,19 @@ body.sda-splash-active .sb-shell {
         state.account = boot.account || null;
         state.dashboard = boot.dashboard || {};
         state.dashboardDirty = false;
+        try {
+          localStorage.setItem("sda_active_uid", state.account?.uid || "guest");
+        } catch {}
         invalidateDataCaches();
         populateDocumentSelects();
         renderDocumentLibrary();
         renderDashboard(state.dashboard);
         syncGeminiKeyUI();
-        if (state.currentPage === "My Performance") await loadPerformanceView?.();
-        if (state.currentPage === "Ask AI Tutor") await loadTutorHistory?.();
+        await Promise.allSettled([
+          loadTutorHistory?.(),
+          loadMemories?.(),
+          loadPerformance?.(true),
+        ]);
       } catch (err) {
         console.warn("Workspace refresh after auth failed:", err);
       }
@@ -6298,9 +6347,14 @@ body.sda-splash-active .sb-shell {
               console.warn("Failed syncing Firebase account:", err);
             }
           } else {
+            const hadAccount = Boolean(state.account && state.account.uid);
             state.firebaseIdToken = "";
             state.account = null;
-            syncGeminiKeyUI();
+            if (hadAccount) {
+              await refreshWorkspaceAfterAuth();
+            } else {
+              syncGeminiKeyUI();
+            }
           }
         });
         return firebaseCtx;
@@ -6476,6 +6530,7 @@ body.sda-splash-active .sb-shell {
       try {
         const { auth, authMod } = await ensureFirebaseAuth();
         const provider = new authMod.GoogleAuthProvider();
+        provider.setCustomParameters({ prompt: "select_account" });
         await authMod.signInWithPopup(auth, provider);
         showToast("Signed in with Google! Your SDA Access ID is ready.", "success");
       } catch (err) {

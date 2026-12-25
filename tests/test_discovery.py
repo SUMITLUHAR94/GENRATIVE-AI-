@@ -108,3 +108,97 @@ def test_discovery_helpers_sanitize_html_and_urls():
     assert _safe_http_url("https://example.com/a") == "https://example.com/a"
     assert _safe_http_url("javascript:alert(1)") == ""
     assert _safe_http_url("data:text/html,hi") == ""
+
+
+def test_user_workspace_isolation_for_discover_threads_and_tutor_history(tmp_path: Path):
+    from services.auth_service import VerifiedFirebaseUser
+
+    client, _ = _make_test_client(tmp_path)
+
+    user_a = VerifiedFirebaseUser(uid="uid-alice-123", email="alice@example.com", name="Alice")
+    user_b = VerifiedFirebaseUser(uid="uid-bob-456", email="bob@example.com", name="Bob")
+
+    def fake_verify(token: str):
+        if token == "token-alice":
+            return user_a
+        if token == "token-bob":
+            return user_b
+        return None
+
+    with patch("app.verify_firebase_id_token", side_effect=fake_verify):
+        headers_a = {"Authorization": "Bearer token-alice"}
+        headers_b = {"Authorization": "Bearer token-bob"}
+
+        # Alice creates a Discover thread
+        save_a = client.post(
+            "/api/discover/threads",
+            headers=headers_a,
+            json={
+                "title": "Alice secret quantum notes",
+                "mode": "all",
+                "source_count": 4,
+                "messages": [{"role": "user", "content": "Explain qubits"}, {"role": "assistant", "content": "Qubits superpose."}],
+            },
+        )
+        assert save_a.status_code == 201
+        tid_a = save_a.json()["thread"]["id"]
+
+        # Bob saves a thread attempting to reuse Alice's thread ID (must NOT overwrite Alice)
+        save_b = client.post(
+            "/api/discover/threads",
+            headers=headers_b,
+            json={
+                "id": tid_a,
+                "title": "Bob organic chemistry",
+                "mode": "scholar",
+                "source_count": 2,
+                "messages": [{"role": "user", "content": "Benzene ring"}],
+            },
+        )
+        assert save_b.status_code == 201
+        tid_b = save_b.json()["thread"]["id"]
+        assert tid_b != tid_a
+
+        # Each user only sees their own thread space
+        list_a = client.get("/api/discover/threads", headers=headers_a)
+        list_b = client.get("/api/discover/threads", headers=headers_b)
+        assert list_a.status_code == 200 and list_b.status_code == 200
+        assert [t["title"] for t in list_a.json()["threads"]] == ["Alice secret quantum notes"]
+        assert [t["title"] for t in list_b.json()["threads"]] == ["Bob organic chemistry"]
+        assert list_a.json()["workspace_id"] != list_b.json()["workspace_id"]
+
+        # Bob cannot delete Alice's thread
+        del_cross = client.delete(f"/api/discover/threads/{tid_a}", headers=headers_b)
+        assert del_cross.status_code == 404
+
+        # Clearing Alice's threads leaves Bob's intact
+        clear_a = client.delete("/api/discover/threads", headers=headers_a)
+        assert clear_a.status_code == 200
+        assert clear_a.json()["cleared"] == 1
+        assert client.get("/api/discover/threads", headers=headers_a).json()["threads"] == []
+        assert [t["title"] for t in client.get("/api/discover/threads", headers=headers_b).json()["threads"]] == ["Bob organic chemistry"]
+
+        # Tutor chat history is also isolated per UID
+        ws_a = list_a.json()["workspace_id"]
+        ws_b = list_b.json()["workspace_id"]
+        assert ws_a != ws_b
+        db = client.app.state.services.db
+        from database.db import request_workspace
+        with request_workspace(ws_a):
+            db.save_chat_message(
+                session_id="default_session",
+                user_message="Alice private question",
+                ai_response="Alice private answer",
+            )
+        with request_workspace(ws_b):
+            db.save_chat_message(
+                session_id="default_session",
+                user_message="Bob private question",
+                ai_response="Bob private answer",
+            )
+
+        hist_a = client.get("/api/tutor/history?session_id=default_session", headers=headers_a).json()["history"]
+        hist_b = client.get("/api/tutor/history?session_id=default_session", headers=headers_b).json()["history"]
+        assert [m["user_message"] for m in hist_a] == ["Alice private question"]
+        assert [m["user_message"] for m in hist_b] == ["Bob private question"]
+

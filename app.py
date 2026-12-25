@@ -1568,6 +1568,43 @@ async def api_discover_suggest(request: Request) -> JSONResponse:
     return JSONResponse(payload, headers={"X-Cache": "MISS"})
 
 
+async def api_discover_threads_list(request: Request) -> JSONResponse:
+    services = _get_services(request)
+    threads = services.db.list_discover_threads(limit=20)
+    return JSONResponse({"threads": threads, "workspace_id": get_current_workspace_id()})
+
+
+async def api_discover_threads_save(request: Request) -> JSONResponse:
+    services = _get_services(request)
+    body = await _parse_json(request)
+    title = str(body.get("title") or "").strip()
+    if not title:
+        return JSONResponse({"error": "Thread title is required."}, status_code=400)
+    thread = services.db.save_discover_thread(
+        title=title,
+        mode=str(body.get("mode") or "all"),
+        messages=body.get("messages") if isinstance(body.get("messages"), list) else [],
+        source_count=int(body.get("source_count") or 0),
+        thread_id=str(body.get("id") or "").strip() or None,
+    )
+    return JSONResponse({"thread": thread}, status_code=201)
+
+
+async def api_discover_threads_delete(request: Request) -> JSONResponse:
+    services = _get_services(request)
+    tid = str(request.path_params.get("thread_id") or "")
+    deleted = services.db.delete_discover_thread(tid)
+    if not deleted:
+        return JSONResponse({"error": "Thread not found."}, status_code=404)
+    return JSONResponse({"deleted": True, "id": tid})
+
+
+async def api_discover_threads_clear(request: Request) -> JSONResponse:
+    services = _get_services(request)
+    cleared = services.db.clear_discover_threads()
+    return JSONResponse({"cleared": cleared})
+
+
 def create_app(services: ServiceContainer | None = None) -> Starlette:
     """Create the Starlette ASGI application."""
     routes = [
@@ -1611,6 +1648,10 @@ def create_app(services: ServiceContainer | None = None) -> Starlette:
         Route("/api/memories/{memory_id}", api_memories_delete, methods=["DELETE"]),
         Route("/api/discover", api_discover, methods=["POST"]),
         Route("/api/discover/suggest", api_discover_suggest, methods=["GET"]),
+        Route("/api/discover/threads", api_discover_threads_list, methods=["GET"]),
+        Route("/api/discover/threads", api_discover_threads_save, methods=["POST"]),
+        Route("/api/discover/threads", api_discover_threads_clear, methods=["DELETE"]),
+        Route("/api/discover/threads/{thread_id}", api_discover_threads_delete, methods=["DELETE"]),
         Route("/api/flashcards/generate", api_generate_flashcards, methods=["POST"]),
         Route("/api/focus/cheatsheet", api_generate_cheatsheet, methods=["POST"]),
         Route("/api/performance", api_performance, methods=["GET"]),

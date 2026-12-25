@@ -882,6 +882,10 @@
       activeSpeakBtn: null,
       busy: false,
       suggestTimer: null,
+      uid: "",
+      idToken: "",
+      serverThreads: null,
+      activeThreadId: "",
     };
 
     const $ = (id) => document.getElementById(id);
@@ -968,41 +972,89 @@
         headers["X-Gemini-API-Key"] = keys.gemini;
         headers["X-Gemini-TTS-Key"] = keys.gemini;
       }
+      if (state.idToken) {
+        headers["Authorization"] = `Bearer ${state.idToken}`;
+      }
       return headers;
     }
 
+    function scopedThreadsKey() {
+      return `${THREADS_KEY}:${state.uid || localStorage.getItem("sda_active_uid") || "guest"}`;
+    }
+
     function loadRecentThreads() {
+      if (Array.isArray(state.serverThreads)) return state.serverThreads;
       try {
-        const arr = JSON.parse(localStorage.getItem(THREADS_KEY) || "[]");
+        const arr = JSON.parse(localStorage.getItem(scopedThreadsKey()) || "[]");
         return Array.isArray(arr) ? arr : [];
       } catch { return []; }
     }
 
-    function saveRecentThread(query, sourceCount) {
-      const list = loadRecentThreads().filter((t) => t.query.toLowerCase() !== query.toLowerCase());
-      list.unshift({ query, sourceCount: Number(sourceCount || 0), ts: Date.now() });
-      try { localStorage.setItem(THREADS_KEY, JSON.stringify(list.slice(0, 6))); } catch {}
+    async function fetchServerThreads() {
+      try {
+        const resp = await fetch("/api/discover/threads", { headers: buildAiHeaders() });
+        if (!resp.ok) throw new Error("offline");
+        const data = await resp.json();
+        state.serverThreads = Array.isArray(data.threads) ? data.threads : [];
+        try { localStorage.setItem(scopedThreadsKey(), JSON.stringify(state.serverThreads.slice(0, 12))); } catch {}
+      } catch {
+        state.serverThreads = null;
+      }
+      renderRecentThreads();
+    }
+
+    async function saveRecentThread(query, sourceCount, messages = []) {
+      const existing = loadRecentThreads();
+      const localList = existing.filter((t) => String(t.title || t.query || "").toLowerCase() !== query.toLowerCase());
+      localList.unshift({ id: state.activeThreadId || undefined, title: query, query, source_count: Number(sourceCount || 0), mode: state.mode, messages: messages.slice(-12), ts: Date.now() });
+      try { localStorage.setItem(scopedThreadsKey(), JSON.stringify(localList.slice(0, 12))); } catch {}
+      try {
+        const resp = await fetch("/api/discover/threads", {
+          method: "POST",
+          headers: buildAiHeaders(),
+          body: JSON.stringify({
+            id: state.activeThreadId || undefined,
+            title: query,
+            mode: state.mode,
+            source_count: Number(sourceCount || 0),
+            messages: messages.slice(-12),
+          }),
+        });
+        if (resp.ok) {
+          const data = await resp.json();
+          if (data.thread?.id) state.activeThreadId = data.thread.id;
+          await fetchServerThreads();
+          return;
+        }
+      } catch {}
+      state.serverThreads = localList;
       renderRecentThreads();
     }
 
     function renderRecentThreads() {
       const grid = $("recentThreadsGrid");
       const saved = loadRecentThreads();
-      const items = saved.length
-        ? saved.slice(0, 2).map((t) => ({ icon: "⚡", title: t.query, meta: `${t.sourceCount || 3} sources • Saved` }))
-        : [
-            { icon: "⚡", title: "Transformers & Attention", meta: "2h ago • 3 sources" },
-            { icon: "🧠", title: "Active Recall Science", meta: "Yesterday • Notes + Web" },
-          ];
-      grid.innerHTML = items.map((item) => `
-        <button type="button" class="d-thread-card" data-q="${escapeHtml(item.title)}">
-          <span class="d-thread-ico">${item.icon}</span>
+      if (!saved.length) {
+        grid.innerHTML = `
+          <div class="d-empty" style="grid-column:1/-1;">
+            No saved searches in this account yet — tap any <strong>Study Spark</strong> below or ask anything above!
+          </div>`;
+        return;
+      }
+      grid.innerHTML = saved.slice(0, 4).map((t) => {
+        const title = t.title || t.query || "Untitled";
+        const sc = t.source_count ?? t.sourceCount ?? 0;
+        const meta = `${sc} sources • ${state.uid ? "Synced to account" : "This device"}`;
+        return `
+        <button type="button" class="d-thread-card" data-q="${escapeHtml(title)}" data-tid="${escapeHtml(t.id || "")}">
+          <span class="d-thread-ico">⚡</span>
           <span style="min-width:0;flex:1;">
-            <span class="d-thread-title">${escapeHtml(item.title)}</span>
-            <span class="d-thread-meta">${escapeHtml(item.meta)}</span>
+            <span class="d-thread-title">${escapeHtml(title)}</span>
+            <span class="d-thread-meta">${escapeHtml(meta)}</span>
           </span>
           <i class="bi bi-chevron-right" style="color:var(--d-muted);"></i>
-        </button>`).join("");
+        </button>`;
+      }).join("");
     }
 
     function stopSpeech() {
@@ -1029,17 +1081,34 @@
       return navigator.language || "en-IN";
     }
 
+    function hasFastLocalVoice(lang) {
+      if (window.SDAAndroid && typeof window.SDAAndroid.speakText === "function") {
+        if (typeof window.SDAAndroid.hasVoiceForLanguage === "function") {
+          try { if (window.SDAAndroid.hasVoiceForLanguage(lang)) return true; } catch {}
+        } else {
+          return true;
+        }
+      }
+      if ("speechSynthesis" in window) {
+        const voices = window.speechSynthesis.getVoices() || [];
+        const prefix = String(lang || "en").split("-")[0].toLowerCase();
+        if (voices.some((v) => String(v.lang || "").toLowerCase().startsWith(prefix))) return true;
+        if (prefix === "en") return true;
+      }
+      return false;
+    }
+
     function splitFastChunks(text) {
       const parts = text.split(/(?<=[.!?।])\s+/).map((p) => p.trim()).filter(Boolean);
       const out = [];
       let cur = "";
       for (const p of parts) {
-        const limit = out.length === 0 ? 240 : 520;
+        const limit = out.length === 0 ? 180 : 480;
         if ((cur + " " + p).trim().length > limit && cur) { out.push(cur.trim()); cur = p; }
         else { cur = (cur ? cur + " " : "") + p; }
       }
       if (cur.trim()) out.push(cur.trim());
-      return out.length ? out : [text.slice(0, 500)];
+      return out.length ? out : [text.slice(0, 480)];
     }
 
     async function speakText(btn, rawText) {
@@ -1050,6 +1119,25 @@
       state.activeSpeakBtn = btn;
       btn.innerHTML = '<i class="bi bi-stop-fill"></i> Stop';
       const lang = detectLang(text);
+
+      // 1. Instant-start (<150ms) via native Android TTS or local browser voice when available
+      if (hasFastLocalVoice(lang)) {
+        if (window.SDAAndroid && typeof window.SDAAndroid.speakText === "function") {
+          try {
+            if (window.SDAAndroid.speakText(text, lang)) return;
+          } catch {}
+        }
+        if ("speechSynthesis" in window) {
+          const u = new SpeechSynthesisUtterance(text);
+          u.lang = lang;
+          u.onend = () => stopSpeech();
+          u.onerror = () => stopSpeech();
+          window.speechSynthesis.speak(u);
+          return;
+        }
+      }
+
+      // 2. Fast chunked cloud TTS fallback with parallel prefetch
       const chunks = splitFastChunks(text);
       const fetchChunk = async (t) => {
         const resp = await fetch("/api/voice", {
@@ -1218,7 +1306,10 @@
       $("suggestDropdown").classList.remove("open");
       document.body.classList.add("has-results");
       window.scrollTo({ top: 0, behavior: "instant" });
-      if (resetChat) state.history = [];
+      if (resetChat) {
+        state.history = [];
+        state.activeThreadId = "";
+      }
       renderLoadingSkeleton();
       renderChatThread();
 
@@ -1243,11 +1334,11 @@
         const data = await resp.json();
         if (!resp.ok) throw new Error(data.error || "Discovery failed.");
         renderResults(data);
-        saveRecentThread(q, data.total_sources);
         if (data.ai_overview) {
           state.history = [{ role: "user", content: q }, { role: "assistant", content: data.ai_overview }];
           renderChatThread();
         }
+        saveRecentThread(q, data.total_sources, state.history);
       } catch (err) {
         $("aiOverviewSlot").innerHTML = `<div class="d-alert">${escapeHtml(err.message || "Search failed.")}</div>`;
       } finally {
@@ -1280,6 +1371,7 @@
         if (data.memories_learned) showToast(`Saved ${data.memories_learned} new AI memory`);
         state.history.push({ role: "assistant", content: data.ai_overview || data.ai_error || "No response received." });
         renderChatThread();
+        saveRecentThread(state.query || msg, 0, state.history);
       } catch (err) {
         state.history.pop();
         $("chatInput").value = msg;
@@ -1337,6 +1429,7 @@
       stopSpeech();
       state.query = "";
       state.history = [];
+      state.activeThreadId = "";
       $("searchInput").value = "";
       document.body.classList.remove("has-results");
       renderChatThread();
@@ -1370,7 +1463,35 @@
     document.addEventListener("click", (e) => {
       const sug = e.target.closest(".d-suggest-item");
       if (sug) { runDiscovery(sug.dataset.s, { resetChat: true }); return; }
-      const spark = e.target.closest(".d-spark-card, .d-thread-card");
+      const threadCard = e.target.closest(".d-thread-card");
+      if (threadCard) {
+        const tid = threadCard.dataset.tid || "";
+        const q = threadCard.dataset.q || "";
+        const match = loadRecentThreads().find((t) => (tid && String(t.id || "") === tid) || (!tid && String(t.title || t.query || "") === q));
+        if (match && Array.isArray(match.messages) && match.messages.length) {
+          stopSpeech();
+          state.activeThreadId = match.id || "";
+          state.query = match.title || match.query || q;
+          state.history = match.messages.map((m) => ({ role: m.role, content: m.content }));
+          $("searchInput").value = state.query;
+          if (match.mode && ["all", "chat", "web", "scholar", "notes", "papers"].includes(match.mode)) {
+            setActiveMode(match.mode);
+          }
+          document.body.classList.add("has-results");
+          $("aiOverviewSlot").innerHTML = "";
+          $("webResultsSlot").innerHTML = "";
+          $("scholarResultsSlot").innerHTML = "";
+          $("noteResultsSlot").innerHTML = "";
+          $("resultsMeta").textContent = `${match.source_count || 0} sources • Saved thread`;
+          $("sourcesCountBadge").textContent = String(match.source_count || 0);
+          renderChatThread();
+          window.scrollTo({ top: 0, behavior: "instant" });
+          return;
+        }
+        if (q) runDiscovery(q, { resetChat: true });
+        return;
+      }
+      const spark = e.target.closest(".d-spark-card");
       if (spark && spark.dataset.q) { runDiscovery(spark.dataset.q, { resetChat: true }); return; }
       const fchip = e.target.closest(".followup-chip");
       if (fchip) { sendChatFollowUp(fchip.dataset.q); return; }
@@ -1389,9 +1510,74 @@
       if (!e.target.closest(".d-prompt-shell")) $("suggestDropdown").classList.remove("open");
     });
 
+    window.__sdaOnNativeSpeechDone = () => stopSpeech();
+
+    function resetDiscoverViewForAccountSwitch(nextUid, nextToken) {
+      stopSpeech();
+      state.uid = nextUid || "";
+      state.idToken = nextToken || "";
+      state.history = [];
+      state.query = "";
+      state.lastOverview = "";
+      state.activeThreadId = "";
+      state.serverThreads = null;
+      try { localStorage.setItem("sda_active_uid", state.uid || "guest"); } catch {}
+      $("searchInput").value = "";
+      $("aiOverviewSlot").innerHTML = "";
+      $("webResultsSlot").innerHTML = "";
+      $("scholarResultsSlot").innerHTML = "";
+      $("noteResultsSlot").innerHTML = "";
+      document.body.classList.remove("has-results");
+      renderChatThread();
+      fetchServerThreads();
+    }
+
+    async function initDiscoverAuth() {
+      try {
+        const bootResp = await fetch("/api/bootstrap");
+        if (!bootResp.ok) return;
+        const boot = await bootResp.json();
+        const fbCfg = boot.config?.firebase || {};
+        if (!fbCfg.apiKey || !fbCfg.projectId) return;
+        const [appMod, authMod] = await Promise.all([
+          import("https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js"),
+          import("https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js"),
+        ]);
+        const app = appMod.getApps().length ? appMod.getApps()[0] : appMod.initializeApp(fbCfg);
+        const auth = authMod.getAuth(app);
+        let initialized = false;
+        authMod.onAuthStateChanged(auth, async (fbUser) => {
+          const nextUid = fbUser ? fbUser.uid : "";
+          const nextToken = fbUser ? await fbUser.getIdToken().catch(() => "") : "";
+          const prevUid = state.uid || (localStorage.getItem("sda_active_uid") || "");
+          if (!initialized) {
+            initialized = true;
+            if ((nextUid || "guest") !== (prevUid || "guest")) {
+              resetDiscoverViewForAccountSwitch(nextUid, nextToken);
+            } else {
+              state.uid = nextUid;
+              state.idToken = nextToken;
+              try { localStorage.setItem("sda_active_uid", nextUid || "guest"); } catch {}
+              fetchServerThreads();
+            }
+            return;
+          }
+          if (nextUid !== state.uid) {
+            resetDiscoverViewForAccountSwitch(nextUid, nextToken);
+          } else {
+            state.idToken = nextToken;
+          }
+        });
+      } catch (err) {
+        console.warn("Discover auth init skipped:", err);
+      }
+    }
+
     // Init
     applyThemeAndPalette();
     renderRecentThreads();
+    fetchServerThreads();
+    initDiscoverAuth();
     window.scrollTo({ top: 0, behavior: "instant" });
     const params = new URLSearchParams(window.location.search);
     const initialMode = params.get("mode");

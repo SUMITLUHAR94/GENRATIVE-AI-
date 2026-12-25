@@ -82,6 +82,7 @@ class DatabaseManager:
     _ALLOWED_TABLES = frozenset({
         "documents", "quizzes", "quiz_results", "quiz_answers",
         "chat_history", "app_settings", "user_accounts", "user_memories",
+        "discover_threads",
     })
 
     @classmethod
@@ -838,6 +839,108 @@ class DatabaseManager:
         with self.get_connection() as conn:
             cur = conn.execute(
                 "DELETE FROM user_memories WHERE workspace_id = ?",
+                (ws_id,),
+            )
+            return int(cur.rowcount or 0)
+
+    # ------------------------------------------------------------------
+    # Per-User Discovery Threads & AI Chat History
+    # ------------------------------------------------------------------
+    def list_discover_threads(self, limit: int = 20) -> list[dict[str, Any]]:
+        ws_id = get_current_workspace_id()
+        safe_limit = max(1, min(50, int(limit)))
+        with self.get_connection() as conn:
+            rows = conn.execute(
+                """
+                SELECT id, workspace_id, title, mode, messages_json, source_count, created_at, updated_at
+                FROM discover_threads
+                WHERE workspace_id = ?
+                ORDER BY updated_at DESC
+                LIMIT ?
+                """,
+                (ws_id, safe_limit),
+            ).fetchall()
+            out: list[dict[str, Any]] = []
+            for r in rows:
+                item = dict(r)
+                try:
+                    item["messages"] = json.loads(item.pop("messages_json", "[]") or "[]")
+                except Exception:
+                    item["messages"] = []
+                out.append(item)
+            return out
+
+    def save_discover_thread(
+        self,
+        *,
+        title: str,
+        mode: str = "all",
+        messages: list[dict[str, Any]] | None = None,
+        source_count: int = 0,
+        thread_id: str | None = None,
+    ) -> dict[str, Any]:
+        ws_id = get_current_workspace_id()
+        clean_title = str(title or "").strip()[:180]
+        if not clean_title:
+            return {}
+        clean_mode = str(mode or "all").strip().lower()[:24]
+        safe_msgs = [
+            {"role": str(m.get("role") or "user")[:16], "content": str(m.get("content") or "")[:4000]}
+            for m in (messages or [])[-20:]
+            if isinstance(m, dict) and str(m.get("content") or "").strip()
+        ]
+        msgs_json = json.dumps(safe_msgs, ensure_ascii=False)
+        now = _utc_now_iso()
+        tid = str(thread_id or "").strip()[:64] or str(uuid.uuid4())
+        with self.get_connection() as conn:
+            existing = conn.execute(
+                "SELECT id FROM discover_threads WHERE workspace_id = ? AND id = ?",
+                (ws_id, tid),
+            ).fetchone()
+            if existing:
+                conn.execute(
+                    """
+                    UPDATE discover_threads
+                    SET title = ?, mode = ?, messages_json = ?, source_count = ?, updated_at = ?
+                    WHERE workspace_id = ? AND id = ?
+                    """,
+                    (clean_title, clean_mode, msgs_json, max(0, int(source_count)), now, ws_id, tid),
+                )
+            else:
+                new_tid = str(uuid.uuid4())
+                conn.execute(
+                    """
+                    INSERT INTO discover_threads (
+                        id, workspace_id, title, mode, messages_json, source_count, created_at, updated_at
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    (new_tid, ws_id, clean_title, clean_mode, msgs_json, max(0, int(source_count)), now, now),
+                )
+                tid = new_tid
+            row = conn.execute(
+                "SELECT id, workspace_id, title, mode, messages_json, source_count, created_at, updated_at FROM discover_threads WHERE workspace_id = ? AND id = ?",
+                (ws_id, tid),
+            ).fetchone()
+            if not row:
+                return {}
+            item = dict(row)
+            item["messages"] = json.loads(item.pop("messages_json", "[]") or "[]")
+            return item
+
+    def delete_discover_thread(self, thread_id: str) -> bool:
+        ws_id = get_current_workspace_id()
+        with self.get_connection() as conn:
+            cur = conn.execute(
+                "DELETE FROM discover_threads WHERE workspace_id = ? AND id = ?",
+                (ws_id, thread_id),
+            )
+            return cur.rowcount > 0
+
+    def clear_discover_threads(self) -> int:
+        ws_id = get_current_workspace_id()
+        with self.get_connection() as conn:
+            cur = conn.execute(
+                "DELETE FROM discover_threads WHERE workspace_id = ?",
                 (ws_id,),
             )
             return int(cur.rowcount or 0)
