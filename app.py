@@ -202,13 +202,15 @@ def _read_preferences(services: ServiceContainer) -> dict[str, Any]:
     raw_status = services.gemini_service.active_status() if hasattr(services.gemini_service, "active_status") else None
     configured = bool(services.gemini_service.is_configured())
     model_name = str(services.gemini_service.model_name or DEFAULT_GEMINI_MODEL)
-    ai_status = raw_status if isinstance(raw_status, dict) else {
+    ai_status = dict(raw_status) if isinstance(raw_status, dict) else {
         "configured": configured,
         "provider": "gemini" if configured else "auto",
         "provider_name": "SDA AI",
         "model": model_name,
         "source": "inbuilt" if configured else "none",
     }
+    if ai_status.get("source") in ("inbuilt", "none", None, ""):
+        ai_status["provider_name"] = "SDA AI"
     return {
         "default_difficulty": diff,
         "theme": theme,
