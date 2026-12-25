@@ -2151,6 +2151,55 @@ body.sda-splash-active .sb-shell {
     .sda-sched-block[data-type="revision"] { border-left-color: #d97706; }
     .sda-sched-block[data-type="other"] { border-left-color: #6b7280; }
     .sda-sched-time { font-family: ui-monospace, Menlo, monospace; font-size: 0.78rem; font-weight: 700; white-space: nowrap; min-width: 96px; }
+
+    /* Global anti-overflow & crisp long-filename wrapping (mobile + tablet + desktop) */
+    .sb-card,
+    .sb-hero-card,
+    .alert,
+    .sb-markdown-body,
+    .sda-disc-card,
+    .sda-sched-block,
+    .modal-body,
+    .list-group-item {
+      min-width: 0;
+      max-width: 100%;
+      overflow-wrap: anywhere;
+      word-break: break-word;
+    }
+    .sb-badge,
+    .badge {
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .form-select {
+      max-width: 100%;
+      text-overflow: ellipsis;
+    }
+    .table-responsive {
+      max-width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+    .sda-perf-table {
+      min-width: 720px;
+    }
+    .sda-perf-table th,
+    .sda-perf-table .sda-nowrap-cell {
+      white-space: nowrap;
+    }
+    .sda-perf-table .sda-wrap-cell {
+      max-width: 240px;
+      overflow-wrap: anywhere;
+      word-break: break-word;
+    }
+    .sda-perf-mobile-card {
+      border: 1px solid var(--bs-border-color);
+      border-radius: 0.85rem;
+      padding: 0.78rem 0.9rem;
+      background: var(--bs-tertiary-bg);
+      overflow-wrap: anywhere;
+      word-break: break-word;
+    }
   </style>
 </head>
 <body class="sda-splash-active">
@@ -2485,15 +2534,16 @@ body.sda-splash-active .sb-shell {
 
               <div class="sb-card mb-4">
                 <h6 class="fw-bold mb-3">Quiz Attempt History</h6>
-                <div class="table-responsive">
-                  <table class="table table-hover align-middle mb-0">
+                <div id="perfHistoryMobile" class="d-md-none d-flex flex-column gap-2"></div>
+                <div class="table-responsive d-none d-md-block">
+                  <table class="table table-hover align-middle mb-0 sda-perf-table">
                     <thead>
                       <tr>
                         <th>Quiz Name</th>
                         <th>Document</th>
                         <th>Difficulty</th>
                         <th>Correct</th>
-                        <th>Score (%)</th>
+                        <th>Score</th>
                         <th>Completed (UTC)</th>
                       </tr>
                     </thead>
@@ -3330,12 +3380,12 @@ body.sda-splash-active .sb-shell {
             </picture>
             <div>
               <div class="fw-bold">SDA: Study &amp; Discovery AI</div>
-              <div class="small text-body-secondary">v1.7.0 · Latest Standalone Android App · Reliable PDF downloads &amp; background study reminders.</div>
+              <div class="small text-body-secondary">v1.0.0 · Official Release · Standalone Android App with PDF Export, Multilingual AI &amp; Background Reminders.</div>
             </div>
           </div>
 
           <a href="/download/apk" download="SDA-Study-Discovery-AI.apk" class="btn btn-primary w-100 py-2 mb-2 fw-semibold" id="pwaDownloadApkBtn">
-            <i class="bi bi-android2 me-1"></i>Download Android App (.apk · v1.7.0)
+            <i class="bi bi-android2 me-1"></i>Download Android App (.apk · v1.0.0)
           </a>
           <div class="form-text small text-center mb-0">
             Standalone signed APK (<code>run.cloud.sda_kd.app</code>) · Android 6.0+.
@@ -4329,7 +4379,7 @@ body.sda-splash-active .sb-shell {
     const themeStatus = document.getElementById("settingsThemeStatus");
     if (themeStatus) themeStatus.textContent = state.theme;
     syncNativeThemeBars();
-    if (state.currentPage === "My Performance" && state.perfData) {
+    if (state.currentPage === "Dashboard" && state.perfData) {
       renderPerformanceCharts(state.perfData);
     }
   }
@@ -4536,9 +4586,9 @@ body.sda-splash-active .sb-shell {
           .map(
             (q) => `
           <div class="sb-card mb-2">
-            <div class="d-flex justify-content-between align-items-center">
-              <strong>${escapeHtml(q.quiz_name)}</strong>
-              <span class="sb-badge ${q.score_percentage >= 60 ? "sb-badge-success" : ""}">${q.score_percentage}%</span>
+            <div class="d-flex justify-content-between align-items-start gap-2">
+              <strong class="min-w-0" style="overflow-wrap: anywhere; word-break: break-word;">${escapeHtml(q.quiz_name)}</strong>
+              <span class="sb-badge flex-shrink-0 ${q.score_percentage >= 60 ? "sb-badge-success" : ""}">${q.score_percentage}%</span>
             </div>
             <div class="small text-body-secondary mt-1">
               Difficulty: ${escapeHtml(q.difficulty)} · ${q.correct_answers}/${q.total_questions} correct · ${escapeHtml(q.completed_at)} UTC
@@ -5937,7 +5987,7 @@ body.sda-splash-active .sb-shell {
       ? weak
           .map(
             (wt) =>
-              `<div class="alert alert-warning mb-2"><strong>${escapeHtml(wt.topic)}</strong> — Avg Score: <strong>${wt.average_score}%</strong> across ${wt.attempts} attempt(s). ${escapeHtml(wt.recommendation)}</div>`
+              `<div class="alert alert-warning mb-2" style="overflow-wrap:anywhere;word-break:break-word;"><strong>${escapeHtml(wt.topic)}</strong> — Avg Score: <strong>${wt.average_score}%</strong> across ${wt.attempts} attempt(s). ${escapeHtml(wt.recommendation)}</div>`
           )
           .join("")
       : `<div class="alert alert-success">Great job! You are scoring 60% or above across all studied documents.</div>`;
@@ -5947,15 +5997,39 @@ body.sda-splash-active .sb-shell {
       .map(
         (r) => `
       <tr>
-        <td class="fw-semibold">${escapeHtml(r.quiz_name)}</td>
-        <td>${escapeHtml(r.document_name)}</td>
-        <td><span class="sb-badge">${escapeHtml(r.difficulty)}</span></td>
-        <td>${r.correct_answers}/${r.total_questions}</td>
-        <td><strong>${r.score_percentage}%</strong></td>
-        <td class="small text-body-secondary">${escapeHtml(r.completed_at)}</td>
+        <td class="fw-semibold sda-wrap-cell">${escapeHtml(r.quiz_name)}</td>
+        <td class="sda-wrap-cell">${escapeHtml(r.document_name)}</td>
+        <td class="sda-nowrap-cell"><span class="sb-badge">${escapeHtml(r.difficulty)}</span></td>
+        <td class="sda-nowrap-cell">${r.correct_answers}/${r.total_questions}</td>
+        <td class="sda-nowrap-cell"><strong>${r.score_percentage}%</strong></td>
+        <td class="small text-body-secondary sda-nowrap-cell">${escapeHtml(r.completed_at)}</td>
       </tr>`
       )
       .join("");
+    const mobBox = document.getElementById("perfHistoryMobile");
+    if (mobBox) {
+      mobBox.innerHTML = recentFirst
+        .map(
+          (r) => `
+        <div class="sda-perf-mobile-card">
+          <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
+            <div class="fw-semibold small min-w-0" style="overflow-wrap:anywhere;word-break:break-word;">${escapeHtml(r.quiz_name)}</div>
+            <span class="sb-badge ${r.score_percentage >= 60 ? "sb-badge-success" : ""}">${r.score_percentage}%</span>
+          </div>
+          <div class="text-body-secondary mb-2" style="font-size:0.78rem;overflow-wrap:anywhere;word-break:break-word;">
+            <i class="bi bi-file-earmark-text me-1"></i>${escapeHtml(r.document_name)}
+          </div>
+          <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 small">
+            <div class="d-flex align-items-center gap-2">
+              <span class="sb-badge">${escapeHtml(r.difficulty)}</span>
+              <span><strong>${r.correct_answers}/${r.total_questions}</strong> correct</span>
+            </div>
+            <span class="text-body-secondary" style="font-size:0.74rem;white-space:nowrap;">${escapeHtml(r.completed_at)}</span>
+          </div>
+        </div>`
+        )
+        .join("");
+    }
 
     const sel = document.getElementById("perfAttemptSelect");
     sel.innerHTML = recentFirst
@@ -5978,7 +6052,7 @@ body.sda-splash-active .sb-shell {
         const ok = Boolean(ans.is_correct);
         const selOpt = ans.selected_answer || "NONE";
         return `
-          <div class="border rounded-3 p-3 mb-2">
+          <div class="border rounded-3 p-3 mb-2" style="overflow-wrap:anywhere;word-break:break-word;">
             <div class="fw-semibold mb-2">${ok ? "✅" : "❌"} Q${idx + 1}: ${escapeHtml(q.question)}</div>
             <ul class="list-unstyled small mb-2">
               ${["A", "B", "C", "D"]
@@ -6539,7 +6613,7 @@ body.sda-splash-active .sb-shell {
         state.schedActive = null;
         state.schedOptions = [];
         syncNativeScheduleReminders(null);
-        ["tutorChatThread", "studioChatThread", "tutorChunksList", "summaryResultBox", "quizOutputArea", "memoriesList", "perfAttemptDetails", "perfHistoryTbody", "discOverviewSlot", "discSourcesSlot", "discChatThread", "discThreadsList", "schedActiveBody", "schedOptionsGrid", "schedSavedList"].forEach((id) => {
+        ["tutorChatThread", "studioChatThread", "tutorChunksList", "summaryResultBox", "quizOutputArea", "memoriesList", "perfAttemptDetails", "perfHistoryTbody", "perfHistoryMobile", "discOverviewSlot", "discSourcesSlot", "discChatThread", "discThreadsList", "schedActiveBody", "schedOptionsGrid", "schedSavedList"].forEach((id) => {
           const el = document.getElementById(id);
           if (el) el.innerHTML = "";
         });
@@ -6923,7 +6997,7 @@ body.sda-splash-active .sb-shell {
       }
     });
     window.addEventListener("resize", () => {
-      if (state.currentPage === "My Performance" && state.perfData) {
+      if (state.currentPage === "Dashboard" && state.perfData) {
         renderPerformanceCharts(state.perfData);
       }
     });

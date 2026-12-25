@@ -625,7 +625,7 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public String getAppVersion() {
-            return "1.7.0";
+            return "1.0.0";
         }
 
         @JavascriptInterface
