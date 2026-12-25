@@ -65,8 +65,9 @@ SUMMARY_TYPES = [
 
 NAV_PAGES = [
     "Dashboard",
+    "Discover",
+    "Study Schedule",
     "Study Studio",
-    "Upload Notes",
     "AI Summary",
     "Generate Quiz",
     "Ask AI Tutor",

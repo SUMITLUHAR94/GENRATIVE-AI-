@@ -1574,6 +1574,7 @@
     }
 
     // Init
+    try { sessionStorage.setItem("sda_entry_played_v1", "1"); } catch {}
     applyThemeAndPalette();
     renderRecentThreads();
     fetchServerThreads();

@@ -2037,9 +2037,29 @@ body.sda-splash-active .sb-shell {
         grid-template-columns: 1fr;
       }
     }
+
+    /* Embedded Discover & Study Schedule (concise, responsive) */
+    .sda-disc-shell { max-width: 920px; margin: 0 auto; }
+    .sda-disc-modes { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+    .sda-disc-tab { border: 1px solid var(--bs-border-color); background: var(--bs-body-bg); color: inherit; border-radius: 999px; padding: 0.34rem 0.85rem; font-size: 0.84rem; font-weight: 600; cursor: pointer; }
+    .sda-disc-tab.active { background: var(--bs-primary); border-color: var(--bs-primary); color: #fff; }
+    .sda-disc-suggest { position: absolute; left: 0; right: 0; top: 100%; margin-top: 4px; z-index: 40; background: var(--bs-body-bg); border: 1px solid var(--bs-border-color); border-radius: 0.85rem; box-shadow: 0 12px 28px rgba(0,0,0,.14); overflow: hidden; }
+    .sda-disc-suggest button { display: flex; align-items: center; gap: 0.5rem; width: 100%; text-align: left; border: 0; background: transparent; color: inherit; padding: 0.55rem 0.85rem; font-size: 0.88rem; }
+    .sda-disc-suggest button:hover { background: rgba(var(--bs-primary-rgb), 0.08); }
+    .sda-disc-card { border: 1px solid var(--bs-border-color); border-radius: 1rem; padding: 0.9rem 1rem; background: var(--bs-body-bg); }
+    .sda-disc-bubble { max-width: 88%; padding: 0.65rem 0.9rem; border-radius: 1rem; font-size: 0.92rem; line-height: 1.5; }
+    .sda-disc-bubble.user { margin-left: auto; background: var(--bs-primary); color: #fff; }
+    .sda-disc-bubble.ai { background: var(--bs-tertiary-bg); }
+    .sda-sched-block { display: flex; align-items: center; gap: 0.7rem; padding: 0.5rem 0.7rem; border-radius: 0.7rem; border-left: 4px solid var(--bs-primary); background: var(--bs-tertiary-bg); font-size: 0.86rem; }
+    .sda-sched-block[data-type="college"] { border-left-color: #2563eb; }
+    .sda-sched-block[data-type="break"] { border-left-color: #16a34a; opacity: 0.88; }
+    .sda-sched-block[data-type="revision"] { border-left-color: #d97706; }
+    .sda-sched-block[data-type="other"] { border-left-color: #6b7280; }
+    .sda-sched-time { font-family: ui-monospace, Menlo, monospace; font-size: 0.78rem; font-weight: 700; white-space: nowrap; min-width: 96px; }
   </style>
 </head>
 <body class="sda-splash-active">
+  <script>try{if(sessionStorage.getItem("sda_entry_played_v1")==="1"){document.body.classList.remove("sda-splash-active");}}catch(e){}</script>
   <!-- Ember Compass Entry Splash Overlay (plays smoothly before revealing Dashboard) -->
   <div id="sdaSplashOverlay" class="sda-splash-overlay" role="dialog" aria-label="Welcome to SDA: Study &amp; Discovery AI">
     <div class="sda-splash-stage">
@@ -2166,9 +2186,9 @@ body.sda-splash-active .sb-shell {
             <strong class="text-truncate" id="topbarViewName">Dashboard</strong>
           </div>
           <div class="d-flex align-items-center gap-1 gap-sm-2 ms-auto flex-shrink-0">
-            <a href="/discover" class="btn btn-sm btn-primary rounded-pill px-2 px-sm-3 d-inline-flex align-items-center gap-1 text-decoration-none" id="topbarDiscoverBtn" title="AI Chat & Web Discovery" aria-label="AI Chat and Discovery">
+            <button type="button" class="btn btn-sm btn-primary rounded-pill px-2 px-sm-3 d-inline-flex align-items-center gap-1 sb-qa-btn" data-go="Discover" id="topbarDiscoverBtn" title="AI Chat & Web Discovery" aria-label="AI Chat and Discovery">
               <i class="bi bi-compass-fill"></i><span class="d-none d-sm-inline">Discover</span>
-            </a>
+            </button>
             <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-2 px-sm-3" id="openCmdPaletteBtn" title="Quick Jump (Ctrl+K)" aria-label="Quick Jump">
               <i class="bi bi-search"></i><span class="d-none d-md-inline ms-1">Quick Jump</span><kbd class="ms-1 d-none d-xxl-inline">Ctrl+K</kbd>
             </button>
@@ -2204,9 +2224,9 @@ body.sda-splash-active .sb-shell {
               </div>
               <div class="d-flex flex-wrap align-items-center gap-2">
                 <span class="sb-hero-pill" id="dashDifficultyBadge">✨ Prompt-Adaptive AI</span>
-                <a href="/discover" class="btn btn-sm btn-warning rounded-pill fw-semibold text-decoration-none">
+                <button type="button" class="btn btn-sm btn-warning rounded-pill fw-semibold sb-qa-btn" data-go="Discover">
                   <i class="bi bi-stars me-1"></i>AI &amp; Discovery
-                </a>
+                </button>
                 <button type="button" class="btn btn-sm btn-light rounded-pill fw-semibold" id="dashDownloadAppBtn">
                   <i class="bi bi-download me-1"></i>Download App
                 </button>
@@ -2272,14 +2292,47 @@ body.sda-splash-active .sb-shell {
               <div class="sb-card h-100">
                 <h5 class="fw-bold mb-3">Quick Actions</h5>
                 <div class="row g-2">
-                  <div class="col-6 col-sm-4"><button class="btn btn-primary w-100 h-100 sb-qa-btn" data-go="Upload Notes">📤 Upload Notes</button></div>
-                  <div class="col-6 col-sm-4"><button class="btn btn-outline-secondary w-100 h-100 sb-qa-btn" data-go="AI Summary">📝 AI Summary</button></div>
-                  <div class="col-6 col-sm-4"><button class="btn btn-outline-secondary w-100 h-100 sb-qa-btn" data-go="Generate Quiz">❓ Take a Quiz</button></div>
-                  <div class="col-6 col-sm-4"><button class="btn btn-outline-secondary w-100 h-100 sb-qa-btn" data-go="Ask AI Tutor">💬 Ask AI Tutor</button></div>
-                  <div class="col-6 col-sm-4"><button class="btn btn-outline-secondary w-100 h-100 sb-qa-btn" data-go="Memories">🧠 AI Memories</button></div>
-                  <div class="col-6 col-sm-4"><button class="btn btn-outline-secondary w-100 h-100 sb-qa-btn" data-go="Study Studio">📖 Study Studio</button></div>
+                  <div class="col-6 col-sm-4"><button type="button" class="btn btn-primary w-100 h-100 sb-qa-btn" data-go="Discover">🧭 Discover AI</button></div>
+                  <div class="col-6 col-sm-4"><button type="button" class="btn btn-outline-primary w-100 h-100 sb-qa-btn" data-go="Study Schedule">🗓️ Study Schedule</button></div>
+                  <div class="col-6 col-sm-4"><button type="button" class="btn btn-outline-secondary w-100 h-100 sb-qa-btn" data-go="AI Summary">📝 AI Summary</button></div>
+                  <div class="col-6 col-sm-4"><button type="button" class="btn btn-outline-secondary w-100 h-100 sb-qa-btn" data-go="Generate Quiz">❓ Take a Quiz</button></div>
+                  <div class="col-6 col-sm-4"><button type="button" class="btn btn-outline-secondary w-100 h-100 sb-qa-btn" data-go="Ask AI Tutor">💬 Ask AI Tutor</button></div>
+                  <div class="col-6 col-sm-4"><button type="button" class="btn btn-outline-secondary w-100 h-100 sb-qa-btn" data-go="Memories">🧠 AI Memories</button></div>
                 </div>
               </div>
+            </div>
+          </div>
+
+          <!-- Upload Notes & Document Library (embedded directly in Dashboard) -->
+          <div class="sb-card mb-4" id="dashUploadCard">
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+              <div>
+                <h5 class="fw-bold mb-0"><i class="bi bi-cloud-arrow-up me-1 text-primary"></i> Upload Study Notes</h5>
+                <div class="small text-body-secondary">PDF, DOCX, or TXT up to <span id="uploadLimitLabel">250 MB</span> · Multilingual OCR &amp; fast indexing.</div>
+              </div>
+            </div>
+            <div class="sb-dropzone text-center p-3 p-sm-4" id="uploadDropzone">
+              <i class="bi bi-cloud-arrow-up fs-2 text-primary mb-1 d-block"></i>
+              <div class="fw-semibold mb-1">Drag &amp; drop study files here, or browse</div>
+              <div class="small text-body-secondary mb-2">Supported: PDF, DOCX, TXT · Duplicates auto-detected.</div>
+              <input type="file" id="uploadFileInput" class="d-none" accept=".pdf,.docx,.txt" multiple />
+              <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-4" id="browseFilesBtn">
+                <i class="bi bi-folder2-open me-1"></i> Choose Files
+              </button>
+            </div>
+            <div id="selectedFilesList" class="mt-3 d-none"></div>
+            <div class="mt-3 d-none" id="uploadProgressWrap">
+              <div class="progress" style="height: 8px;">
+                <div class="progress-bar progress-bar-striped progress-bar-animated" id="uploadProgressBar" style="width: 0%;"></div>
+              </div>
+              <div class="small text-body-secondary mt-1" id="uploadStatusMsg">Processing &amp; indexing notes...</div>
+            </div>
+            <button type="button" class="btn btn-primary w-100 mt-3 d-none" id="processUploadBtn">
+              <i class="bi bi-lightning-charge-fill me-1"></i> Process &amp; Index Notes
+            </button>
+            <div class="mt-3 pt-3 border-top">
+              <h6 class="fw-bold mb-2">Document Library</h6>
+              <div id="uploadDocLibrary"></div>
             </div>
           </div>
 
@@ -2361,7 +2414,172 @@ body.sda-splash-active .sb-shell {
           </div>
         </section>
 
-        <!-- View 1b: Study Studio (Scalable Split-Screen Notes + AI Tutor) -->
+        <!-- View 1a: Integrated Discover & AI Chat (no page reload, no replay splash) -->
+        <section class="sb-view d-none" data-view="Discover">
+          <div class="sda-disc-shell">
+            <div class="sb-hero-card mb-3">
+              <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+                <div>
+                  <h2 class="fw-bold mb-1">Discover &amp; AI Chat</h2>
+                  <p class="mb-0 opacity-90 small">Search the web, research papers, and your notes with personalized multilingual AI answers.</p>
+                </div>
+                <button type="button" class="btn btn-sm btn-light rounded-pill fw-semibold" id="discNewThreadBtn">
+                  <i class="bi bi-plus-lg me-1"></i>New Chat
+                </button>
+              </div>
+            </div>
+
+            <div class="sb-card mb-3">
+              <form id="discSearchForm" class="position-relative" autocomplete="off">
+                <div class="input-group">
+                  <input type="text" class="form-control" id="discSearchInput" placeholder="Ask anything or search topics, papers, past questions…" />
+                  <button type="button" class="btn btn-outline-secondary" id="discMicBtn" title="Voice input" aria-label="Voice input"><i class="bi bi-mic-fill"></i></button>
+                  <button type="submit" class="btn btn-primary fw-semibold px-3"><i class="bi bi-search me-1"></i><span class="d-none d-sm-inline">Search</span></button>
+                </div>
+                <div class="sda-disc-suggest d-none" id="discSuggestBox"></div>
+              </form>
+              <div class="sda-disc-modes mt-2" id="discModeTabs">
+                <button type="button" class="sda-disc-tab active" data-mode="all">All</button>
+                <button type="button" class="sda-disc-tab" data-mode="chat">AI Chat</button>
+                <button type="button" class="sda-disc-tab" data-mode="web">Web</button>
+                <button type="button" class="sda-disc-tab" data-mode="scholar">Scholar</button>
+                <button type="button" class="sda-disc-tab" data-mode="notes">My Notes</button>
+                <button type="button" class="sda-disc-tab" data-mode="papers">Papers</button>
+              </div>
+            </div>
+
+            <div id="discResultsMeta" class="small text-body-secondary mb-2"></div>
+            <div id="discOverviewSlot" class="mb-3"></div>
+            <div id="discSourcesSlot" class="d-flex flex-column gap-2 mb-3"></div>
+
+            <div class="sb-card mb-3" id="discChatCard">
+              <div class="d-flex justify-content-between align-items-center mb-2">
+                <h6 class="fw-bold mb-0"><i class="bi bi-stars me-1 text-primary"></i>Conversation</h6>
+                <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill" id="discClearChatBtn">Clear</button>
+              </div>
+              <div id="discChatThread" class="d-flex flex-column gap-2 mb-2"></div>
+              <form id="discFollowupForm" class="d-flex gap-2">
+                <input type="text" class="form-control form-control-sm" id="discChatInput" placeholder="Ask a follow-up in any language…" />
+                <button type="submit" class="btn btn-sm btn-primary px-3"><i class="bi bi-send-fill"></i></button>
+              </form>
+            </div>
+
+            <div class="sb-card">
+              <div class="d-flex justify-content-between align-items-center mb-2">
+                <h6 class="fw-bold mb-0"><i class="bi bi-clock-history me-1"></i>Your Saved Threads</h6>
+                <small class="text-body-secondary">Synced per account</small>
+              </div>
+              <div id="discThreadsList" class="row g-2"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- View 1b: AI Study Schedule & Reminders -->
+        <section class="sb-view d-none" data-view="Study Schedule">
+          <div class="sb-hero-card mb-4">
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+              <div>
+                <h2 class="fw-bold mb-1">AI Study Schedule &amp; Reminders</h2>
+                <p class="mb-0 opacity-90 small">Enter your college/school time &amp; routine — AI builds 3 custom schedules with live study notifications.</p>
+              </div>
+              <button type="button" class="btn btn-sm btn-light rounded-pill fw-semibold" id="schedEnableNotifBtn">
+                <i class="bi bi-bell-fill me-1"></i>Enable Notifications
+              </button>
+            </div>
+          </div>
+
+          <div class="row g-3 mb-4">
+            <div class="col-lg-5">
+              <form class="sb-card h-100" id="schedForm">
+                <h6 class="fw-bold mb-3"><i class="bi bi-sliders me-1 text-primary"></i>Your Daily Routine</h6>
+                <div class="row g-2">
+                  <div class="col-6">
+                    <label class="form-label small fw-semibold mb-1" for="schedWake">Wake Up</label>
+                    <input type="time" class="form-control form-control-sm" id="schedWake" value="06:30" />
+                  </div>
+                  <div class="col-6">
+                    <label class="form-label small fw-semibold mb-1" for="schedSleep">Sleep Time</label>
+                    <input type="time" class="form-control form-control-sm" id="schedSleep" value="23:00" />
+                  </div>
+                  <div class="col-12">
+                    <div class="form-check form-switch mt-1">
+                      <input class="form-check-input" type="checkbox" id="schedHasCollege" checked />
+                      <label class="form-check-label small fw-semibold" for="schedHasCollege">Include College / School Hours</label>
+                    </div>
+                  </div>
+                  <div class="col-6">
+                    <label class="form-label small fw-semibold mb-1" for="schedCollegeStart">College Start</label>
+                    <input type="time" class="form-control form-control-sm" id="schedCollegeStart" value="09:00" />
+                  </div>
+                  <div class="col-6">
+                    <label class="form-label small fw-semibold mb-1" for="schedCollegeEnd">College End</label>
+                    <input type="time" class="form-control form-control-sm" id="schedCollegeEnd" value="15:00" />
+                  </div>
+                  <div class="col-6">
+                    <label class="form-label small fw-semibold mb-1" for="schedHours">Daily Study Hours</label>
+                    <input type="number" class="form-control form-control-sm" id="schedHours" min="1" max="12" step="0.5" value="4" />
+                  </div>
+                  <div class="col-6">
+                    <label class="form-label small fw-semibold mb-1" for="schedPref">Best Study Time</label>
+                    <select class="form-select form-select-sm" id="schedPref">
+                      <option value="Balanced">Balanced</option>
+                      <option value="Morning">Morning</option>
+                      <option value="Evening">Evening / Night</option>
+                    </select>
+                  </div>
+                  <div class="col-12">
+                    <label class="form-label small fw-semibold mb-1" for="schedSubjects">Subjects (comma-separated)</label>
+                    <input type="text" class="form-control form-control-sm" id="schedSubjects" placeholder="Physics, Maths, Chemistry, English" />
+                  </div>
+                  <div class="col-12">
+                    <label class="form-label small fw-semibold mb-1" for="schedGoal">Study / Exam Goal</label>
+                    <input type="text" class="form-control form-control-sm" id="schedGoal" placeholder="e.g., Semester Finals / JEE / Boards" />
+                  </div>
+                  <div class="col-12">
+                    <label class="form-label small fw-semibold mb-1" for="schedOther">Other Commitments (Tuition, Gym, Commute)</label>
+                    <input type="text" class="form-control form-control-sm" id="schedOther" placeholder="e.g., Tuition 17:00-18:30, Gym 19:00" />
+                  </div>
+                </div>
+                <button type="submit" class="btn btn-primary w-100 mt-3 fw-semibold" id="schedGenerateBtn">
+                  <i class="bi bi-stars me-1"></i>Generate 3 AI Schedules
+                </button>
+              </form>
+            </div>
+
+            <div class="col-lg-7">
+              <div class="sb-card h-100" id="schedActiveCard">
+                <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+                  <h6 class="fw-bold mb-0"><i class="bi bi-calendar-check me-1 text-success"></i>Active Schedule &amp; Reminders</h6>
+                  <div class="d-flex align-items-center gap-2">
+                    <select class="form-select form-select-sm" id="schedLeadSelect" style="width:auto;" title="Reminder timing">
+                      <option value="0">At start</option>
+                      <option value="5" selected>5m before</option>
+                      <option value="10">10m before</option>
+                      <option value="15">15m before</option>
+                    </select>
+                    <button type="button" class="btn btn-sm btn-outline-primary rounded-pill" id="schedTestNotifBtn">
+                      <i class="bi bi-bell"></i> Test
+                    </button>
+                  </div>
+                </div>
+                <div id="schedNextBanner" class="alert alert-primary py-2 small d-none mb-2"></div>
+                <div id="schedActiveBody"><div class="alert alert-info mb-0 small">No schedule active yet. Fill your routine on the left and click <strong>Generate 3 AI Schedules</strong> to pick one!</div></div>
+              </div>
+            </div>
+          </div>
+
+          <div id="schedOptionsWrap" class="d-none mb-4">
+            <h5 class="fw-bold mb-3"><i class="bi bi-layers me-1 text-primary"></i>Pick Your Schedule (3 AI Options)</h5>
+            <div class="row g-3" id="schedOptionsGrid"></div>
+          </div>
+
+          <div class="sb-card" id="schedSavedCard">
+            <h6 class="fw-bold mb-2">Saved Schedules</h6>
+            <div id="schedSavedList" class="d-flex flex-column gap-2"></div>
+          </div>
+        </section>
+
+        <!-- View 1c: Study Studio (Scalable Split-Screen Notes + AI Tutor) -->
         <section class="sb-view d-none" data-view="Study Studio">
           <div class="sb-hero-card mb-3">
             <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
@@ -2422,38 +2640,7 @@ body.sda-splash-active .sb-shell {
           </div>
         </section>
 
-        <!-- View 2: Upload Notes -->
-        <section class="sb-view d-none" data-view="Upload Notes">
-          <div class="sb-hero-card mb-4">
-            <h2 class="fw-bold mb-1">Upload Study Notes</h2>
-            <p class="mb-0 opacity-90">Drag and drop PDF, DOCX, or TXT files (up to <span id="uploadLimitLabel">250 MB</span> each). Text is extracted, chunked, embedded, and indexed locally.</p>
-          </div>
 
-          <div class="sb-card mb-4">
-            <div class="sb-dropzone text-center p-4" id="uploadDropzone">
-              <i class="bi bi-cloud-arrow-up fs-1 text-primary mb-2 d-block"></i>
-              <h6 class="fw-bold mb-1">Drag &amp; drop study files here, or browse</h6>
-              <p class="small text-body-secondary mb-3">Supported formats: PDF, DOCX, TXT · Duplicate files are automatically detected.</p>
-              <input type="file" id="uploadFileInput" class="d-none" accept=".pdf,.docx,.txt" multiple />
-              <button type="button" class="btn btn-outline-primary rounded-pill px-4" id="browseFilesBtn">
-                <i class="bi bi-folder2-open me-1"></i> Choose Files
-              </button>
-            </div>
-            <div id="selectedFilesList" class="mt-3 d-none"></div>
-            <div class="mt-3 d-none" id="uploadProgressWrap">
-              <div class="progress" style="height: 8px;">
-                <div class="progress-bar progress-bar-striped progress-bar-animated" id="uploadProgressBar" style="width: 0%;"></div>
-              </div>
-              <div class="small text-body-secondary mt-1" id="uploadStatusMsg">Processing &amp; indexing notes...</div>
-            </div>
-            <button type="button" class="btn btn-primary w-100 mt-3 d-none" id="processUploadBtn">
-              <i class="bi bi-lightning-charge-fill me-1"></i> Process &amp; Index Notes
-            </button>
-          </div>
-
-          <h5 class="fw-bold mb-3">Document Library &amp; History</h5>
-          <div id="uploadDocLibrary"></div>
-        </section>
 
         <!-- View 3: AI Summary -->
         <section class="sb-view d-none" data-view="AI Summary">
@@ -2868,13 +3055,13 @@ body.sda-splash-active .sb-shell {
       <i class="bi bi-house-door-fill"></i>
       <span>Home</span>
     </button>
-    <a href="/discover" class="sda-bottom-tab text-decoration-none" id="mobileBottomDiscoverBtn" aria-label="AI Chat and Discovery">
+    <button type="button" class="sda-bottom-tab" data-page="Discover" id="mobileBottomDiscoverBtn" aria-label="AI Chat and Discovery">
       <i class="bi bi-compass-fill"></i>
       <span>Discover</span>
-    </a>
-    <button type="button" class="sda-bottom-tab" data-page="Upload Notes">
-      <i class="bi bi-file-earmark-text-fill"></i>
-      <span>Notes</span>
+    </button>
+    <button type="button" class="sda-bottom-tab" data-page="Study Schedule">
+      <i class="bi bi-calendar-week-fill"></i>
+      <span>Schedule</span>
     </button>
     <button type="button" class="sda-bottom-tab" data-page="Generate Quiz">
       <i class="bi bi-patch-question-fill"></i>
@@ -3044,49 +3231,17 @@ body.sda-splash-active .sb-shell {
             </picture>
             <div>
               <div class="fw-bold">SDA: Study &amp; Discovery AI</div>
-              <div class="small text-body-secondary">v1.4.0 · Standalone Android App · Gemini Voice Response, header fix &amp; 5 themes.</div>
+              <div class="small text-body-secondary">v1.6.0 · Latest Standalone Android App · Integrated Discover, Study Schedule &amp; Reminders, Fast Voice.</div>
             </div>
           </div>
 
           <a href="/download/apk" download="SDA-Study-Discovery-AI.apk" class="btn btn-primary w-100 py-2 mb-2 fw-semibold" id="pwaDownloadApkBtn">
-            <i class="bi bi-android2 me-1"></i>Download Android App (.apk · v1.4.0)
+            <i class="bi bi-android2 me-1"></i>Download Android App (.apk · v1.6.0)
           </a>
-          <div class="form-text small mb-3 text-center">
-            Standalone signed APK (<code>run.cloud.sda_kd.app</code>) · Runs in its own app window (not Chrome) · Android 6.0+.
+          <div class="form-text small text-center mb-0">
+            Standalone signed APK (<code>run.cloud.sda_kd.app</code>) · Android 6.0+.
           </div>
-
-          <button type="button" class="btn btn-success w-100 mb-3 d-none" id="pwaNativeInstallBtn">
-            <i class="bi bi-phone-fill me-1"></i>Instant Install (No APK Needed)
-          </button>
-
-          <div class="alert alert-warning small py-2 mb-3 d-none" id="pwaInAppNotice">
-            <div class="fw-semibold mb-1"><i class="bi bi-exclamation-triangle-fill me-1"></i>Opened inside an in-app browser</div>
-            <div class="mb-2">In-app browsers (WhatsApp, Instagram, Google, etc.) hide the Install button. Open this site in <strong>Chrome</strong> or <strong>Safari</strong> to install.</div>
-            <div class="d-flex flex-wrap gap-2">
-              <a href="intent://sda-kd.cloud.run/#Intent;scheme=https;package=com.android.chrome;end" class="btn btn-sm btn-success" id="pwaOpenChromeBtn">
-                <i class="bi bi-browser-chrome me-1"></i>Open in Chrome
-              </a>
-              <button type="button" class="btn btn-sm btn-outline-dark" id="pwaCopyLinkBtn">
-                <i class="bi bi-clipboard me-1"></i>Copy Link
-              </button>
-            </div>
-          </div>
-
-          <div class="small d-flex flex-column gap-2" id="pwaManualGuide">
-            <div class="p-2 border rounded-3 bg-body-tertiary">
-              <strong><i class="bi bi-android2 me-1 text-success"></i>Android (Chrome / Edge):</strong>
-              Tap the <strong>⋮ Menu</strong> button at top-right → <strong>Install app</strong> (or <strong>Add to Home screen</strong>).
-            </div>
-            <div class="p-2 border rounded-3 bg-body-tertiary">
-              <strong><i class="bi bi-apple me-1"></i>iPhone / iPad (Safari):</strong>
-              Tap the <strong>Share</strong> icon <i class="bi bi-box-arrow-up"></i> → scroll down → <strong>Add to Home Screen</strong>.
-            </div>
-            <div class="p-2 border rounded-3 bg-body-tertiary">
-              <strong><i class="bi bi-laptop me-1 text-primary"></i>Windows / Mac (Chrome / Edge):</strong>
-              Click the <strong>Install</strong> icon inside the browser address bar (or Menu → <strong>Install SDA: Study &amp; Discovery AI</strong>).
-            </div>
-          </div>
-          <div class="small text-success mt-3 d-none" id="pwaInstalledMsg"><i class="bi bi-check-circle-fill me-1"></i>SDA App is already installed on this device!</div>
+          <div class="small text-success text-center mt-2 d-none" id="pwaInstalledMsg"><i class="bi bi-check-circle-fill me-1"></i>SDA App is already installed on this device!</div>
         </div>
       </div>
     </div>
@@ -3103,19 +3258,13 @@ body.sda-splash-active .sb-shell {
 (() => {
   "use strict";
 
-  // Capture PWA install prompt early before DOMContentLoaded/splash finishes
-  window.__sdaDeferredInstallPrompt = null;
-  window.addEventListener("beforeinstallprompt", (ev) => {
-    ev.preventDefault();
-    window.__sdaDeferredInstallPrompt = ev;
-    const btn = document.getElementById("pwaNativeInstallBtn");
-    if (btn) btn.classList.remove("d-none");
-  });
+  // Keep service worker ready for offline shell support
 
   const NAV_ICONS = {
     Dashboard: "🏠",
+    Discover: "🧭",
+    "Study Schedule": "🗓️",
     "Study Studio": "📖",
-    "Upload Notes": "📤",
     "AI Summary": "📝",
     "Generate Quiz": "❓",
     "Ask AI Tutor": "💬",
@@ -4044,7 +4193,7 @@ body.sda-splash-active .sb-shell {
           <span class="sb-badge">Split</span>
         </div>
         <p class="small text-body-secondary mb-2">Upload a PDF, DOCX, or TXT note to keep it pinned here while using the AI Tutor or Quiz.</p>
-        <button type="button" class="btn btn-sm btn-primary w-100 sb-qa-btn" data-go="Upload Notes">Upload Study Notes</button>`;
+        <button type="button" class="btn btn-sm btn-primary w-100 sb-qa-btn" data-go="Dashboard">Upload Study Notes</button>`;
       return;
     }
     const latest = docs[0];
@@ -4118,12 +4267,7 @@ body.sda-splash-active .sb-shell {
 
     ["desktopNavDock", "mobileNavDock"].forEach((dockId) => {
       const dock = document.getElementById(dockId);
-      const discoverLink = `
-          <a href="/discover" class="sb-nav-btn text-decoration-none" title="AI Chat & Web Discovery">
-            <span>🧭</span>
-            <span>Discover &amp; AI</span>
-          </a>`;
-      dock.innerHTML = discoverLink + pages
+      dock.innerHTML = pages
         .map(
           (page) => `
           <button type="button" class="sb-nav-btn ${state.currentPage === page ? "active" : ""}" data-page="${escapeHtml(page)}" title="${escapeHtml(page)}">
@@ -4136,12 +4280,7 @@ body.sda-splash-active .sb-shell {
 
     const bentoDock = document.getElementById("bentoTopNav");
     if (bentoDock) {
-      const bentoDiscover = `
-          <a href="/discover" class="sda-bento-pill text-decoration-none">
-            <span>🧭</span>
-            <span>Discover &amp; AI</span>
-          </a>`;
-      bentoDock.innerHTML = bentoDiscover + pages
+      bentoDock.innerHTML = pages
         .map(
           (page) => `
           <button type="button" class="sda-bento-pill ${state.currentPage === page ? "active" : ""}" data-page="${escapeHtml(page)}">
@@ -4174,6 +4313,10 @@ body.sda-splash-active .sb-shell {
   }
 
   async function navigateTo(pageName) {
+    if (pageName === "Upload Notes") {
+      pageName = "Dashboard";
+      setTimeout(() => document.getElementById("dashUploadCard")?.scrollIntoView({ behavior: "smooth", block: "start" }), 80);
+    }
     state.currentPage = pageName;
     const topbarName = document.getElementById("topbarViewName");
     if (topbarName) topbarName.textContent = pageName;
@@ -4197,10 +4340,12 @@ body.sda-splash-active .sb-shell {
 
     if (pageName === "Dashboard") {
       await refreshDashboard();
+      renderDocumentLibrary();
       loadPerformance().catch(() => {});
     }
+    if (pageName === "Discover") await loadDiscoverThreads();
+    if (pageName === "Study Schedule") await loadStudySchedules();
     if (pageName === "Study Studio") await loadStudyStudio();
-    if (pageName === "Upload Notes") renderDocumentLibrary();
     if (pageName === "Ask AI Tutor") await loadTutorHistory();
     if (pageName === "Memories") await loadMemories();
     if (pageName === "Settings") await loadSettingsView();
@@ -4283,7 +4428,7 @@ body.sda-splash-active .sb-shell {
           </div>`
           )
           .join("")
-      : `<div class="alert alert-info">No study notes uploaded yet. Click <strong>Upload Notes</strong> to get started.</div>`;
+      : `<div class="alert alert-info">No study notes uploaded yet. Drop a PDF, DOCX, or TXT file in <strong>Upload Study Notes</strong> above to get started.</div>`;
 
     const quizzesBox = document.getElementById("dashRecentQuizzes");
     const quizzes = data.recent_quizzes || [];
@@ -6274,7 +6419,13 @@ body.sda-splash-active .sb-shell {
         state.currentQuiz = null;
         state.documents = [];
         state.dashboard = {};
-        ["tutorChatThread", "studioChatThread", "tutorChunksList", "summaryResultBox", "quizOutputArea", "memoriesList", "perfAttemptDetails", "perfHistoryTbody"].forEach((id) => {
+        state.discHistory = [];
+        state.discQuery = "";
+        state.discActiveThreadId = "";
+        state.discThreads = [];
+        state.schedActive = null;
+        state.schedOptions = [];
+        ["tutorChatThread", "studioChatThread", "tutorChunksList", "summaryResultBox", "quizOutputArea", "memoriesList", "perfAttemptDetails", "perfHistoryTbody", "discOverviewSlot", "discSourcesSlot", "discChatThread", "discThreadsList", "schedActiveBody", "schedOptionsGrid", "schedSavedList"].forEach((id) => {
           const el = document.getElementById(id);
           if (el) el.innerHTML = "";
         });
@@ -6299,6 +6450,8 @@ body.sda-splash-active .sb-shell {
           loadTutorHistory?.(),
           loadMemories?.(),
           loadPerformance?.(true),
+          loadDiscoverThreads?.(),
+          loadStudySchedules?.(),
         ]);
       } catch (err) {
         console.warn("Workspace refresh after auth failed:", err);
@@ -6704,14 +6857,18 @@ body.sda-splash-active .sb-shell {
 
       // Deep-link support from /discover page (both web and Android APK)
       const hashMap = {
-        "#notes": "Upload Notes",
+        "#notes": "Dashboard",
+        "#discover": "Discover",
+        "#schedule": "Study Schedule",
         "#quiz": "Generate Quiz",
         "#tutor": "Ask AI Tutor",
         "#memories": "Memories",
         "#settings": "Settings",
       };
-      const targetView = hashMap[(window.location.hash || "").toLowerCase()];
+      const qView = new URLSearchParams(window.location.search).get("view");
+      const targetView = (qView && NAV_ICONS[qView]) ? qView : hashMap[(window.location.hash || "").toLowerCase()];
       if (targetView) navigateTo(targetView);
+      loadStudySchedules().catch(() => {});
       const urlParams = new URLSearchParams(window.location.search);
       if (urlParams.get("open") === "ai") {
         const aiModalEl = document.getElementById("freeAiModal");
@@ -6782,10 +6939,14 @@ body.sda-splash-active .sb-shell {
     const revealApp = () => {
       document.body.classList.remove("sda-splash-active");
     };
-    if (!overlay) {
+    let alreadyPlayed = false;
+    try { alreadyPlayed = sessionStorage.getItem("sda_entry_played_v1") === "1"; } catch {}
+    if (!overlay || alreadyPlayed) {
+      overlay?.remove();
       revealApp();
       return;
     }
+    try { sessionStorage.setItem("sda_entry_played_v1", "1"); } catch {}
     const reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (reduced) {
       overlay.remove();
@@ -6812,99 +6973,534 @@ body.sda-splash-active .sb-shell {
   }
 
   function initPWAInstall() {
-    const nativeBtn = document.getElementById("pwaNativeInstallBtn");
     const installedMsg = document.getElementById("pwaInstalledMsg");
-    const inAppNotice = document.getElementById("pwaInAppNotice");
     const isStandalone = Boolean(
       (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) ||
       window.navigator.standalone === true
     );
-    const ua = navigator.userAgent || "";
-    const isInAppBrowser = /wv\)|FBAN|FBAV|Instagram|WhatsApp|Telegram|Line\/|GSA\/|GoogleApp|Snapchat|Twitter|MicroMessenger/i.test(ua);
-    const isAndroid = /Android/i.test(ua);
-
     const openInstallModal = () => {
-      if (nativeBtn) nativeBtn.classList.toggle("d-none", !window.__sdaDeferredInstallPrompt);
-      if (inAppNotice) {
-        inAppNotice.classList.toggle("d-none", isStandalone || (!isInAppBrowser && Boolean(window.__sdaDeferredInstallPrompt)));
-        const openChromeBtn = document.getElementById("pwaOpenChromeBtn");
-        if (openChromeBtn) openChromeBtn.classList.toggle("d-none", !isAndroid);
-      }
       const el = document.getElementById("pwaInstallModal");
       if (el) bootstrap.Modal.getOrCreateInstance(el).show();
       const drawerEl = document.getElementById("mobileSidebar");
       if (drawerEl) bootstrap.Offcanvas.getInstance(drawerEl)?.hide();
     };
-
-    if (window.__sdaDeferredInstallPrompt && nativeBtn) {
-      nativeBtn.classList.remove("d-none");
-    }
-
-    window.addEventListener("appinstalled", () => {
-      window.__sdaDeferredInstallPrompt = null;
-      if (nativeBtn) nativeBtn.classList.add("d-none");
-      if (installedMsg) installedMsg.classList.remove("d-none");
-      showToast("SDA: Study & Discovery AI installed!", "success");
-    });
-
-    const triggerInstall = async () => {
-      const promptEv = window.__sdaDeferredInstallPrompt;
-      if (!promptEv) {
-        openInstallModal();
-        return;
-      }
-      try {
-        promptEv.prompt();
-        const choice = await promptEv.userChoice;
-        if (choice && choice.outcome === "accepted") {
-          window.__sdaDeferredInstallPrompt = null;
-          if (nativeBtn) nativeBtn.classList.add("d-none");
-        }
-      } catch {
-        openInstallModal();
-      }
-    };
-
-    nativeBtn?.addEventListener("click", triggerInstall);
-
-    document.getElementById("pwaCopyLinkBtn")?.addEventListener("click", async () => {
-      const link = "https://sda-kd.cloud.run";
-      try {
-        await navigator.clipboard.writeText(link);
-        showToast("Link copied! Paste it in Chrome or Safari to install.", "success");
-      } catch {
-        window.prompt("Copy this link and open in Chrome:", link);
-      }
-    });
-
     const isNativeApk = Boolean(window.SDAAndroid && typeof window.SDAAndroid.isNativeApp === "function" && window.SDAAndroid.isNativeApp());
     const isAppQuery = new URLSearchParams(window.location.search).get("source") === "app";
-    if (isStandalone || isAppQuery || isNativeApk) {
-      document.body.classList.add("sda-app-mode");
-    }
-    if (isNativeApk) {
-      document.body.classList.add("sda-native-apk");
-    }
-    if ((isStandalone || isNativeApk) && installedMsg) {
-      installedMsg.classList.remove("d-none");
-    }
-
+    if (isStandalone || isAppQuery || isNativeApk) document.body.classList.add("sda-app-mode");
+    if (isNativeApk) document.body.classList.add("sda-native-apk");
+    if ((isStandalone || isNativeApk) && installedMsg) installedMsg.classList.remove("d-none");
     ["sidebarDownloadAppBtn", "mobileDrawerDownloadAppBtn", "settingsDownloadAppBtn", "dashDownloadAppBtn"].forEach((id) => {
       const btn = document.getElementById(id);
       if (!btn) return;
-      if (isNativeApk) {
-        btn.classList.add("d-none");
-      } else {
-        btn.addEventListener("click", openInstallModal);
-      }
+      if (isNativeApk) btn.classList.add("d-none");
+      else btn.addEventListener("click", openInstallModal);
     });
+    if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch(() => {});
+  }
 
-    if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch(() => {});
+  // ------------------------------------------------------------------
+  // Integrated Discover & AI Chat Controller
+  // ------------------------------------------------------------------
+  state.discMode = "all";
+  state.discQuery = "";
+  state.discHistory = [];
+  state.discThreads = [];
+  state.discActiveThreadId = "";
+  state.discBusy = false;
+
+  const discSafeUrl = (u) => /^https?:\/\//i.test(String(u || "").trim()) ? String(u).trim() : "";
+
+  function renderDiscChat() {
+    const box = document.getElementById("discChatThread");
+    if (!box) return;
+    if (!state.discHistory.length) {
+      box.innerHTML = `<div class="small text-body-secondary">Ask anything above or send a follow-up in any language.</div>`;
+      return;
+    }
+    box.innerHTML = state.discHistory.map((m, i) => m.role === "user"
+      ? `<div class="sda-disc-bubble user">${escapeHtml(m.content)}</div>`
+      : `<div class="sda-disc-bubble ai">
+          <div class="d-flex justify-content-end gap-1 mb-1">
+            <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2 disc-speak-btn" data-idx="${i}"><i class="bi bi-volume-up-fill"></i> Listen</button>
+          </div>
+          <div>${renderMarkdown(m.content)}</div>
+        </div>`
+    ).join("");
+  }
+
+  async function loadDiscoverThreads() {
+    const listEl = document.getElementById("discThreadsList");
+    if (!listEl) return;
+    try {
+      const data = await apiFetch("/api/discover/threads");
+      state.discThreads = Array.isArray(data.threads) ? data.threads : [];
+    } catch {
+      state.discThreads = [];
+    }
+    if (!state.discThreads.length) {
+      listEl.innerHTML = `<div class="col-12 small text-body-secondary">No saved searches in this account yet.</div>`;
+      return;
+    }
+    listEl.innerHTML = state.discThreads.slice(0, 6).map((t) => `
+      <div class="col-sm-6">
+        <button type="button" class="btn btn-outline-secondary w-100 text-start p-2 disc-thread-open" data-tid="${escapeHtml(t.id)}">
+          <div class="fw-semibold text-truncate small">${escapeHtml(t.title)}</div>
+          <div class="text-body-secondary" style="font-size:0.74rem;">${t.source_count || 0} sources · ${escapeHtml(t.mode || "all")}</div>
+        </button>
+      </div>`).join("");
+  }
+
+  async function saveDiscoverThread(title, sourceCount = 0) {
+    try {
+      const res = await apiFetch("/api/discover/threads", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          id: state.discActiveThreadId || undefined,
+          title,
+          mode: state.discMode,
+          source_count: Number(sourceCount || 0),
+          messages: state.discHistory.slice(-12),
+        }),
+      });
+      if (res.thread?.id) state.discActiveThreadId = res.thread.id;
+      await loadDiscoverThreads();
+    } catch {}
+  }
+
+  async function runIntegratedDiscovery(rawQ, { resetChat = false } = {}) {
+    const q = String(rawQ || "").trim();
+    if (!q || state.discBusy) return;
+    state.discBusy = true;
+    state.discQuery = q;
+    const inp = document.getElementById("discSearchInput");
+    if (inp) inp.value = q;
+    document.getElementById("discSuggestBox")?.classList.add("d-none");
+    if (resetChat) { state.discHistory = []; state.discActiveThreadId = ""; }
+    const ov = document.getElementById("discOverviewSlot");
+    const src = document.getElementById("discSourcesSlot");
+    if (ov) ov.innerHTML = `<div class="sda-disc-card small text-body-secondary"><span class="spinner-border spinner-border-sm me-2"></span>Searching &amp; thinking…</div>`;
+    if (src) src.innerHTML = "";
+    renderDiscChat();
+    try {
+      const apiMode = state.discMode === "papers" ? "scholar" : state.discMode;
+      const resolvedQ = state.discMode === "papers" && !/paper|exam/i.test(q) ? `${q} exam question paper` : q;
+      const data = await apiFetch("/api/discover", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ query: resolvedQ, mode: apiMode, history: state.discHistory.slice(-6) }),
+      });
+      const meta = document.getElementById("discResultsMeta");
+      if (meta) meta.textContent = `${data.total_sources || 0} sources · ${(Number(data.latency_ms || 0) / 1000).toFixed(2)}s${data.ai_provider ? ` · AI: ${data.ai_provider}` : ""}`;
+      if (data.ai_overview) {
+        if (ov) ov.innerHTML = `<div class="sda-disc-card">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <span class="badge text-bg-primary rounded-pill"><i class="bi bi-stars me-1"></i>AI Overview</span>
+            <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2" id="discOvSpeakBtn"><i class="bi bi-volume-up-fill"></i> Listen</button>
+          </div>
+          <div>${renderMarkdown(data.ai_overview)}</div>
+        </div>`;
+        document.getElementById("discOvSpeakBtn")?.addEventListener("click", (e) => toggleVoiceSpeech(e.currentTarget, data.ai_overview));
+        state.discHistory = [{ role: "user", content: q }, { role: "assistant", content: data.ai_overview }];
+        renderDiscChat();
+      } else if (ov) {
+        ov.innerHTML = data.ai_error ? `<div class="alert alert-warning small mb-0">${escapeHtml(data.ai_error)}</div>` : "";
+      }
+      const cards = [];
+      (data.web_results || []).forEach((w) => cards.push(`<a class="sda-disc-card text-decoration-none text-reset" href="${escapeHtml(discSafeUrl(w.url))}" target="_blank" rel="noopener noreferrer"><div class="small text-body-secondary">${escapeHtml(w.domain || w.source || "Web")}</div><div class="fw-semibold text-primary">${escapeHtml(w.title)}</div><div class="small">${escapeHtml(w.snippet || "")}</div></a>`));
+      (data.scholar_results || []).forEach((r) => cards.push(`<a class="sda-disc-card text-decoration-none text-reset" href="${escapeHtml(discSafeUrl(r.url))}" target="_blank" rel="noopener noreferrer"><div class="small text-body-secondary">${escapeHtml(r.year || "")} ${r.is_open_access ? "· Open Access" : ""}</div><div class="fw-semibold text-primary">${escapeHtml(r.title)}</div><div class="small">${escapeHtml((r.authors || []).join(", "))}</div></a>`));
+      (data.note_results || []).forEach((n) => cards.push(`<div class="sda-disc-card"><div class="small text-body-secondary">📄 ${escapeHtml(n.filename)} · p.${n.page_number}</div><div class="small">${escapeHtml(n.excerpt || "")}</div></div>`));
+      if (src) src.innerHTML = cards.join("");
+      saveDiscoverThread(q, data.total_sources);
+    } catch (err) {
+      if (ov) ov.innerHTML = `<div class="alert alert-danger small mb-0">${escapeHtml(err.message)}</div>`;
+    } finally {
+      state.discBusy = false;
     }
   }
 
+  async function sendDiscFollowup(rawMsg) {
+    const msg = String(rawMsg || "").trim();
+    if (!msg || state.discBusy) return;
+    state.discBusy = true;
+    const inp = document.getElementById("discChatInput");
+    if (inp) inp.value = "";
+    state.discHistory.push({ role: "user", content: msg });
+    renderDiscChat();
+    try {
+      const data = await apiFetch("/api/discover", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ query: msg, mode: "chat", history: state.discHistory.slice(-8) }),
+      });
+      state.discHistory.push({ role: "assistant", content: data.ai_overview || data.ai_error || "No response." });
+      renderDiscChat();
+      saveDiscoverThread(state.discQuery || msg, 0);
+    } catch (err) {
+      state.discHistory.pop();
+      renderDiscChat();
+      showToast(err.message, "danger");
+    } finally {
+      state.discBusy = false;
+    }
+  }
+
+  function bindIntegratedDiscover() {
+    let sugTimer = null;
+    document.getElementById("discSearchForm")?.addEventListener("submit", (e) => {
+      e.preventDefault();
+      runIntegratedDiscovery(document.getElementById("discSearchInput")?.value, { resetChat: true });
+    });
+    document.getElementById("discSearchInput")?.addEventListener("input", (e) => {
+      const v = e.target.value.trim();
+      clearTimeout(sugTimer);
+      const dd = document.getElementById("discSuggestBox");
+      if (!dd || v.length < 2) { dd?.classList.add("d-none"); return; }
+      sugTimer = setTimeout(async () => {
+        try {
+          const data = await apiFetch(`/api/discover/suggest?q=${encodeURIComponent(v)}`);
+          const list = data.suggestions || [];
+          if (!list.length) { dd.classList.add("d-none"); return; }
+          dd.innerHTML = list.map((s) => `<button type="button" class="disc-sug-btn" data-s="${escapeHtml(s)}"><i class="bi bi-search"></i><span>${escapeHtml(s)}</span></button>`).join("");
+          dd.classList.remove("d-none");
+        } catch { dd.classList.add("d-none"); }
+      }, 200);
+    });
+    document.getElementById("discFollowupForm")?.addEventListener("submit", (e) => {
+      e.preventDefault();
+      sendDiscFollowup(document.getElementById("discChatInput")?.value);
+    });
+    document.getElementById("discNewThreadBtn")?.addEventListener("click", () => {
+      state.discQuery = ""; state.discHistory = []; state.discActiveThreadId = "";
+      ["discSearchInput"].forEach((id) => { const el = document.getElementById(id); if (el) el.value = ""; });
+      ["discOverviewSlot", "discSourcesSlot", "discResultsMeta"].forEach((id) => { const el = document.getElementById(id); if (el) el.innerHTML = ""; });
+      renderDiscChat();
+    });
+    document.getElementById("discClearChatBtn")?.addEventListener("click", () => { state.discHistory = []; renderDiscChat(); });
+    document.getElementById("discMicBtn")?.addEventListener("click", () => {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) { showToast("Voice typing unavailable on this browser.", "warning"); return; }
+      const rec = new SR(); rec.lang = "en-IN";
+      rec.onresult = (ev) => { const t = ev.results?.[0]?.[0]?.transcript || ""; if (t) runIntegratedDiscovery(t, { resetChat: true }); };
+      try { rec.start(); } catch {}
+    });
+    document.getElementById("discModeTabs")?.addEventListener("click", (e) => {
+      const tab = e.target.closest(".sda-disc-tab"); if (!tab) return;
+      state.discMode = tab.dataset.mode;
+      document.querySelectorAll(".sda-disc-tab").forEach((b) => b.classList.toggle("active", b === tab));
+      if (state.discQuery) runIntegratedDiscovery(state.discQuery);
+    });
+    document.addEventListener("click", (e) => {
+      const sug = e.target.closest(".disc-sug-btn");
+      if (sug) { runIntegratedDiscovery(sug.dataset.s, { resetChat: true }); return; }
+      const thr = e.target.closest(".disc-thread-open");
+      if (thr) {
+        const match = state.discThreads.find((t) => String(t.id) === String(thr.dataset.tid));
+        if (match) {
+          state.discActiveThreadId = match.id;
+          state.discQuery = match.title || "";
+          state.discMode = match.mode || "all";
+          state.discHistory = Array.isArray(match.messages) ? match.messages.map((m) => ({ role: m.role, content: m.content })) : [];
+          const inp = document.getElementById("discSearchInput"); if (inp) inp.value = state.discQuery;
+          renderDiscChat();
+        }
+        return;
+      }
+      const spk = e.target.closest(".disc-speak-btn");
+      if (spk) { const turn = state.discHistory[Number(spk.dataset.idx)]; if (turn) toggleVoiceSpeech(spk, turn.content); return; }
+      if (!e.target.closest("#discSearchForm")) document.getElementById("discSuggestBox")?.classList.add("d-none");
+    });
+    renderDiscChat();
+  }
+
+  // ------------------------------------------------------------------
+  // Study Schedule & Live Reminders / Notifications Controller
+  // ------------------------------------------------------------------
+  state.schedActive = null;
+  state.schedOptions = [];
+  state.schedProfile = null;
+  state.schedFiredKeys = new Set();
+
+  function playReminderChime() {
+    try {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      const ctx = new Ctx();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "sine"; osc.frequency.setValueAtTime(880, ctx.currentTime);
+      gain.gain.setValueAtTime(0.08, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.45);
+      osc.connect(gain); gain.connect(ctx.destination);
+      osc.start(); osc.stop(ctx.currentTime + 0.45);
+    } catch {}
+  }
+
+  function fireStudyNotification(title, body) {
+    playReminderChime();
+    showToast(`⏰ ${title}: ${body}`, "info");
+    if ("Notification" in window && Notification.permission === "granted") {
+      try { new Notification(title, { body, icon: "/static/icon-192.png" }); } catch {}
+    }
+    if (window.SDAAndroid && typeof window.SDAAndroid.showToast === "function") {
+      try { window.SDAAndroid.showToast(`${title}: ${body}`); } catch {}
+    }
+  }
+
+  function renderScheduleBlocks(blocks) {
+    return (blocks || []).map((b) => `
+      <div class="sda-sched-block mb-1" data-type="${escapeHtml(b.type || "study")}">
+        <span class="sda-sched-time">${escapeHtml(b.start)}–${escapeHtml(b.end)}</span>
+        <div class="min-w-0 flex-grow-1">
+          <div class="fw-semibold text-truncate">${escapeHtml(b.label)}</div>
+          ${b.subject ? `<div class="text-body-secondary" style="font-size:0.74rem;">${escapeHtml(b.subject)}</div>` : ""}
+        </div>
+        ${b.reminder ? `<i class="bi bi-bell-fill text-warning flex-shrink-0" title="Reminder enabled"></i>` : ""}
+      </div>`).join("");
+  }
+
+  function updateNextBlockBanner() {
+    const banner = document.getElementById("schedNextBanner");
+    const sched = state.schedActive;
+    if (!banner || !sched || !Array.isArray(sched.blocks) || !sched.blocks.length) {
+      banner?.classList.add("d-none");
+      return;
+    }
+    const now = new Date();
+    const curMin = now.getHours() * 60 + now.getMinutes();
+    const toMin = (hhmm) => { const [h, m] = String(hhmm || "0:0").split(":").map(Number); return (h || 0) * 60 + (m || 0); };
+    const next = sched.blocks.find((b) => b.type !== "break" && toMin(b.end) > curMin);
+    if (!next) {
+      banner.textContent = "All study blocks for today are complete! Great work 🎉";
+      banner.classList.remove("d-none");
+      return;
+    }
+    const sMin = toMin(next.start);
+    const label = sMin <= curMin ? `In progress now: ${next.label} (until ${next.end})` : `Next up at ${next.start}: ${next.label} (in ${sMin - curMin} min)`;
+    banner.textContent = `⏰ ${label}`;
+    banner.classList.remove("d-none");
+  }
+
+  function renderActiveSchedule() {
+    const body = document.getElementById("schedActiveBody");
+    const leadSel = document.getElementById("schedLeadSelect");
+    if (!body) return;
+    const sched = state.schedActive;
+    if (!sched) {
+      body.innerHTML = `<div class="alert alert-info mb-0 small">No schedule active yet. Fill your routine and click <strong>Generate 3 AI Schedules</strong> to pick one!</div>`;
+      updateNextBlockBanner();
+      return;
+    }
+    if (leadSel) leadSel.value = String(sched.reminder_lead_min ?? 5);
+    body.innerHTML = `
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <div>
+          <div class="fw-bold">${escapeHtml(sched.title)}</div>
+          <div class="small text-body-secondary">${escapeHtml(sched.strategy || "")}</div>
+        </div>
+        <div class="form-check form-switch m-0">
+          <input class="form-check-input" type="checkbox" id="schedRemToggle" ${sched.reminders_enabled ? "checked" : ""} />
+          <label class="form-check-label small" for="schedRemToggle">Reminders</label>
+        </div>
+      </div>
+      ${renderScheduleBlocks(sched.blocks)}`;
+    document.getElementById("schedRemToggle")?.addEventListener("change", async (e) => {
+      try {
+        const res = await apiFetch(`/api/schedules/${encodeURIComponent(sched.id)}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ reminders_enabled: e.target.checked }),
+        });
+        state.schedActive = res.schedule;
+        showToast(e.target.checked ? "Study reminders enabled." : "Study reminders paused.", "success");
+      } catch (err) { showToast(err.message, "danger"); }
+    });
+    updateNextBlockBanner();
+  }
+
+  async function loadStudySchedules() {
+    const listEl = document.getElementById("schedSavedList");
+    try {
+      const data = await apiFetch("/api/schedules");
+      const items = data.schedules || [];
+      state.schedActive = data.active || null;
+      renderActiveSchedule();
+      if (listEl) {
+        listEl.innerHTML = items.length
+          ? items.map((s) => `
+            <div class="d-flex align-items-center justify-content-between gap-2 border rounded-3 p-2">
+              <div class="min-w-0">
+                <div class="fw-semibold small">${escapeHtml(s.title)} ${s.is_active ? '<span class="badge text-bg-success ms-1">Active</span>' : ""}</div>
+                <div class="text-body-secondary" style="font-size:0.74rem;">${(s.blocks || []).length} blocks · ${escapeHtml(s.strategy || "")}</div>
+              </div>
+              <div class="d-flex gap-1 flex-shrink-0">
+                ${s.is_active ? "" : `<button type="button" class="btn btn-sm btn-outline-primary sched-activate-btn" data-sid="${escapeHtml(s.id)}">Use</button>`}
+                <button type="button" class="btn btn-sm btn-outline-danger sched-del-btn" data-sid="${escapeHtml(s.id)}"><i class="bi bi-trash3"></i></button>
+              </div>
+            </div>`).join("")
+          : `<div class="small text-body-secondary">No saved schedules yet.</div>`;
+      }
+    } catch {}
+  }
+
+  function checkScheduleReminders() {
+    updateNextBlockBanner();
+    const sched = state.schedActive;
+    if (!sched || !sched.reminders_enabled || !Array.isArray(sched.blocks)) return;
+    const now = new Date();
+    const dateKey = `${now.getFullYear()}-${now.getMonth() + 1}-${now.getDate()}`;
+    const curMin = now.getHours() * 60 + now.getMinutes();
+    const lead = Number(sched.reminder_lead_min ?? 5);
+    sched.blocks.forEach((b) => {
+      if (!b.reminder) return;
+      const [h, m] = String(b.start || "").split(":").map(Number);
+      if (Number.isNaN(h) || Number.isNaN(m)) return;
+      const fireMin = h * 60 + m - lead;
+      const key = `${dateKey}|${sched.id}|${b.start}|${b.label}`;
+      if (curMin === fireMin && !state.schedFiredKeys.has(key)) {
+        state.schedFiredKeys.add(key);
+        const msg = lead > 0 ? `Starts in ${lead} min (${b.start}–${b.end})` : `It's ${b.start} — time to begin!`;
+        fireStudyNotification(b.label || "Study Reminder", msg);
+      }
+    });
+  }
+
+  function bindStudySchedule() {
+    const syncNotifBtn = () => {
+      const btn = document.getElementById("schedEnableNotifBtn");
+      if (!btn || !("Notification" in window)) return;
+      if (Notification.permission === "granted") btn.innerHTML = '<i class="bi bi-bell-fill text-success me-1"></i>Notifications On';
+      else if (Notification.permission === "denied") btn.innerHTML = '<i class="bi bi-bell-slash me-1"></i>Notifications Blocked';
+    };
+    syncNotifBtn();
+    document.getElementById("schedEnableNotifBtn")?.addEventListener("click", async () => {
+      if (!("Notification" in window)) { showToast("This browser uses in-app reminder banners & sound.", "info"); return; }
+      const perm = await Notification.requestPermission();
+      syncNotifBtn();
+      if (perm === "granted") fireStudyNotification("SDA Reminders Active", "We'll notify you before every study block!");
+      else showToast("Notification permission not granted — in-app alerts remain active.", "warning");
+    });
+    document.getElementById("schedTestNotifBtn")?.addEventListener("click", () => {
+      fireStudyNotification("Study Reminder Test", "Notifications and chime are working smoothly!");
+    });
+    document.getElementById("schedLeadSelect")?.addEventListener("change", async (e) => {
+      if (!state.schedActive) return;
+      try {
+        const res = await apiFetch(`/api/schedules/${encodeURIComponent(state.schedActive.id)}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ reminder_lead_min: Number(e.target.value) }),
+        });
+        state.schedActive = res.schedule;
+        showToast("Reminder lead time updated.", "success");
+      } catch (err) { showToast(err.message, "danger"); }
+    });
+    document.getElementById("schedForm")?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById("schedGenerateBtn");
+      btn.disabled = true;
+      btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Building 3 AI Schedules…';
+      try {
+        const payload = {
+          wake_time: document.getElementById("schedWake").value,
+          sleep_time: document.getElementById("schedSleep").value,
+          has_college: document.getElementById("schedHasCollege").checked,
+          college_start: document.getElementById("schedCollegeStart").value,
+          college_end: document.getElementById("schedCollegeEnd").value,
+          study_hours: Number(document.getElementById("schedHours").value || 4),
+          preferred_time: document.getElementById("schedPref").value,
+          subjects: document.getElementById("schedSubjects").value,
+          goal: document.getElementById("schedGoal").value,
+          other_commitments: document.getElementById("schedOther").value,
+        };
+        const data = await apiFetch("/api/schedules/generate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        state.schedProfile = data.profile || payload;
+        state.schedOptions = data.options || [];
+        const wrap = document.getElementById("schedOptionsWrap");
+        const grid = document.getElementById("schedOptionsGrid");
+        if (grid && state.schedOptions.length) {
+          grid.innerHTML = state.schedOptions.map((opt, idx) => `
+            <div class="col-md-4">
+              <div class="sb-card h-100 d-flex flex-column">
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                  <span class="badge text-bg-primary rounded-pill">Option ${idx + 1}</span>
+                  <span class="small fw-semibold">${escapeHtml(opt.total_study_hours)}h/day</span>
+                </div>
+                <h6 class="fw-bold mb-1">${escapeHtml(opt.title)}</h6>
+                <p class="small text-body-secondary mb-2">${escapeHtml(opt.strategy)}</p>
+                <div class="flex-grow-1 mb-3">${renderScheduleBlocks(opt.blocks)}</div>
+                <button type="button" class="btn btn-sm btn-primary w-100 fw-semibold sched-pick-btn" data-idx="${idx}">
+                  <i class="bi bi-check2-circle me-1"></i>Pick &amp; Set This Schedule
+                </button>
+              </div>
+            </div>`).join("");
+          wrap?.classList.remove("d-none");
+          wrap?.scrollIntoView({ behavior: "smooth", block: "start" });
+          showToast(data.source === "ai" ? "3 AI schedules ready! Pick your favorite." : "3 smart schedules generated!", "success");
+        }
+      } catch (err) {
+        showToast(err.message, "danger");
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="bi bi-stars me-1"></i>Generate 3 AI Schedules';
+      }
+    });
+    document.addEventListener("click", async (e) => {
+      const pick = e.target.closest(".sched-pick-btn");
+      if (pick) {
+        const opt = state.schedOptions[Number(pick.dataset.idx)];
+        if (!opt) return;
+        try {
+          const res = await apiFetch("/api/schedules", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              title: opt.title,
+              strategy: opt.strategy,
+              profile: state.schedProfile || {},
+              blocks: opt.blocks,
+              is_active: true,
+              reminders_enabled: true,
+              reminder_lead_min: Number(document.getElementById("schedLeadSelect")?.value || 5),
+            }),
+          });
+          state.schedActive = res.schedule;
+          document.getElementById("schedOptionsWrap")?.classList.add("d-none");
+          await loadStudySchedules();
+          showToast(`"${opt.title}" set with reminders!`, "success");
+        } catch (err) { showToast(err.message, "danger"); }
+        return;
+      }
+      const act = e.target.closest(".sched-activate-btn");
+      if (act) {
+        try {
+          await apiFetch(`/api/schedules/${encodeURIComponent(act.dataset.sid)}`, {
+            method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ is_active: true }),
+          });
+          await loadStudySchedules();
+          showToast("Schedule activated!", "success");
+        } catch (err) { showToast(err.message, "danger"); }
+        return;
+      }
+      const del = e.target.closest(".sched-del-btn");
+      if (del) {
+        try {
+          await apiFetch(`/api/schedules/${encodeURIComponent(del.dataset.sid)}`, { method: "DELETE" });
+          await loadStudySchedules();
+          showToast("Schedule removed.", "info");
+        } catch (err) { showToast(err.message, "danger"); }
+      }
+    });
+    setInterval(checkScheduleReminders, 20000);
+  }
+
   document.addEventListener("DOMContentLoaded", () => {
+    bindIntegratedDiscover();
+    bindStudySchedule();
     const readyPromise = init();
     initSplash(readyPromise);
     initPWAInstall();

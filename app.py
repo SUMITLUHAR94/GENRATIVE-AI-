@@ -1249,6 +1249,7 @@ _EXPENSIVE_API_PATHS = {
     "/api/quiz/generate",
     "/api/tutor/ask",
     "/api/discover",
+    "/api/schedules/generate",
     "/api/flashcards/generate",
     "/api/focus/cheatsheet",
     "/api/voice",
@@ -1605,10 +1606,70 @@ async def api_discover_threads_clear(request: Request) -> JSONResponse:
     return JSONResponse({"cleared": cleared})
 
 
+async def api_schedules_list(request: Request) -> JSONResponse:
+    services = _get_services(request)
+    items = services.db.list_study_schedules(limit=12)
+    active = next((s for s in items if s.get("is_active")), items[0] if items else None)
+    return JSONResponse({"schedules": items, "active": active, "workspace_id": get_current_workspace_id()})
+
+
+async def api_schedules_generate(request: Request) -> JSONResponse:
+    from services.schedule_service import generate_three_schedules
+
+    services = _get_services(request)
+    body = await _parse_json(request)
+    profile, options, source = await run_in_threadpool(generate_three_schedules, services.gemini_service, body)
+    return JSONResponse({"profile": profile, "options": options, "source": source})
+
+
+async def api_schedules_save(request: Request) -> JSONResponse:
+    from services.schedule_service import _clean_blocks
+
+    services = _get_services(request)
+    body = await _parse_json(request)
+    blocks = _clean_blocks(body.get("blocks"))
+    if not blocks:
+        return JSONResponse({"error": "Schedule must include at least one time block."}, status_code=400)
+    sched = services.db.save_study_schedule(
+        title=str(body.get("title") or "My Study Schedule"),
+        strategy=str(body.get("strategy") or ""),
+        profile=body.get("profile") if isinstance(body.get("profile"), dict) else {},
+        blocks=blocks,
+        is_active=bool(body.get("is_active", True)),
+        reminders_enabled=bool(body.get("reminders_enabled", True)),
+        reminder_lead_min=int(body.get("reminder_lead_min") if body.get("reminder_lead_min") is not None else 5),
+    )
+    return JSONResponse({"schedule": sched}, status_code=201)
+
+
+async def api_schedules_update(request: Request) -> JSONResponse:
+    services = _get_services(request)
+    sid = str(request.path_params.get("schedule_id") or "")
+    body = await _parse_json(request)
+    updated = services.db.update_study_schedule(
+        sid,
+        is_active=body.get("is_active") if "is_active" in body else None,
+        reminders_enabled=body.get("reminders_enabled") if "reminders_enabled" in body else None,
+        reminder_lead_min=body.get("reminder_lead_min") if "reminder_lead_min" in body else None,
+    )
+    if not updated:
+        return JSONResponse({"error": "Schedule not found."}, status_code=404)
+    return JSONResponse({"schedule": updated})
+
+
+async def api_schedules_delete(request: Request) -> JSONResponse:
+    services = _get_services(request)
+    sid = str(request.path_params.get("schedule_id") or "")
+    if not services.db.delete_study_schedule(sid):
+        return JSONResponse({"error": "Schedule not found."}, status_code=404)
+    return JSONResponse({"deleted": True, "id": sid})
+
+
 def create_app(services: ServiceContainer | None = None) -> Starlette:
     """Create the Starlette ASGI application."""
     routes = [
         Route("/", index_page, methods=["GET"]),
+        Route("/index.html", index_page, methods=["GET"]),
         Route("/study.html", index_page, methods=["GET"]),
         Route("/discover", discover_page, methods=["GET"]),
         Route("/discover.html", discover_page, methods=["GET"]),
@@ -1652,6 +1713,11 @@ def create_app(services: ServiceContainer | None = None) -> Starlette:
         Route("/api/discover/threads", api_discover_threads_save, methods=["POST"]),
         Route("/api/discover/threads", api_discover_threads_clear, methods=["DELETE"]),
         Route("/api/discover/threads/{thread_id}", api_discover_threads_delete, methods=["DELETE"]),
+        Route("/api/schedules", api_schedules_list, methods=["GET"]),
+        Route("/api/schedules/generate", api_schedules_generate, methods=["POST"]),
+        Route("/api/schedules", api_schedules_save, methods=["POST"]),
+        Route("/api/schedules/{schedule_id}", api_schedules_update, methods=["PATCH"]),
+        Route("/api/schedules/{schedule_id}", api_schedules_delete, methods=["DELETE"]),
         Route("/api/flashcards/generate", api_generate_flashcards, methods=["POST"]),
         Route("/api/focus/cheatsheet", api_generate_cheatsheet, methods=["POST"]),
         Route("/api/performance", api_performance, methods=["GET"]),

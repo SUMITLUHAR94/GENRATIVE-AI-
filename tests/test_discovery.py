@@ -21,10 +21,11 @@ def test_discover_page_and_sitemap_and_links(tmp_path: Path):
     assert 'id="chatComposerForm"' in page.text
     assert 'id="modeTabs"' in page.text
 
-    # Main site links to /discover on desktop, hero, and mobile bottom nav
+    # Main site integrates Discover natively (no reload / no replay splash)
     home = client.get("/")
     assert home.status_code == 200
-    assert 'href="/discover"' in home.text
+    assert 'data-view="Discover"' in home.text
+    assert 'id="discSearchForm"' in home.text
     assert 'id="topbarDiscoverBtn"' in home.text
     assert 'id="mobileBottomDiscoverBtn"' in home.text
 

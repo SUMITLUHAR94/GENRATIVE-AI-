@@ -1,0 +1,123 @@
+"""Tests for Study Schedule (3 AI options + reminders + isolation), simplified APK modal, single-play splash, and Dashboard Upload."""
+
+from __future__ import annotations
+
+from pathlib import Path
+from unittest.mock import patch
+
+from services.auth_service import VerifiedFirebaseUser
+from services.schedule_service import build_fallback_schedules, normalize_profile
+from tests.test_web_app import _make_test_client
+
+
+def test_schedule_fallback_produces_three_distinct_conflict_free_options():
+    profile = normalize_profile(
+        {
+            "wake_time": "06:30",
+            "sleep_time": "23:00",
+            "has_college": True,
+            "college_start": "09:00",
+            "college_end": "15:00",
+            "study_hours": 4,
+            "subjects": "Physics, Maths, Chemistry",
+            "other_commitments": "Tuition 16:30",
+        }
+    )
+    opts = build_fallback_schedules(profile)
+    assert len(opts) == 3
+    assert len({o["title"] for o in opts}) == 3
+    for opt in opts:
+        assert any(b["type"] == "college" for b in opt["blocks"])
+        assert any(b["type"] == "study" for b in opt["blocks"])
+        assert any(b["type"] == "other" for b in opt["blocks"])
+
+
+def test_api_schedules_generate_save_activate_and_user_isolation(tmp_path: Path):
+    client, gemini_svc = _make_test_client(tmp_path)
+    gemini_svc.is_configured.return_value = False
+
+    gen = client.post(
+        "/api/schedules/generate",
+        json={
+            "wake_time": "06:00",
+            "sleep_time": "22:30",
+            "college_start": "09:00",
+            "college_end": "14:30",
+            "study_hours": 3.5,
+            "subjects": "Biology, Chemistry",
+            "goal": "NEET",
+        },
+    )
+    assert gen.status_code == 200
+    data = gen.json()
+    assert len(data["options"]) == 3
+    assert data["source"] == "smart_template"
+
+    chosen = data["options"][0]
+    user_a = VerifiedFirebaseUser(uid="uid-sched-a", email="a@example.com", name="A")
+    user_b = VerifiedFirebaseUser(uid="uid-sched-b", email="b@example.com", name="B")
+
+    with patch("app.verify_firebase_id_token", side_effect=lambda t: user_a if t == "ta" else (user_b if t == "tb" else None)):
+        ha = {"Authorization": "Bearer ta"}
+        hb = {"Authorization": "Bearer tb"}
+
+        saved = client.post(
+            "/api/schedules",
+            headers=ha,
+            json={
+                "title": chosen["title"],
+                "strategy": chosen["strategy"],
+                "profile": data["profile"],
+                "blocks": chosen["blocks"],
+                "is_active": True,
+                "reminders_enabled": True,
+                "reminder_lead_min": 10,
+            },
+        )
+        assert saved.status_code == 201
+        sid = saved.json()["schedule"]["id"]
+        assert saved.json()["schedule"]["reminder_lead_min"] == 10
+
+        # Alice sees it; Bob does NOT
+        assert len(client.get("/api/schedules", headers=ha).json()["schedules"]) == 1
+        assert client.get("/api/schedules", headers=hb).json()["schedules"] == []
+        assert client.delete(f"/api/schedules/{sid}", headers=hb).status_code == 404
+
+        # Toggle reminders off
+        patched = client.patch(f"/api/schedules/{sid}", headers=ha, json={"reminders_enabled": False})
+        assert patched.status_code == 200
+        assert patched.json()["schedule"]["reminders_enabled"] is False
+
+        assert client.delete(f"/api/schedules/{sid}", headers=ha).status_code == 200
+        assert client.get("/api/schedules", headers=ha).json()["schedules"] == []
+
+
+def test_simplified_download_modal_single_splash_and_integrated_sections(tmp_path: Path):
+    client, _ = _make_test_client(tmp_path)
+
+    for route in ("/", "/index.html", "/study.html"):
+        res = client.get(route)
+        assert res.status_code == 200
+        html = res.text
+
+        # Simplified v1.6.0 APK-only download modal
+        assert "v1.6.0" in html
+        assert "Instant Install (No APK Needed)" not in html
+        assert 'id="pwaManualGuide"' not in html
+        assert 'id="pwaNativeInstallBtn"' not in html
+
+        # Single-play entry splash flag
+        assert "sda_entry_played_v1" in html
+
+        # Integrated Discover + Study Schedule + Upload moved inside Dashboard
+        assert 'data-view="Discover"' in html
+        assert 'data-view="Study Schedule"' in html
+        assert 'data-view="Upload Notes"' not in html
+        assert 'id="dashUploadCard"' in html
+        assert 'id="uploadDropzone"' in html
+
+    boot = client.get("/api/bootstrap").json()
+    nav = boot["config"]["nav_pages"]
+    assert "Discover" in nav
+    assert "Study Schedule" in nav
+    assert "Upload Notes" not in nav

@@ -82,7 +82,7 @@ class DatabaseManager:
     _ALLOWED_TABLES = frozenset({
         "documents", "quizzes", "quiz_results", "quiz_answers",
         "chat_history", "app_settings", "user_accounts", "user_memories",
-        "discover_threads",
+        "discover_threads", "study_schedules",
     })
 
     @classmethod
@@ -944,5 +944,157 @@ class DatabaseManager:
                 (ws_id,),
             )
             return int(cur.rowcount or 0)
+
+    # ------------------------------------------------------------------
+    # Study Schedules (workspace-isolated per user)
+    # ------------------------------------------------------------------
+    @staticmethod
+    def _deserialize_schedule(row: sqlite3.Row) -> dict[str, Any]:
+        item = dict(row)
+        try:
+            item["profile"] = json.loads(item.pop("profile_json", "{}") or "{}")
+        except Exception:
+            item["profile"] = {}
+        try:
+            item["blocks"] = json.loads(item.pop("blocks_json", "[]") or "[]")
+        except Exception:
+            item["blocks"] = []
+        item["is_active"] = bool(item.get("is_active"))
+        item["reminders_enabled"] = bool(item.get("reminders_enabled"))
+        item["reminder_lead_min"] = int(item.get("reminder_lead_min") or 5)
+        return item
+
+    def list_study_schedules(self, limit: int = 12) -> list[dict[str, Any]]:
+        ws_id = get_current_workspace_id()
+        safe_limit = max(1, min(30, int(limit)))
+        with self.get_connection() as conn:
+            rows = conn.execute(
+                """
+                SELECT id, workspace_id, title, strategy, profile_json, blocks_json,
+                       is_active, reminders_enabled, reminder_lead_min, created_at, updated_at
+                FROM study_schedules
+                WHERE workspace_id = ?
+                ORDER BY is_active DESC, updated_at DESC
+                LIMIT ?
+                """,
+                (ws_id, safe_limit),
+            ).fetchall()
+            return [self._deserialize_schedule(r) for r in rows]
+
+    def save_study_schedule(
+        self,
+        *,
+        title: str,
+        strategy: str = "",
+        profile: dict[str, Any] | None = None,
+        blocks: list[dict[str, Any]] | None = None,
+        is_active: bool = True,
+        reminders_enabled: bool = True,
+        reminder_lead_min: int = 5,
+    ) -> dict[str, Any]:
+        ws_id = get_current_workspace_id()
+        clean_title = str(title or "My Study Schedule").strip()[:80]
+        clean_strategy = str(strategy or "").strip()[:200]
+        lead = max(0, min(60, int(reminder_lead_min or 0)))
+        now = _utc_now_iso()
+        sid = str(uuid.uuid4())
+        with self.get_connection() as conn:
+            if is_active:
+                conn.execute(
+                    "UPDATE study_schedules SET is_active = 0 WHERE workspace_id = ?",
+                    (ws_id,),
+                )
+            conn.execute(
+                """
+                INSERT INTO study_schedules (
+                    id, workspace_id, title, strategy, profile_json, blocks_json,
+                    is_active, reminders_enabled, reminder_lead_min, created_at, updated_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    sid,
+                    ws_id,
+                    clean_title,
+                    clean_strategy,
+                    json.dumps(profile or {}, ensure_ascii=False),
+                    json.dumps(blocks or [], ensure_ascii=False),
+                    1 if is_active else 0,
+                    1 if reminders_enabled else 0,
+                    lead,
+                    now,
+                    now,
+                ),
+            )
+            row = conn.execute(
+                """
+                SELECT id, workspace_id, title, strategy, profile_json, blocks_json,
+                       is_active, reminders_enabled, reminder_lead_min, created_at, updated_at
+                FROM study_schedules WHERE workspace_id = ? AND id = ?
+                """,
+                (ws_id, sid),
+            ).fetchone()
+            return self._deserialize_schedule(row) if row else {}
+
+    def update_study_schedule(
+        self,
+        schedule_id: str,
+        *,
+        is_active: bool | None = None,
+        reminders_enabled: bool | None = None,
+        reminder_lead_min: int | None = None,
+    ) -> dict[str, Any] | None:
+        ws_id = get_current_workspace_id()
+        now = _utc_now_iso()
+        with self.get_connection() as conn:
+            row = conn.execute(
+                "SELECT id FROM study_schedules WHERE workspace_id = ? AND id = ?",
+                (ws_id, schedule_id),
+            ).fetchone()
+            if not row:
+                return None
+            if is_active is True:
+                conn.execute(
+                    "UPDATE study_schedules SET is_active = 0 WHERE workspace_id = ?",
+                    (ws_id,),
+                )
+                conn.execute(
+                    "UPDATE study_schedules SET is_active = 1, updated_at = ? WHERE workspace_id = ? AND id = ?",
+                    (now, ws_id, schedule_id),
+                )
+            elif is_active is False:
+                conn.execute(
+                    "UPDATE study_schedules SET is_active = 0, updated_at = ? WHERE workspace_id = ? AND id = ?",
+                    (now, ws_id, schedule_id),
+                )
+            if reminders_enabled is not None:
+                conn.execute(
+                    "UPDATE study_schedules SET reminders_enabled = ?, updated_at = ? WHERE workspace_id = ? AND id = ?",
+                    (1 if reminders_enabled else 0, now, ws_id, schedule_id),
+                )
+            if reminder_lead_min is not None:
+                lead = max(0, min(60, int(reminder_lead_min)))
+                conn.execute(
+                    "UPDATE study_schedules SET reminder_lead_min = ?, updated_at = ? WHERE workspace_id = ? AND id = ?",
+                    (lead, now, ws_id, schedule_id),
+                )
+            updated = conn.execute(
+                """
+                SELECT id, workspace_id, title, strategy, profile_json, blocks_json,
+                       is_active, reminders_enabled, reminder_lead_min, created_at, updated_at
+                FROM study_schedules WHERE workspace_id = ? AND id = ?
+                """,
+                (ws_id, schedule_id),
+            ).fetchone()
+            return self._deserialize_schedule(updated) if updated else None
+
+    def delete_study_schedule(self, schedule_id: str) -> bool:
+        ws_id = get_current_workspace_id()
+        with self.get_connection() as conn:
+            cur = conn.execute(
+                "DELETE FROM study_schedules WHERE workspace_id = ? AND id = ?",
+                (ws_id, schedule_id),
+            )
+            return cur.rowcount > 0
+
 
 

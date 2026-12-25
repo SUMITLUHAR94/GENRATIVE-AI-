@@ -221,12 +221,14 @@ def test_pwa_and_seo_endpoints(tmp_path: Path):
     assert 'rel="canonical" href="https://sda-kd.cloud.run/"' in page.text
     assert 'id="pwaInstallModal"' in page.text
     assert 'id="dashDownloadAppBtn"' in page.text
-    assert 'id="pwaOpenChromeBtn"' in page.text
+    assert 'id="pwaDownloadApkBtn"' in page.text
+    assert "v1.6.0" in page.text
+    assert 'id="pwaOpenChromeBtn"' not in page.text
+    assert 'id="pwaNativeInstallBtn"' not in page.text
     assert 'id="mobileBottomNav"' in page.text
     assert 'id="mobileBottomAccountBtn"' in page.text
-    for tab_label in ("Home", "Notes", "Quiz", "Tutor", "Account"):
+    for tab_label in ("Home", "Discover", "Schedule", "Quiz", "Tutor", "Account"):
         assert f">{tab_label}<" in page.text
-    assert "window.__sdaDeferredInstallPrompt" in page.text
     assert 'xhr.setRequestHeader("Authorization"' in page.text
     assert "pdfHeaders = await buildAuthHeaders" in page.text
     assert "voiceHeaders = await buildAuthHeaders" in page.text

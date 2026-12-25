@@ -105,6 +105,20 @@ CREATE TABLE IF NOT EXISTS discover_threads (
     updated_at TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS study_schedules (
+    id TEXT PRIMARY KEY,
+    workspace_id TEXT NOT NULL DEFAULT 'default',
+    title TEXT NOT NULL,
+    strategy TEXT NOT NULL DEFAULT '',
+    profile_json TEXT NOT NULL DEFAULT '{}',
+    blocks_json TEXT NOT NULL DEFAULT '[]',
+    is_active INTEGER NOT NULL DEFAULT 0,
+    reminders_enabled INTEGER NOT NULL DEFAULT 1,
+    reminder_lead_min INTEGER NOT NULL DEFAULT 5,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+
 CREATE INDEX IF NOT EXISTS idx_documents_ws_hash ON documents(workspace_id, file_hash);
 CREATE INDEX IF NOT EXISTS idx_documents_ws_date ON documents(workspace_id, upload_date);
 CREATE INDEX IF NOT EXISTS idx_documents_ws_status ON documents(workspace_id, processing_status);
@@ -115,3 +129,4 @@ CREATE INDEX IF NOT EXISTS idx_chat_ws_session ON chat_history(workspace_id, ses
 CREATE INDEX IF NOT EXISTS idx_user_accounts_ws ON user_accounts(workspace_id);
 CREATE INDEX IF NOT EXISTS idx_memories_ws_active ON user_memories(workspace_id, is_active, updated_at DESC);
 CREATE INDEX IF NOT EXISTS idx_discover_threads_ws ON discover_threads(workspace_id, updated_at DESC);
+CREATE INDEX IF NOT EXISTS idx_study_schedules_ws ON study_schedules(workspace_id, is_active DESC, updated_at DESC);
