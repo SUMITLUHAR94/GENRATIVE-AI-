@@ -100,11 +100,13 @@ def test_simplified_download_modal_single_splash_and_integrated_sections(tmp_pat
         assert res.status_code == 200
         html = res.text
 
-        # Simplified v1.6.0 APK-only download modal
-        assert "v1.6.0" in html
+        # Simplified v1.7.0 APK-only download modal
+        assert "v1.7.0" in html
         assert "Instant Install (No APK Needed)" not in html
         assert 'id="pwaManualGuide"' not in html
         assert 'id="pwaNativeInstallBtn"' not in html
+        assert "saveBlobToUserDevice" in html
+        assert "syncScheduleReminders" in html
 
         # Single-play entry splash flag
         assert "sda_entry_played_v1" in html

@@ -5,6 +5,8 @@ import android.content.ActivityNotFoundException;
 import android.content.ContentResolver;
 import android.content.ContentValues;
 import android.content.Intent;
+import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.graphics.Insets;
@@ -43,6 +45,7 @@ import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.File;
@@ -622,7 +625,7 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public String getAppVersion() {
-            return "1.6.0";
+            return "1.7.0";
         }
 
         @JavascriptInterface
@@ -736,6 +739,83 @@ public class MainActivity extends Activity {
             } catch (Throwable err) {
                 mainHandler.post(() -> Toast.makeText(
                         MainActivity.this, "Could not save file: " + err.getMessage(), Toast.LENGTH_LONG).show());
+                return false;
+            }
+        }
+
+        @JavascriptInterface
+        public void requestNotificationPermission() {
+            if (Build.VERSION.SDK_INT >= 33) {
+                mainHandler.post(() -> {
+                    try {
+                        if (checkSelfPermission("android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED) {
+                            requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 7001);
+                        }
+                    } catch (Throwable ignored) {}
+                });
+            }
+        }
+
+        @JavascriptInterface
+        public void showNativeNotification(final String title, final String body) {
+            mainHandler.post(() -> StudyReminderReceiver.showNotification(
+                    MainActivity.this,
+                    (int) (System.currentTimeMillis() & 0x0FFFFFFF),
+                    title,
+                    body
+            ));
+        }
+
+        @JavascriptInterface
+        public boolean syncScheduleReminders(final String blocksJson, final int leadMin, final boolean enabled) {
+            try {
+                SharedPreferences prefs = getSharedPreferences("sda_reminders", MODE_PRIVATE);
+                int prevCount = prefs.getInt("alarm_count", 0);
+                for (int i = 0; i < prevCount; i++) {
+                    StudyReminderReceiver.cancelAlarm(MainActivity.this, 4100 + i);
+                }
+                if (!enabled || blocksJson == null || blocksJson.trim().isEmpty()) {
+                    prefs.edit().putInt("alarm_count", 0).apply();
+                    return true;
+                }
+                if (Build.VERSION.SDK_INT >= 33) {
+                    if (checkSelfPermission("android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED) {
+                        requestNotificationPermission();
+                    }
+                }
+                JSONArray arr = new JSONArray(blocksJson);
+                int safeLead = Math.max(0, Math.min(60, leadMin));
+                int scheduled = 0;
+                for (int i = 0; i < arr.length() && scheduled < 16; i++) {
+                    JSONObject b = arr.optJSONObject(i);
+                    if (b == null || !b.optBoolean("reminder", false)) continue;
+                    String start = b.optString("start", "");
+                    String[] parts = start.split(":");
+                    if (parts.length != 2) continue;
+                    int h = Integer.parseInt(parts[0].trim());
+                    int m = Integer.parseInt(parts[1].trim());
+                    int totalMin = h * 60 + m - safeLead;
+                    while (totalMin < 0) totalMin += 1440;
+                    totalMin %= 1440;
+                    String label = b.optString("label", "Study Block");
+                    String end = b.optString("end", "");
+                    String body = safeLead > 0
+                            ? "Starts in " + safeLead + " min (" + start + "–" + end + ")"
+                            : "Time to begin (" + start + "–" + end + ")";
+                    StudyReminderReceiver.scheduleDaily(
+                            MainActivity.this,
+                            4100 + scheduled,
+                            totalMin / 60,
+                            totalMin % 60,
+                            label,
+                            body,
+                            false
+                    );
+                    scheduled++;
+                }
+                prefs.edit().putInt("alarm_count", scheduled).apply();
+                return true;
+            } catch (Throwable ignored) {
                 return false;
             }
         }

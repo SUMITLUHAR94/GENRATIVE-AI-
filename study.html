@@ -2798,7 +2798,7 @@ body.sda-splash-active .sb-shell {
                   <i class="bi bi-volume-up-fill"></i> Voice Response
                 </button>
                 <button type="button" class="btn btn-sm btn-outline-primary rounded-pill" id="downloadSummaryBtn">
-                  <i class="bi bi-download me-1"></i> Download (.md)
+                  <i class="bi bi-file-earmark-pdf-fill me-1"></i> Download PDF
                 </button>
               </div>
             </div>
@@ -3321,12 +3321,12 @@ body.sda-splash-active .sb-shell {
             </picture>
             <div>
               <div class="fw-bold">SDA: Study &amp; Discovery AI</div>
-              <div class="small text-body-secondary">v1.6.0 · Latest Standalone Android App · Integrated Discover, Study Schedule &amp; Reminders, Fast Voice.</div>
+              <div class="small text-body-secondary">v1.7.0 · Latest Standalone Android App · Reliable PDF downloads &amp; background study reminders.</div>
             </div>
           </div>
 
           <a href="/download/apk" download="SDA-Study-Discovery-AI.apk" class="btn btn-primary w-100 py-2 mb-2 fw-semibold" id="pwaDownloadApkBtn">
-            <i class="bi bi-android2 me-1"></i>Download Android App (.apk · v1.6.0)
+            <i class="bi bi-android2 me-1"></i>Download Android App (.apk · v1.7.0)
           </a>
           <div class="form-text small text-center mb-0">
             Standalone signed APK (<code>run.cloud.sda_kd.app</code>) · Android 6.0+.
@@ -4901,6 +4901,40 @@ body.sda-splash-active .sb-shell {
     }
   }
 
+  function saveBlobToUserDevice(blob, filename) {
+    return new Promise((resolve, reject) => {
+      if (window.SDAAndroid && typeof window.SDAAndroid.saveBlobDownload === "function") {
+        const reader = new FileReader();
+        reader.onloadend = () => {
+          try {
+            const b64 = String(reader.result || "").split(",")[1] || "";
+            const saved = window.SDAAndroid.saveBlobDownload(b64, filename, blob.type || "application/pdf");
+            if (saved === false) reject(new Error("Could not save PDF to Downloads folder."));
+            else resolve(true);
+          } catch (err) {
+            reject(err);
+          }
+        };
+        reader.onerror = () => reject(new Error("Could not read PDF file for download."));
+        reader.readAsDataURL(blob);
+        return;
+      }
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      a.rel = "noopener";
+      a.style.display = "none";
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(() => {
+        a.remove();
+        URL.revokeObjectURL(url);
+      }, 15000);
+      resolve(true);
+    });
+  }
+
   async function downloadSummaryAsPdf() {
     const docId = document.getElementById("summaryDocSelect").value;
     if (!docId && !state.lastSummary?.content) {
@@ -4938,27 +4972,14 @@ body.sda-splash-active .sb-shell {
         throw new Error(errData.error || `PDF export failed (${resp.status})`);
       }
       const blob = await resp.blob();
+      if (!blob || !blob.size) {
+        throw new Error("Generated PDF was empty. Please try again.");
+      }
       const disp = resp.headers.get("content-disposition") || "";
       const match = disp.match(/filename="([^"]+)"/i);
-      const filename = match ? match[1] : "study_buddy_summary.pdf";
-      if (window.SDAAndroid && typeof window.SDAAndroid.saveBlobDownload === "function") {
-        const reader = new FileReader();
-        reader.onloadend = () => {
-          const b64 = String(reader.result || "").split(",")[1] || "";
-          window.SDAAndroid.saveBlobDownload(b64, filename, blob.type || "application/pdf");
-        };
-        reader.readAsDataURL(blob);
-      } else {
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = filename;
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        URL.revokeObjectURL(url);
-      }
-      showToast(`Downloaded ${filename}`, "success");
+      const filename = match ? match[1] : "sda_summary.pdf";
+      const ok = await saveBlobToUserDevice(blob, filename);
+      if (ok) showToast(`Saved PDF: ${filename}`, "success");
     } catch (err) {
       showToast(err.message, "danger");
     } finally {
@@ -6257,14 +6278,7 @@ body.sda-splash-active .sb-shell {
       toggleVoiceSpeech(e.currentTarget, state.lastCheatContent || "");
     });
     window.addEventListener("beforeunload", stopVoiceSpeech);
-    document.getElementById("downloadSummaryBtn").addEventListener("click", () => {
-      if (!state.lastSummary) return;
-      const blob = new Blob([state.lastSummary.content], { type: "text/markdown;charset=utf-8;" });
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
-      a.download = "study_buddy_summary.md";
-      a.click();
-    });
+    document.getElementById("downloadSummaryBtn").addEventListener("click", downloadSummaryAsPdf);
     document.getElementById("downloadSummaryPdfBtn").addEventListener("click", downloadSummaryAsPdf);
 
     // Quiz
@@ -6515,6 +6529,7 @@ body.sda-splash-active .sb-shell {
         state.discThreads = [];
         state.schedActive = null;
         state.schedOptions = [];
+        syncNativeScheduleReminders(null);
         ["tutorChatThread", "studioChatThread", "tutorChunksList", "summaryResultBox", "quizOutputArea", "memoriesList", "perfAttemptDetails", "perfHistoryTbody", "discOverviewSlot", "discSourcesSlot", "discChatThread", "discThreadsList", "schedActiveBody", "schedOptionsGrid", "schedSavedList"].forEach((id) => {
           const el = document.getElementById(id);
           if (el) el.innerHTML = "";
@@ -7326,10 +7341,39 @@ body.sda-splash-active .sb-shell {
     } catch {}
   }
 
+  function syncNativeScheduleReminders(sched) {
+    if (!window.SDAAndroid || typeof window.SDAAndroid.syncScheduleReminders !== "function") return;
+    try {
+      if (!sched || !Array.isArray(sched.blocks)) {
+        window.SDAAndroid.syncScheduleReminders("[]", 5, false);
+        return;
+      }
+      window.SDAAndroid.syncScheduleReminders(
+        JSON.stringify(sched.blocks),
+        Number(sched.reminder_lead_min ?? 5),
+        Boolean(sched.reminders_enabled)
+      );
+    } catch {}
+  }
+
   function fireStudyNotification(title, body) {
     playReminderChime();
     showToast(`⏰ ${title}: ${body}`, "info");
+    if (window.SDAAndroid && typeof window.SDAAndroid.showNativeNotification === "function") {
+      try { window.SDAAndroid.showNativeNotification(title, body); return; } catch {}
+    }
     if ("Notification" in window && Notification.permission === "granted") {
+      if ("serviceWorker" in navigator) {
+        navigator.serviceWorker.ready
+          .then((reg) => reg.showNotification(title, {
+            body,
+            icon: "/static/icon-192.png",
+            badge: "/static/icon-192.png",
+            data: { url: "/?view=Study%20Schedule" },
+          }))
+          .catch(() => { try { new Notification(title, { body, icon: "/static/icon-192.png" }); } catch {} });
+        return;
+      }
       try { new Notification(title, { body, icon: "/static/icon-192.png" }); } catch {}
     }
     if (window.SDAAndroid && typeof window.SDAAndroid.showToast === "function") {
@@ -7402,6 +7446,7 @@ body.sda-splash-active .sb-shell {
           body: JSON.stringify({ reminders_enabled: e.target.checked }),
         });
         state.schedActive = res.schedule;
+        syncNativeScheduleReminders(state.schedActive);
         showToast(e.target.checked ? "Study reminders enabled." : "Study reminders paused.", "success");
       } catch (err) { showToast(err.message, "danger"); }
     });
@@ -7414,6 +7459,7 @@ body.sda-splash-active .sb-shell {
       const data = await apiFetch("/api/schedules");
       const items = data.schedules || [];
       state.schedActive = data.active || null;
+      syncNativeScheduleReminders(state.schedActive);
       renderActiveSchedule();
       if (listEl) {
         listEl.innerHTML = items.length
@@ -7464,6 +7510,12 @@ body.sda-splash-active .sb-shell {
     };
     syncNotifBtn();
     document.getElementById("schedEnableNotifBtn")?.addEventListener("click", async () => {
+      if (window.SDAAndroid && typeof window.SDAAndroid.requestNotificationPermission === "function") {
+        try { window.SDAAndroid.requestNotificationPermission(); } catch {}
+        syncNativeScheduleReminders(state.schedActive);
+        fireStudyNotification("SDA Background Reminders On", "Daily alarms will notify you even when the app is closed.");
+        return;
+      }
       if (!("Notification" in window)) { showToast("This browser uses in-app reminder banners & sound.", "info"); return; }
       const perm = await Notification.requestPermission();
       syncNotifBtn();
@@ -7482,6 +7534,7 @@ body.sda-splash-active .sb-shell {
           body: JSON.stringify({ reminder_lead_min: Number(e.target.value) }),
         });
         state.schedActive = res.schedule;
+        syncNativeScheduleReminders(state.schedActive);
         showToast("Reminder lead time updated.", "success");
       } catch (err) { showToast(err.message, "danger"); }
     });

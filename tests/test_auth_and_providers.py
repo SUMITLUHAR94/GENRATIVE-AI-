@@ -222,7 +222,7 @@ def test_pwa_and_seo_endpoints(tmp_path: Path):
     assert 'id="pwaInstallModal"' in page.text
     assert 'id="dashDownloadAppBtn"' in page.text
     assert 'id="pwaDownloadApkBtn"' in page.text
-    assert "v1.6.0" in page.text
+    assert "v1.7.0" in page.text
     assert 'id="pwaOpenChromeBtn"' not in page.text
     assert 'id="pwaNativeInstallBtn"' not in page.text
     assert 'id="mobileBottomNav"' in page.text

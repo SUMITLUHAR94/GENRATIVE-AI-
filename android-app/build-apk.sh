@@ -44,7 +44,7 @@ javac -source 17 -target 17 \
   -classpath "$ANDROID_JAR" \
   -d "$OUT_DIR/classes" \
   "$OUT_DIR/gen/run/cloud/sda_kd/app/R.java" \
-  "$APP_MAIN/java/run/cloud/sda_kd/app/MainActivity.java"
+  "$APP_MAIN/java/run/cloud/sda_kd/app/"*.java
 
 echo "4/6 Converting bytecode to classes.dex with d8..."
 "$BUILD_TOOLS/d8" --release --min-api 23 --lib "$ANDROID_JAR" --output "$OUT_DIR/dex" \
