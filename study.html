@@ -1038,11 +1038,15 @@ select.form-select::-ms-expand {
   color: #ffffff;
 }
 
-/* Gemini-Style Loading Animation & Voice Response Controls */
-@keyframes sbGeminiSpinGlow {
-  0% { transform: rotate(0deg) scale(0.92); filter: drop-shadow(0 0 6px rgba(66, 133, 244, 0.6)); }
-  50% { transform: rotate(180deg) scale(1.12); filter: drop-shadow(0 0 14px rgba(168, 85, 247, 0.78)); }
-  100% { transform: rotate(360deg) scale(0.92); filter: drop-shadow(0 0 6px rgba(245, 158, 11, 0.72)); }
+/* SDA Ember Compass Generating Animation & Voice Response Controls */
+@keyframes sbSdaOrbitSpin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+@keyframes sbSdaEmblemPulse {
+  0%, 100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.35); }
+  50% { transform: scale(1.05); box-shadow: 0 0 18px 2px rgba(220, 38, 38, 0.38); }
 }
 
 @keyframes sbGeminiShimmerSweep {
@@ -1050,10 +1054,15 @@ select.form-select::-ms-expand {
   100% { background-position: -200% 0; }
 }
 
+@keyframes sbSdaFontFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-2px); }
+}
+
 .sb-gemini-loader-card {
   position: relative;
   overflow: hidden;
-  border: 1px solid rgba(168, 85, 247, 0.34);
+  border: 1px solid rgba(220, 38, 38, 0.28);
 }
 
 .sb-gemini-loader-card::before {
@@ -1063,30 +1072,57 @@ select.form-select::-ms-expand {
   left: 0;
   right: 0;
   height: 3px;
-  background: linear-gradient(90deg, #4285f4, #a855f7, #ef4444, #f59e0b, #4285f4);
+  background: linear-gradient(90deg, #991b1b, #dc2626, #f59e0b, #fde68a, #991b1b);
   background-size: 250% 100%;
   animation: sbGeminiShimmerSweep 2s linear infinite;
 }
 
-.sb-gemini-sparkle {
-  width: 30px;
-  height: 30px;
+.sda-loader-emblem {
+  position: relative;
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   flex-shrink: 0;
-  animation: sbGeminiSpinGlow 2.4s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+}
+
+.sda-loader-orbit {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 2px dashed rgba(245, 158, 11, 0.72);
+  animation: sbSdaOrbitSpin 3.4s linear infinite;
+}
+
+.sda-loader-core {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #991b1b, #dc2626 60%, #d97706);
+  color: #fef3c7;
+  font-size: 0.68rem;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: sbSdaEmblemPulse 1.8s ease-in-out infinite;
 }
 
 .sb-gemini-title {
-  background: linear-gradient(90deg, #2563eb, #9333ea, #b91c1c, #d97706);
-  background-size: 200% auto;
+  background: linear-gradient(90deg, #991b1b, #dc2626, #d97706, #991b1b);
+  background-size: 220% auto;
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
-  animation: sbGeminiShimmerSweep 3s linear infinite;
+  letter-spacing: 0.015em;
+  animation: sbGeminiShimmerSweep 2.6s linear infinite, sbSdaFontFloat 2.4s ease-in-out infinite;
 }
 
 [data-bs-theme="dark"] .sb-gemini-title {
-  background: linear-gradient(90deg, #60a5fa, #c084fc, #f87171, #fbbf24);
-  background-size: 200% auto;
+  background: linear-gradient(90deg, #f87171, #fbbf24, #fef3c7, #f87171);
+  background-size: 220% auto;
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -1097,11 +1133,11 @@ select.form-select::-ms-expand {
   border-radius: 999px;
   background: linear-gradient(
     90deg,
-    rgba(148, 163, 184, 0.16) 0%,
-    rgba(66, 133, 244, 0.28) 25%,
-    rgba(168, 85, 247, 0.34) 48%,
-    rgba(245, 158, 11, 0.26) 70%,
-    rgba(148, 163, 184, 0.16) 100%
+    rgba(148, 163, 184, 0.14) 0%,
+    rgba(153, 27, 27, 0.24) 26%,
+    rgba(220, 38, 38, 0.28) 50%,
+    rgba(245, 158, 11, 0.30) 72%,
+    rgba(148, 163, 184, 0.14) 100%
   );
   background-size: 220% 100%;
   animation: sbGeminiShimmerSweep 1.65s ease-in-out infinite;
@@ -1884,25 +1920,84 @@ body.sda-splash-active .sb-shell {
   pointer-events: none;
 }
 
+@keyframes sdaLetterFlipIn {
+  0% { opacity: 0; transform: translateY(22px) rotateX(-75deg) scale(0.86); filter: blur(4px); }
+  65% { opacity: 1; transform: translateY(-3px) rotateX(8deg) scale(1.04); filter: blur(0); }
+  100% { opacity: 1; transform: translateY(0) rotateX(0) scale(1); filter: blur(0); }
+}
+
+@keyframes sdaDividerExpand {
+  0% { transform: scaleX(0); opacity: 0; }
+  100% { transform: scaleX(1); opacity: 1; }
+}
+
+@keyframes sdaTrackingSettle {
+  0% { opacity: 0; transform: translateY(10px); letter-spacing: 0.42em; filter: blur(2px); }
+  100% { opacity: 1; transform: translateY(0); letter-spacing: 0.19em; filter: blur(0); }
+}
+
+@keyframes sdaOrbitDash {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+.sda-splash-orbit-dash {
+  position: absolute;
+  width: 138px;
+  height: 138px;
+  border-radius: 50%;
+  border: 1.5px dashed rgba(253, 224, 71, 0.55);
+  animation: sdaOrbitDash 10s linear infinite;
+  pointer-events: none;
+}
+
 .sda-splash-title {
-  color: #ffffff;
-  font-size: 2.05rem;
-  font-weight: 800;
-  line-height: 1.1;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.14em;
+  perspective: 420px;
+  font-size: 2.35rem;
+  font-weight: 900;
+  line-height: 1.05;
   margin: 0;
+}
+
+.sda-splash-letter {
+  display: inline-block;
+  background: linear-gradient(180deg, #ffffff 0%, #fef3c7 58%, #f59e0b 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 6px 18px rgba(245, 158, 11, 0.32));
   opacity: 0;
-  animation: sdaSplashTitleRise 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.65s forwards;
+  transform-origin: bottom center;
+  animation: sdaLetterFlipIn 0.68s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.sda-splash-letter:nth-child(1) { animation-delay: 0.48s; }
+.sda-splash-letter:nth-child(2) { animation-delay: 0.62s; }
+.sda-splash-letter:nth-child(3) { animation-delay: 0.76s; }
+
+.sda-splash-divider {
+  width: 112px;
+  height: 2px;
+  margin: 0.45rem auto 0.45rem;
+  border-radius: 999px;
+  background: linear-gradient(90deg, transparent, #fde68a, #f59e0b, #fde68a, transparent);
+  transform: scaleX(0);
+  opacity: 0;
+  animation: sdaDividerExpand 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.9s forwards;
 }
 
 .sda-splash-subtitle {
-  color: rgba(253, 230, 138, 0.96);
-  font-size: 0.82rem;
-  font-weight: 600;
-  letter-spacing: 0.16em;
+  color: rgba(254, 243, 199, 0.96);
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.19em;
   text-transform: uppercase;
-  margin-top: 0.4rem;
+  margin-top: 0;
   opacity: 0;
-  animation: sdaSplashSubFade 0.65s ease-out 0.92s forwards;
+  animation: sdaTrackingSettle 0.85s cubic-bezier(0.22, 1, 0.36, 1) 1.02s forwards;
 }
 
 .sda-splash-progress {
@@ -2065,13 +2160,15 @@ body.sda-splash-active .sb-shell {
     <div class="sda-splash-stage">
       <div class="sda-splash-emblem-wrap">
         <div class="sda-splash-glow"></div>
+        <div class="sda-splash-orbit-dash"></div>
         <div class="sda-splash-ring"></div>
         <div class="sda-splash-ring is-second"></div>
         <div class="sda-splash-badge">
           <span class="sb-brand-logo" role="img" aria-label="SDA Ember Compass Logo"></span>
         </div>
       </div>
-      <h1 class="sda-splash-title">SDA</h1>
+      <h1 class="sda-splash-title" aria-label="SDA"><span class="sda-splash-letter">S</span><span class="sda-splash-letter">D</span><span class="sda-splash-letter">A</span></h1>
+      <div class="sda-splash-divider" aria-hidden="true"></div>
       <div class="sda-splash-subtitle">Study &amp; Discovery AI</div>
     </div>
     <div class="sda-splash-progress" aria-hidden="true">
@@ -2237,7 +2334,7 @@ body.sda-splash-active .sb-shell {
           <div class="alert alert-warning d-none mb-4 d-flex flex-wrap align-items-center justify-content-between gap-2" id="dashApiWarning">
             <span>
               <i class="bi bi-cpu-fill me-2"></i>
-              No AI engine is connected yet. Open <strong>Connect Free AI</strong> to link a free key (Gemini, Groq, OpenRouter, Mistral, or Hugging Face) or sign in to manage your account.
+              SDA AI is temporarily unavailable. Please try again shortly or sign in to manage your account.
             </span>
             <div class="d-flex flex-wrap gap-2">
               <button type="button" class="btn btn-sm btn-warning fw-semibold text-nowrap" id="dashOpenFreeAiBtn">
@@ -2675,19 +2772,12 @@ body.sda-splash-active .sb-shell {
 
           <div id="summaryLoadingCard" class="sb-card sb-gemini-loader-card mb-4 d-none" role="status" aria-live="polite">
             <div class="d-flex align-items-center gap-3 mb-3">
-              <svg class="sb-gemini-sparkle" viewBox="0 0 32 32" aria-hidden="true">
-                <defs>
-                  <linearGradient id="sbGeminiSparkleGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                    <stop offset="0%" stop-color="#4285f4"></stop>
-                    <stop offset="38%" stop-color="#a855f7"></stop>
-                    <stop offset="72%" stop-color="#ef4444"></stop>
-                    <stop offset="100%" stop-color="#f59e0b"></stop>
-                  </linearGradient>
-                </defs>
-                <path fill="url(#sbGeminiSparkleGrad)" d="M16 1 C17.6 10.2 21.8 14.4 31 16 C21.8 17.6 17.6 21.8 16 31 C14.4 21.8 10.2 17.6 1 16 C10.2 14.4 14.4 10.2 16 1 Z"></path>
-              </svg>
+              <div class="sda-loader-emblem" aria-hidden="true">
+                <div class="sda-loader-orbit"></div>
+                <div class="sda-loader-core">SDA</div>
+              </div>
               <div>
-                <div class="fw-bold sb-gemini-title">Gemini is generating your summary...</div>
+                <div class="fw-bold sb-gemini-title">SDA is generating your summary...</div>
                 <div class="small text-body-secondary" id="summaryLoadingStatus">Reading study notes &amp; matching language...</div>
               </div>
             </div>
@@ -3665,7 +3755,7 @@ body.sda-splash-active .sb-shell {
           if (spoke) return;
         }
         stopVoiceSpeech();
-        showToast(err.message || "Voice audio unavailable. Connect a Gemini API key in Free AI.", "warning");
+        showToast(err.message || "Voice audio unavailable right now. Please try again.", "warning");
         return;
       }
     }
@@ -4751,7 +4841,7 @@ body.sda-splash-active .sb-shell {
     const phases = [
       "Reading study notes & matching language...",
       "Detecting summary style, difficulty & sections...",
-      "Synthesizing grounded insights with Gemini...",
+      "Synthesizing grounded insights with SDA...",
     ];
     let step = 0;
     if (statusEl) statusEl.textContent = phases[0];
@@ -4798,7 +4888,7 @@ body.sda-splash-active .sb-shell {
     const prevHtml = btn.innerHTML;
     btn.disabled = true;
     if (pdfBtn) pdfBtn.disabled = true;
-    btn.innerHTML = `<span class="spinner-border spinner-border-sm me-2"></span>Analyzing notes with Gemini...`;
+    btn.innerHTML = `<span class="spinner-border spinner-border-sm me-2"></span>Analyzing notes with SDA...`;
 
     try {
       await requestSummaryData();
@@ -7079,7 +7169,7 @@ body.sda-splash-active .sb-shell {
     if (resetChat) { state.discHistory = []; state.discActiveThreadId = ""; }
     const ov = document.getElementById("discOverviewSlot");
     const src = document.getElementById("discSourcesSlot");
-    if (ov) ov.innerHTML = `<div class="sda-disc-card small text-body-secondary"><span class="spinner-border spinner-border-sm me-2"></span>Searching &amp; thinking…</div>`;
+    if (ov) ov.innerHTML = `<div class="sda-disc-card small text-body-secondary"><span class="spinner-border spinner-border-sm me-2"></span>SDA is generating your answer...</div>`;
     if (src) src.innerHTML = "";
     renderDiscChat();
     try {
@@ -7091,7 +7181,7 @@ body.sda-splash-active .sb-shell {
         body: JSON.stringify({ query: resolvedQ, mode: apiMode, history: state.discHistory.slice(-6) }),
       });
       const meta = document.getElementById("discResultsMeta");
-      if (meta) meta.textContent = `${data.total_sources || 0} sources · ${(Number(data.latency_ms || 0) / 1000).toFixed(2)}s${data.ai_provider ? ` · AI: ${data.ai_provider}` : ""}`;
+      if (meta) meta.textContent = `${data.total_sources || 0} sources · ${(Number(data.latency_ms || 0) / 1000).toFixed(2)}s${data.ai_provider ? " · SDA AI" : ""}`;
       if (data.ai_overview) {
         if (ov) ov.innerHTML = `<div class="sda-disc-card">
           <div class="d-flex justify-content-between align-items-center mb-2">

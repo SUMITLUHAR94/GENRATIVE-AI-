@@ -1200,7 +1200,7 @@
     function renderLoadingSkeleton() {
       $("aiOverviewSlot").innerHTML = `
         <div class="d-ai-card">
-          <div class="d-ai-head"><span class="d-ai-badge"><i class="bi bi-stars"></i> Searching &amp; thinking…</span></div>
+          <div class="d-ai-head"><span class="d-ai-badge"><i class="bi bi-stars"></i> SDA is generating your answer...</span></div>
           <div class="d-skeleton w-85"></div><div class="d-skeleton w-100"></div><div class="d-skeleton w-60"></div>
         </div>`;
       $("webResultsSlot").innerHTML = `
@@ -1213,7 +1213,7 @@
     function renderResults(data) {
       $("sourcesCountBadge").textContent = String(data.total_sources || 0);
       $("resultsMeta").textContent = `${data.total_sources || 0} sources • ${(Number(data.latency_ms || 0) / 1000).toFixed(2)}s`;
-      $("providerBadge").textContent = data.ai_provider ? `AI: ${data.ai_provider}` : "";
+      $("providerBadge").textContent = data.ai_provider ? "SDA AI" : "";
       if (data.memories_learned) showToast(`Saved ${data.memories_learned} new AI memory`);
       state.lastOverview = data.ai_overview || "";
 

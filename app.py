@@ -205,7 +205,7 @@ def _read_preferences(services: ServiceContainer) -> dict[str, Any]:
     ai_status = raw_status if isinstance(raw_status, dict) else {
         "configured": configured,
         "provider": "gemini" if configured else "auto",
-        "provider_name": "Gemini" if configured else "Inbuilt AI",
+        "provider_name": "SDA AI",
         "model": model_name,
         "source": "inbuilt" if configured else "none",
     }

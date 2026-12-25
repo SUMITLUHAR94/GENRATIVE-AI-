@@ -175,7 +175,9 @@ def test_serves_bootstrap_single_file_study_html(tmp_path: Path):
     assert 'id="downloadSummaryBtn"' in home.text
     assert home.text.count('id="downloadSummaryPdfBtn"') == 1
     assert 'id="summaryLoadingCard"' in home.text
-    assert "sb-gemini-sparkle" in home.text
+    assert "sda-loader-emblem" in home.text
+    assert "SDA is generating your summary..." in home.text
+    assert "Gemini is generating your summary..." not in home.text
     assert "sb-gemini-bar" in home.text
     assert 'id="voiceSummaryBtn"' in home.text
     assert 'data-view="Memories"' in home.text

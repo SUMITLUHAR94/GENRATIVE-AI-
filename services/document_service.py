@@ -329,7 +329,7 @@ class DocumentService:
         ocr_used = False
         if not pages and ext.lower() == ".pdf":
             if (gemini_api_key or "").strip():
-                _notify(0.4, f"Reading scanned / multilingual PDF pages of {safe_name} with Gemini Vision...")
+                _notify(0.4, f"Reading scanned / multilingual PDF pages of {safe_name} with SDA AI...")
                 pages = extract_pdf_pages_with_gemini_ocr(file_bytes, gemini_api_key or "")
                 ocr_used = bool(pages)
             if not pages:
