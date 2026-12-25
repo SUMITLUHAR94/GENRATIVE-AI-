@@ -3023,6 +3023,15 @@ body.sda-splash-active .sb-shell {
             </div>
           </div>
 
+          <div class="sb-card mt-4" id="settingsLanguageCard">
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+              <h5 class="fw-bold mb-0"><i class="bi bi-translate me-2 text-primary"></i><span id="settingsLangHeading">App Language (From Your Memories)</span></h5>
+              <span class="small text-body-secondary">Active: <strong id="settingsLangStatus">English</strong></span>
+            </div>
+            <p class="small text-body-secondary mb-3" id="settingsLangDesc">SDA selects 3–4 smart languages from your AI Memories and uploaded notes. Choosing one translates the website &amp; app interface and guides AI responses with proper grammar.</p>
+            <div class="row g-2" id="settingsLangGrid"></div>
+          </div>
+
           <div class="sb-card mt-4">
             <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
               <h5 class="fw-bold mb-0"><i class="bi bi-stars me-2 text-primary"></i>Study Color Theme</h5>
@@ -4409,7 +4418,7 @@ body.sda-splash-active .sb-shell {
     }
     state.currentPage = pageName;
     const topbarName = document.getElementById("topbarViewName");
-    if (topbarName) topbarName.textContent = pageName;
+    if (topbarName) topbarName.textContent = (SDA_I18N[state.uiLang]?.nav?.[pageName]) || pageName;
 
     document.querySelectorAll(".sb-view").forEach((sec) => {
       sec.classList.toggle("d-none", sec.dataset.view !== pageName);
@@ -4438,7 +4447,7 @@ body.sda-splash-active .sb-shell {
     if (pageName === "Study Studio") await loadStudyStudio();
     if (pageName === "Ask AI Tutor") await loadTutorHistory();
     if (pageName === "Memories") await loadMemories();
-    if (pageName === "Settings") await loadSettingsView();
+    if (pageName === "Settings") { await loadSettingsView(); renderLanguageSettings(); }
   }
 
   function invalidateDataCaches() {
@@ -6947,6 +6956,7 @@ body.sda-splash-active .sb-shell {
       }
 
       renderSidebarControls();
+      applyAppLanguage(state.uiLang || localStorage.getItem("sda_ui_lang") || "en");
       renderQuizConfigPills();
       populateDocumentSelects();
       applyUiScale(state.uiScale);
@@ -6954,6 +6964,8 @@ body.sda-splash-active .sb-shell {
       applyPalette(localStorage.getItem("sb_sda_palette") || "ember");
       applyLayout(localStorage.getItem("sb_sda_layout") || "classic");
       applyDifficulty("Auto");
+      state.uiLang = localStorage.getItem("sda_ui_lang") || state.preferences.preferred_language || "en";
+      renderLanguageSettings();
       syncGeminiKeyUI();
       state.dashboard = boot.dashboard || {};
       state.dashboardDirty = false;
@@ -7641,9 +7653,175 @@ body.sda-splash-active .sb-shell {
     setInterval(checkScheduleReminders, 20000);
   }
 
+
+  // ------------------------------------------------------------------
+  // Multilingual UI & Memory-Based Smart Language Selector (SDA_I18N)
+  // ------------------------------------------------------------------
+  const SDA_I18N = {
+    en: {
+      nav: { Dashboard: "Dashboard", Discover: "Discover", "Study Schedule": "Study Schedule", "Study Studio": "Study Studio", "AI Summary": "AI Summary", "Generate Quiz": "Generate Quiz", "Ask AI Tutor": "Ask AI Tutor", Memories: "Memories", Settings: "Settings" },
+      bottom: { Home: "Home", Discover: "Discover", Schedule: "Schedule", Quiz: "Quiz", Tutor: "Tutor", Account: "Account" },
+      heroTitle: "Welcome back to SDA: Study & Discovery AI",
+      heroSub: "Upload your notes, generate smart summaries, test yourself with AI quizzes, and master difficult concepts.",
+      settingsTitle: "Settings",
+      langHeading: "App Language (From Your Memories)",
+      langDesc: "SDA selects 3–4 smart languages from your AI Memories and uploaded notes. Choosing one translates the app and guides AI grammar.",
+    },
+    gu: {
+      nav: { Dashboard: "ડેશબોર્ડ", Discover: "ડિસ્કવર", "Study Schedule": "અભ્યાસ સમયપત્રક", "Study Studio": "સ્ટડી સ્ટુડિયો", "AI Summary": "AI સારાંશ", "Generate Quiz": "ક્વિઝ બનાવો", "Ask AI Tutor": "AI ટ્યુટરને પૂછો", Memories: "યાદો (Memories)", Settings: "સેટિંગ્સ" },
+      bottom: { Home: "હોમ", Discover: "ડિસ્કવર", Schedule: "સમયપત્રક", Quiz: "ક્વિઝ", Tutor: "ટ્યુટર", Account: "ખાતું" },
+      heroTitle: "SDA: Study & Discovery AI માં ફરી સ્વાગત છે",
+      heroSub: "તમારી નોંધો અપલોડ કરો, સચોટ સારાંશ બનાવો, AI ક્વિઝથી પ્રેક્ટિસ કરો અને મુશ્કેલ વિષયો સરળતાથી શીખો.",
+      settingsTitle: "સેટિંગ્સ",
+      langHeading: "એપની ભાષા (તમારી યાદો મુજબ)",
+      langDesc: "તમારી AI યાદો અને અપલોડ કરેલી નોંધોના આધારે 3–4 શ્રેષ્ઠ ભાષાઓ બતાવવામાં આવે છે.",
+    },
+    hi: {
+      nav: { Dashboard: "डैशबोर्ड", Discover: "डिस्कवर", "Study Schedule": "अध्ययन समय-सारणी", "Study Studio": "स्टडी स्टूडियो", "AI Summary": "AI सारांश", "Generate Quiz": "क्विज़ बनाएँ", "Ask AI Tutor": "AI ट्यूटर से पूछें", Memories: "मेमोरीज़", Settings: "सेटिंग्स" },
+      bottom: { Home: "होम", Discover: "डिस्कवर", Schedule: "शेड्यूल", Quiz: "क्विज़", Tutor: "ट्यूटर", Account: "खाता" },
+      heroTitle: "SDA: Study & Discovery AI में आपका स्वागत है",
+      heroSub: "अपने नोट्स अपलोड करें, सटीक सारांश बनाएँ, AI क्विज़ हल करें और कठिन विषय आसानी से समझें।",
+      settingsTitle: "सेटिंग्स",
+      langHeading: "ऐप की भाषा (आपकी मेमोरी के अनुसार)",
+      langDesc: "आपकी AI मेमोरी और नोट्स के आधार पर 3–4 स्मार्ट भाषाएँ चुनी जाती हैं।",
+    },
+    mr: {
+      nav: { Dashboard: "डॅशबोर्ड", Discover: "डिस्कव्हर", "Study Schedule": "अभ्यास वेळापत्रक", "Study Studio": "स्टडी स्टुडिओ", "AI Summary": "AI सारांश", "Generate Quiz": "क्विझ तयार करा", "Ask AI Tutor": "AI ट्यूटरला विचारा", Memories: "मेमरीज", Settings: "सेटिंग्ज" },
+      bottom: { Home: "होम", Discover: "डिस्कव्हर", Schedule: "वेळापत्रक", Quiz: "क्विझ", Tutor: "ट्यूटर", Account: "खाते" },
+      heroTitle: "SDA: Study & Discovery AI मध्ये स्वागत आहे",
+      heroSub: "तुमच्या नोट्स अपलोड करा, अचूक सारांश तयार करा आणि AI क्विझद्वारे अभ्यास करा.",
+      settingsTitle: "सेटिंग्ज",
+      langHeading: "अॅपची भाषा (मेमरीजवरून)",
+      langDesc: "तुमच्या AI मेमरीज आणि नोट्सनुसार 3–4 उपयुक्त भाषा दाखवल्या जातात.",
+    },
+    ta: {
+      nav: { Dashboard: "முகப்பு", Discover: "கண்டறி", "Study Schedule": "படிப்பு அட்டவணை", "Study Studio": "படிப்பு ஸ்டுடியோ", "AI Summary": "AI சுருக்கம்", "Generate Quiz": "வினாடி வினா", "Ask AI Tutor": "AI ஆசிரியர்", Memories: "நினைவகங்கள்", Settings: "அமைப்புகள்" },
+      bottom: { Home: "முகப்பு", Discover: "கண்டறி", Schedule: "அட்டவணை", Quiz: "வினா", Tutor: "ஆசிரியர்", Account: "கணக்கு" },
+      heroTitle: "SDA: Study & Discovery AI-க்கு வரவேற்கிறோம்",
+      heroSub: "உங்கள் குறிப்புகளைப் பதிவேற்றி, சுருக்கங்களையும் வினாடி வினாக்களையும் எளிதில் உருவாக்கவும்.",
+      settingsTitle: "அமைப்புகள்",
+      langHeading: "செயலி மொழி (நினைவகங்களின் அடிப்படையில்)",
+      langDesc: "உங்கள் AI நினைவகங்களிலிருந்து 3–4 சிறந்த மொழிகள் பரிந்துரைக்கப்படுகின்றன.",
+    },
+    bn: {
+      nav: { Dashboard: "ড্যাশবোর্ড", Discover: "ডিসকভার", "Study Schedule": "পড়ার রুটিন", "Study Studio": "স্টাডি স্টুডিও", "AI Summary": "AI সারাংশ", "Generate Quiz": "কুইজ তৈরি", "Ask AI Tutor": "AI টিউটর", Memories: "মেমরি", Settings: "সেটিংস" },
+      bottom: { Home: "হোম", Discover: "ডিসকভার", Schedule: "রুটিন", Quiz: "কুইজ", Tutor: "টিউটর", Account: "অ্যাকাউন্ট" },
+      heroTitle: "SDA: Study & Discovery AI-তে স্বাগতম",
+      heroSub: "আপনার নোট আপলোড করুন, নির্ভুল সারাংশ তৈরি করুন এবং AI কুইজ অনুশীলন করুন।",
+      settingsTitle: "সেটিংস",
+      langHeading: "অ্যাপের ভাষা (মেমরি অনুযায়ী)",
+      langDesc: "আপনার AI মেমরি ও নোট থেকে ৩–৪টি স্মার্ট ভাষা সুপারিশ করা হয়।",
+    },
+    es: {
+      nav: { Dashboard: "Inicio", Discover: "Descubrir", "Study Schedule": "Horario", "Study Studio": "Estudio", "AI Summary": "Resumen IA", "Generate Quiz": "Cuestionario", "Ask AI Tutor": "Tutor IA", Memories: "Recuerdos", Settings: "Ajustes" },
+      bottom: { Home: "Inicio", Discover: "Descubrir", Schedule: "Horario", Quiz: "Quiz", Tutor: "Tutor", Account: "Cuenta" },
+      heroTitle: "Bienvenido a SDA: Study & Discovery AI",
+      heroSub: "Sube tus apuntes, genera resúmenes precisos y domina temas con cuestionarios IA.",
+      settingsTitle: "Ajustes",
+      langHeading: "Idioma de la app (según tus recuerdos)",
+      langDesc: "SDA sugiere 3–4 idiomas inteligentes según tus recuerdos y apuntes.",
+    },
+    fr: {
+      nav: { Dashboard: "Tableau", Discover: "Découvrir", "Study Schedule": "Planning", "Study Studio": "Studio", "AI Summary": "Résumé IA", "Generate Quiz": "Quiz", "Ask AI Tutor": "Tuteur IA", Memories: "Mémoires", Settings: "Paramètres" },
+      bottom: { Home: "Accueil", Discover: "Découvrir", Schedule: "Planning", Quiz: "Quiz", Tutor: "Tuteur", Account: "Compte" },
+      heroTitle: "Bienvenue sur SDA: Study & Discovery AI",
+      heroSub: "Importez vos notes, créez des résumés précis et révisez avec des quiz IA.",
+      settingsTitle: "Paramètres",
+      langHeading: "Langue de l'application (selon vos mémoires)",
+      langDesc: "SDA propose 3–4 langues adaptées à vos mémoires IA et vos notes.",
+    },
+  };
+
+  function applyAppLanguage(langCode) {
+    const code = SDA_I18N[langCode] ? langCode : "en";
+    state.uiLang = code;
+    try { localStorage.setItem("sda_ui_lang", code); } catch {}
+    document.documentElement.setAttribute("lang", code);
+    const dict = SDA_I18N[code];
+
+    document.querySelectorAll(".sb-nav-btn[data-page], .sda-bento-pill[data-page]").forEach((btn) => {
+      const page = btn.dataset.page;
+      const spans = btn.querySelectorAll("span");
+      if (spans.length >= 2 && dict.nav[page]) spans[1].textContent = dict.nav[page];
+    });
+    const bottomKeys = ["Home", "Discover", "Schedule", "Quiz", "Tutor", "Account"];
+    document.querySelectorAll("#mobileBottomNav .sda-bottom-tab").forEach((btn, idx) => {
+      const lbl = btn.querySelector("span:last-child");
+      const key = bottomKeys[idx];
+      if (lbl && key && key !== "Account" && dict.bottom[key]) lbl.textContent = dict.bottom[key];
+    });
+    const tv = document.getElementById("topbarViewName");
+    if (tv && dict.nav[state.currentPage]) tv.textContent = dict.nav[state.currentPage];
+    const dashHero = document.querySelector('section[data-view="Dashboard"] .sb-hero-card h2');
+    const dashSub = document.querySelector('section[data-view="Dashboard"] .sb-hero-card p');
+    if (dashHero) dashHero.textContent = dict.heroTitle;
+    if (dashSub) dashSub.textContent = dict.heroSub;
+    const setHero = document.querySelector('section[data-view="Settings"] .sb-hero-card h2');
+    if (setHero) setHero.textContent = dict.settingsTitle;
+    const lh = document.getElementById("settingsLangHeading");
+    const ld = document.getElementById("settingsLangDesc");
+    if (lh) lh.textContent = dict.langHeading;
+    if (ld) ld.textContent = dict.langDesc;
+
+    document.querySelectorAll(".sda-lang-pill").forEach((el) => {
+      el.classList.toggle("active", el.dataset.langCode === code);
+      el.classList.toggle("btn-primary", el.dataset.langCode === code);
+      el.classList.toggle("btn-outline-secondary", el.dataset.langCode !== code);
+    });
+    const recList = state.preferences?.recommended_languages || [];
+    const activeMeta = recList.find((x) => x.code === code) || { native: code === "gu" ? "ગુજરાતી" : code === "hi" ? "हिन्दी" : code === "mr" ? "मराठी" : "English", name: code.toUpperCase() };
+    const statusEl = document.getElementById("settingsLangStatus");
+    if (statusEl) statusEl.textContent = `${activeMeta.native} (${activeMeta.name})`;
+  }
+
+  function renderLanguageSettings() {
+    const grid = document.getElementById("settingsLangGrid");
+    if (!grid) return;
+    const recs = Array.isArray(state.preferences?.recommended_languages) && state.preferences.recommended_languages.length
+      ? state.preferences.recommended_languages.slice(0, 4)
+      : [
+          { code: "en", name: "English", native: "English", reason: "Recommended", from_memory: false },
+          { code: "gu", name: "Gujarati", native: "ગુજરાતી", reason: "Recommended", from_memory: false },
+          { code: "hi", name: "Hindi", native: "हिन्दी", reason: "Recommended", from_memory: false },
+          { code: "mr", name: "Marathi", native: "मराठी", reason: "Recommended", from_memory: false },
+        ];
+    const activeCode = state.uiLang || localStorage.getItem("sda_ui_lang") || state.preferences?.preferred_language || "en";
+    grid.innerHTML = recs.map((item) => `
+      <div class="col-6 col-md-3">
+        <button type="button" class="btn w-100 h-100 text-start p-2 sda-lang-pill ${item.code === activeCode ? "active btn-primary" : "btn-outline-secondary"}" data-lang-code="${escapeHtml(item.code)}">
+          <div class="fw-bold">${escapeHtml(item.native)}</div>
+          <div style="font-size:0.74rem;opacity:.85;">${escapeHtml(item.name)}</div>
+          ${item.from_memory ? `<span class="badge text-bg-warning mt-1" style="font-size:0.65rem;">From Memories</span>` : ""}
+        </button>
+      </div>`).join("");
+    applyAppLanguage(activeCode);
+  }
+
+  function bindLanguageSettings() {
+    document.addEventListener("click", async (e) => {
+      const btn = e.target.closest(".sda-lang-pill");
+      if (!btn) return;
+      const code = btn.dataset.langCode || "en";
+      applyAppLanguage(code);
+      try {
+        const res = await apiFetch("/api/settings", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ preferred_language: code }),
+        });
+        if (res.preferences) state.preferences = res.preferences;
+        renderLanguageSettings();
+        showToast("Language updated across app & AI!", "success");
+      } catch (err) {
+        showToast(err.message, "danger");
+      }
+    });
+  }
+
   document.addEventListener("DOMContentLoaded", () => {
     bindIntegratedDiscover();
     bindStudySchedule();
+    bindLanguageSettings();
     const readyPromise = init();
     initSplash(readyPromise);
     initPWAInstall();

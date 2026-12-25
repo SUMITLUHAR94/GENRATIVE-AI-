@@ -49,14 +49,84 @@ def detect_script_language(text: str) -> str:
     return ""
 
 
-def build_memory_prompt_block(db: DatabaseManager, limit: int = 12) -> str:
-    """Return a concise personalization + multilingual accuracy system block for AI prompts."""
+LANGUAGE_CATALOG: list[dict[str, str]] = [
+    {"code": "en", "name": "English", "native": "English", "match": "english"},
+    {"code": "gu", "name": "Gujarati", "native": "ગુજરાતી", "match": "gujarati"},
+    {"code": "hi", "name": "Hindi", "native": "हिन्दी", "match": "hindi"},
+    {"code": "mr", "name": "Marathi", "native": "मराठी", "match": "marathi"},
+    {"code": "ta", "name": "Tamil", "native": "தமிழ்", "match": "tamil"},
+    {"code": "bn", "name": "Bengali", "native": "বাংলা", "match": "bengali"},
+    {"code": "es", "name": "Spanish", "native": "Español", "match": "spanish"},
+    {"code": "fr", "name": "French", "native": "Français", "match": "french"},
+]
+ALLOWED_UI_LANGS = {item["code"] for item in LANGUAGE_CATALOG}
+_LANG_BY_CODE = {item["code"]: item for item in LANGUAGE_CATALOG}
+
+
+def get_recommended_languages(db: DatabaseManager, limit: int = 4) -> list[dict[str, Any]]:
+    """Recommend 3–4 languages dynamically based on the user's AI memories and uploaded notes."""
+    memories = db.list_memories(active_only=False, limit=60)
+    docs = db.list_documents(limit=20)
+    corpus = " ".join(
+        [str(m.get("title") or "") + " " + str(m.get("content") or "") for m in memories]
+        + [str(d.get("filename") or "") for d in docs]
+    ).lower()
+
+    detected_order: list[tuple[str, str]] = []
+    seen: set[str] = set()
+    for item in LANGUAGE_CATALOG:
+        code = item["code"]
+        if item["match"] in corpus or item["native"] in corpus:
+            detected_order.append((code, "From your memories & notes"))
+            seen.add(code)
+
+    # Also detect scripts directly from saved memories
+    mem_text = " ".join(str(m.get("content") or "") for m in memories)
+    for pat, lang_name in _SCRIPT_LANGS:
+        if pat.search(mem_text):
+            for item in LANGUAGE_CATALOG:
+                if item["name"].lower() == lang_name.lower() and item["code"] not in seen:
+                    detected_order.append((item["code"], "From your memories"))
+                    seen.add(item["code"])
+
+    # Fill up to `limit` with sensible defaults (English, Gujarati, Hindi, Marathi)
+    for fallback_code in ("en", "gu", "hi", "mr"):
+        if len(detected_order) >= limit:
+            break
+        if fallback_code not in seen:
+            detected_order.append((fallback_code, "Recommended"))
+            seen.add(fallback_code)
+
+    out: list[dict[str, Any]] = []
+    for code, reason in detected_order[:max(3, min(4, limit))]:
+        meta = _LANG_BY_CODE[code]
+        out.append(
+            {
+                "code": code,
+                "name": meta["name"],
+                "native": meta["native"],
+                "reason": reason,
+                "from_memory": "memories" in reason.lower(),
+            }
+        )
+    return out
+
+
+def build_memory_prompt_block(db: DatabaseManager, limit: int = 12, preferred_lang: str = "") -> str:
+    """Return a concise personalization + strict multilingual grammar block for AI prompts."""
     memories = db.list_memories(active_only=True, limit=limit)
+    lang_code = (preferred_lang or db.get_setting("preferred_language", "") or "").strip().lower()
+    lang_meta = _LANG_BY_CODE.get(lang_code)
     lines = [
-        "AI Personalization & Multilingual Rule:",
-        "- Detect the user's current language automatically (English, Hindi, Gujarati, Marathi, Tamil, Telugu, Bengali, Spanish, French, Arabic, Hinglish, etc.) and respond accurately, naturally, and fluently in that exact language.",
-        "- Adapt your reasoning depth, tone, and structure to match the user's thinking patterns and saved memories below.",
+        "AI Personalization & Multilingual Grammar Rule:",
+        "- Understand input in any language (English, Gujarati, Hindi, Marathi, Tamil, Telugu, Bengali, Spanish, French, Arabic, Hinglish, etc.).",
+        "- Always write with accurate native grammar, spelling, proper script/conjuncts, punctuation, and clean well-formatted Markdown (headings, bold terms, bullets).",
     ]
+    if lang_meta and lang_code != "en":
+        lines.append(
+            f"- The user's preferred app language is **{lang_meta['name']} ({lang_meta['native']})**. "
+            f"When appropriate (unless the user prompt or uploaded document explicitly uses another language), write accurately in {lang_meta['name']}."
+        )
     if memories:
         lines.append("User Memories (behavior, thinking style, language & goals):")
         for mem in memories:
