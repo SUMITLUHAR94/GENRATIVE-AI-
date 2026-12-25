@@ -1420,10 +1420,10 @@ canvas {
   bottom: 0;
   z-index: 1035;
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   align-items: center;
-  gap: 0.12rem;
-  padding: 0.35rem 0.25rem calc(0.35rem + env(safe-area-inset-bottom, 0px));
+  gap: 0.08rem;
+  padding: 0.35rem 0.2rem calc(0.35rem + env(safe-area-inset-bottom, 0px));
   background: var(--sb-sidebar);
   border-top: 1px solid var(--sb-border);
   box-shadow: 0 -6px 24px rgba(15, 23, 42, 0.08);
@@ -2161,13 +2161,16 @@ body.sda-splash-active .sb-shell {
         <!-- Global Scalable Top Command Bar -->
         <div class="sb-topbar d-flex align-items-center justify-content-between gap-2 mb-3">
           <div class="d-flex align-items-center gap-2 small min-w-0">
-            <span class="text-body-secondary d-none d-sm-inline">SDA: Study &amp; Discovery AI</span>
-            <span class="text-body-secondary d-none d-sm-inline">/</span>
+            <span class="text-body-secondary d-none d-xxl-inline">SDA: Study &amp; Discovery AI</span>
+            <span class="text-body-secondary d-none d-xxl-inline">/</span>
             <strong class="text-truncate" id="topbarViewName">Dashboard</strong>
           </div>
           <div class="d-flex align-items-center gap-1 gap-sm-2 ms-auto flex-shrink-0">
+            <a href="/discover" class="btn btn-sm btn-primary rounded-pill px-2 px-sm-3 d-inline-flex align-items-center gap-1 text-decoration-none" id="topbarDiscoverBtn" title="AI Chat & Web Discovery" aria-label="AI Chat and Discovery">
+              <i class="bi bi-compass-fill"></i><span class="d-none d-sm-inline">Discover</span>
+            </a>
             <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-2 px-sm-3" id="openCmdPaletteBtn" title="Quick Jump (Ctrl+K)" aria-label="Quick Jump">
-              <i class="bi bi-search"></i><span class="d-none d-md-inline ms-1">Quick Jump</span><kbd class="ms-1 d-none d-xl-inline">Ctrl+K</kbd>
+              <i class="bi bi-search"></i><span class="d-none d-md-inline ms-1">Quick Jump</span><kbd class="ms-1 d-none d-xxl-inline">Ctrl+K</kbd>
             </button>
             <button type="button" class="btn btn-sm btn-outline-warning rounded-pill px-2 px-sm-3 d-inline-flex align-items-center gap-1" id="openFreeAiModalBtn" title="AI Engine & Free Platforms" aria-label="Connect Free AI">
               <i class="bi bi-cpu"></i><span class="d-none d-sm-inline" id="topbarAiLabel">AI Engine</span>
@@ -2182,7 +2185,7 @@ body.sda-splash-active .sb-shell {
               <button type="button" class="btn btn-sm sb-seg-btn active" data-scale="normal">A</button>
               <button type="button" class="btn btn-sm sb-seg-btn" data-scale="large">A+</button>
             </div>
-            <button type="button" class="btn btn-sm btn-primary rounded-pill px-3 sb-qa-btn d-none d-xl-inline-flex align-items-center" data-go="Study Studio">
+            <button type="button" class="btn btn-sm btn-primary rounded-pill px-3 sb-qa-btn d-none d-xxl-inline-flex align-items-center" data-go="Study Studio">
               📖 Study Studio
             </button>
           </div>
@@ -2201,6 +2204,9 @@ body.sda-splash-active .sb-shell {
               </div>
               <div class="d-flex flex-wrap align-items-center gap-2">
                 <span class="sb-hero-pill" id="dashDifficultyBadge">✨ Prompt-Adaptive AI</span>
+                <a href="/discover" class="btn btn-sm btn-warning rounded-pill fw-semibold text-decoration-none">
+                  <i class="bi bi-stars me-1"></i>AI &amp; Discovery
+                </a>
                 <button type="button" class="btn btn-sm btn-light rounded-pill fw-semibold" id="dashDownloadAppBtn">
                   <i class="bi bi-download me-1"></i>Download App
                 </button>
@@ -2892,12 +2898,16 @@ body.sda-splash-active .sb-shell {
     </main>
   </div>
 
-  <!-- Native-Style 5-Tab Mobile App Bottom Navigation -->
+  <!-- Native-Style Mobile App Bottom Navigation -->
   <nav class="sda-bottom-nav d-lg-none" id="mobileBottomNav" aria-label="App Navigation">
     <button type="button" class="sda-bottom-tab active" data-page="Dashboard">
       <i class="bi bi-house-door-fill"></i>
       <span>Home</span>
     </button>
+    <a href="/discover" class="sda-bottom-tab text-decoration-none" id="mobileBottomDiscoverBtn" aria-label="AI Chat and Discovery">
+      <i class="bi bi-compass-fill"></i>
+      <span>Discover</span>
+    </a>
     <button type="button" class="sda-bottom-tab" data-page="Upload Notes">
       <i class="bi bi-file-earmark-text-fill"></i>
       <span>Notes</span>
@@ -4081,7 +4091,12 @@ body.sda-splash-active .sb-shell {
 
     ["desktopNavDock", "mobileNavDock"].forEach((dockId) => {
       const dock = document.getElementById(dockId);
-      dock.innerHTML = pages
+      const discoverLink = `
+          <a href="/discover" class="sb-nav-btn text-decoration-none" title="AI Chat & Web Discovery">
+            <span>🧭</span>
+            <span>Discover &amp; AI</span>
+          </a>`;
+      dock.innerHTML = discoverLink + pages
         .map(
           (page) => `
           <button type="button" class="sb-nav-btn ${state.currentPage === page ? "active" : ""}" data-page="${escapeHtml(page)}" title="${escapeHtml(page)}">
@@ -4094,7 +4109,12 @@ body.sda-splash-active .sb-shell {
 
     const bentoDock = document.getElementById("bentoTopNav");
     if (bentoDock) {
-      bentoDock.innerHTML = pages
+      const bentoDiscover = `
+          <a href="/discover" class="sda-bento-pill text-decoration-none">
+            <span>🧭</span>
+            <span>Discover &amp; AI</span>
+          </a>`;
+      bentoDock.innerHTML = bentoDiscover + pages
         .map(
           (page) => `
           <button type="button" class="sda-bento-pill ${state.currentPage === page ? "active" : ""}" data-page="${escapeHtml(page)}">
@@ -6523,6 +6543,23 @@ body.sda-splash-active .sb-shell {
       state.dashboard = boot.dashboard || {};
       state.dashboardDirty = false;
       renderDashboard(state.dashboard);
+
+      // Deep-link support from /discover page (both web and Android APK)
+      const hashMap = {
+        "#notes": "Upload Notes",
+        "#quiz": "Generate Quiz",
+        "#tutor": "Ask AI Tutor",
+        "#settings": "Settings",
+      };
+      const targetView = hashMap[(window.location.hash || "").toLowerCase()];
+      if (targetView) navigateTo(targetView);
+      const urlParams = new URLSearchParams(window.location.search);
+      if (urlParams.get("open") === "ai") {
+        const aiModalEl = document.getElementById("freeAiModal");
+        if (aiModalEl && window.bootstrap) {
+          setTimeout(() => bootstrap.Modal.getOrCreateInstance(aiModalEl).show(), 300);
+        }
+      }
     } catch (err) {
       showToast(`Failed to initialize SDA: Study & Discovery AI: ${err.message}`, "danger");
     }

@@ -72,6 +72,7 @@ from services.reliability import (
     parse_or_create_traceparent,
 )
 from services.chroma_service import ChromaService
+from services.discovery_service import DiscoveryService
 from services.document_service import (
     DocumentProcessingError,
     DocumentService,
@@ -99,6 +100,7 @@ from utils.prompts import (
 from utils.validators import ValidationError, extract_json_payload, validate_api_key_format
 
 STUDY_HTML_PATH = BASE_DIR / "study.html"
+DISCOVER_HTML_PATH = BASE_DIR / "discover.html"
 
 _logger = configure_structured_logging()
 _cache = CacheService(max_entries=512, default_ttl=45)
@@ -127,6 +129,7 @@ class ServiceContainer:
     quiz_service: QuizService
     rag_service: RAGService
     voice_service: VoiceService = field(default_factory=VoiceService)
+    discovery_service: DiscoveryService | None = None
 
 
 def build_services(
@@ -159,6 +162,10 @@ def build_services(
         chroma_service=chroma_service,
         gemini_service=gemini_service,
     )
+    discovery_service = DiscoveryService(
+        gemini_service=gemini_service,
+        rag_service=rag_service,
+    )
     return ServiceContainer(
         db=db,
         embedding_service=embedding_service,
@@ -170,6 +177,7 @@ def build_services(
         quiz_service=quiz_service,
         rag_service=rag_service,
         voice_service=VoiceService(),
+        discovery_service=discovery_service,
     )
 
 
@@ -287,6 +295,13 @@ async def index_page(request: Request) -> FileResponse:
     )
 
 
+async def discover_page(request: Request) -> FileResponse:
+    return FileResponse(
+        DISCOVER_HTML_PATH,
+        headers={"Cache-Control": "no-store, no-cache, must-revalidate"},
+    )
+
+
 async def favicon_empty(request: Request) -> Response:
     return Response(status_code=204)
 
@@ -379,6 +394,11 @@ async def sitemap_xml(request: Request) -> Response:
         f"    <loc>{_PUBLIC_SITE_URL}/</loc>\n"
         "    <changefreq>weekly</changefreq>\n"
         "    <priority>1.0</priority>\n"
+        "  </url>\n"
+        "  <url>\n"
+        f"    <loc>{_PUBLIC_SITE_URL}/discover</loc>\n"
+        "    <changefreq>weekly</changefreq>\n"
+        "    <priority>0.9</priority>\n"
         "  </url>\n"
         "</urlset>\n"
     )
@@ -1194,6 +1214,7 @@ _EXPENSIVE_API_PATHS = {
     "/api/summary/pdf",
     "/api/quiz/generate",
     "/api/tutor/ask",
+    "/api/discover",
     "/api/flashcards/generate",
     "/api/focus/cheatsheet",
     "/api/voice",
@@ -1397,11 +1418,52 @@ async def api_admin_backup(request: Request) -> JSONResponse:
     return JSONResponse({"ok": True, **info})
 
 
+async def api_discover(request: Request) -> JSONResponse:
+    """Google-style web, scholar, and note discovery paired with AI Overview & chat."""
+    services = _get_services(request)
+    body = await _parse_json(request)
+    query = str(body.get("query") or "").strip()
+    mode = str(body.get("mode") or "all").strip().lower()
+    history = body.get("history") if isinstance(body.get("history"), list) else []
+    if not query:
+        return JSONResponse({"error": "Please enter a search query or question."}, status_code=400)
+    disc_svc = services.discovery_service or DiscoveryService(
+        gemini_service=services.gemini_service,
+        rag_service=services.rag_service,
+    )
+    result = await run_in_threadpool(
+        lambda: disc_svc.discover(query=query, mode=mode, history=history)
+    )
+    return JSONResponse(result)
+
+
+async def api_discover_suggest(request: Request) -> JSONResponse:
+    """Autocomplete suggestions for the Discovery search bar (cached 5 minutes)."""
+    q = str(request.query_params.get("q") or "").strip()[:120]
+    if len(q) < 2:
+        return JSONResponse({"query": q, "suggestions": []})
+    cache_key = f"discover_suggest:{q.lower()}"
+    cached = _cache.get_json(cache_key)
+    if cached is not None:
+        return JSONResponse(cached, headers={"X-Cache": "HIT"})
+    services = _get_services(request)
+    disc_svc = services.discovery_service or DiscoveryService(
+        gemini_service=services.gemini_service,
+        rag_service=services.rag_service,
+    )
+    suggestions = await run_in_threadpool(disc_svc.suggest, q, 6)
+    payload = {"query": q, "suggestions": suggestions}
+    _cache.set_json(cache_key, payload, ttl=300)
+    return JSONResponse(payload, headers={"X-Cache": "MISS"})
+
+
 def create_app(services: ServiceContainer | None = None) -> Starlette:
     """Create the Starlette ASGI application."""
     routes = [
         Route("/", index_page, methods=["GET"]),
         Route("/study.html", index_page, methods=["GET"]),
+        Route("/discover", discover_page, methods=["GET"]),
+        Route("/discover.html", discover_page, methods=["GET"]),
         Route("/healthz", healthz, methods=["GET"]),
         Route("/readyz", readyz, methods=["GET"]),
         Route("/favicon.ico", favicon_empty, methods=["GET"]),
@@ -1430,6 +1492,8 @@ def create_app(services: ServiceContainer | None = None) -> Starlette:
         Route("/api/tutor/history", api_tutor_history, methods=["GET"]),
         Route("/api/tutor/history", api_tutor_clear, methods=["DELETE"]),
         Route("/api/tutor/ask", api_tutor_ask, methods=["POST"]),
+        Route("/api/discover", api_discover, methods=["POST"]),
+        Route("/api/discover/suggest", api_discover_suggest, methods=["GET"]),
         Route("/api/flashcards/generate", api_generate_flashcards, methods=["POST"]),
         Route("/api/focus/cheatsheet", api_generate_cheatsheet, methods=["POST"]),
         Route("/api/performance", api_performance, methods=["GET"]),
