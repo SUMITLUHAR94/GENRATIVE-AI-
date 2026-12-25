@@ -73,6 +73,7 @@ from services.reliability import (
 )
 from services.chroma_service import ChromaService
 from services.discovery_service import DiscoveryService
+from services.plan_service import check_and_consume_quota, get_plan_status, set_workspace_plan
 from services.memory_service import (
     ALLOWED_UI_LANGS,
     LANGUAGE_CATALOG,
@@ -405,6 +406,7 @@ async def sitemap_xml(request: Request) -> Response:
     entries = [
         ("/", "weekly", "1.0"),
         ("/discover", "weekly", "0.9"),
+        ("/pricing", "weekly", "0.8"),
         ("/contact", "monthly", "0.6"),
         ("/privacy", "monthly", "0.5"),
         ("/terms", "monthly", "0.5"),
@@ -447,6 +449,40 @@ async def contact_page(request: Request) -> Response:
     return Response(content=render_contact_page(), media_type="text/html; charset=utf-8")
 
 
+async def pricing_page(request: Request) -> Response:
+    from utils.legal_pages import render_pricing_page
+    return Response(content=render_pricing_page(), media_type="text/html; charset=utf-8")
+
+
+def _enforce_quota(services: ServiceContainer, feature: str) -> JSONResponse | None:
+    allowed, info = check_and_consume_quota(services.db, feature)
+    if not allowed:
+        return JSONResponse(info, status_code=429)
+    return None
+
+
+async def api_plan_status(request: Request) -> JSONResponse:
+    services = _get_services(request)
+    return JSONResponse(get_plan_status(services.db))
+
+
+async def api_admin_set_plan(request: Request) -> JSONResponse:
+    user = get_current_user()
+    if not has_role(user, "admin"):
+        return JSONResponse({"error": "Admin access required."}, status_code=403)
+    services = _get_services(request)
+    body = await _parse_json(request)
+    target_ws = str(body.get("workspace_id") or "").strip() or get_current_workspace_id()
+    plan_id = str(body.get("plan") or "free").strip().lower()
+    dur = body.get("duration_days")
+    try:
+        with request_workspace(target_ws):
+            updated = set_workspace_plan(services.db, plan_id, int(dur) if dur is not None else None)
+        return JSONResponse({"workspace_id": target_ws, **updated})
+    except ValueError as exc:
+        return JSONResponse({"error": str(exc)}, status_code=400)
+
+
 async def google_site_verification(request: Request) -> FileResponse:
     return FileResponse(
         _STATIC_DIR / "googlea34499d893ddd3c4.html",
@@ -476,6 +512,7 @@ async def api_bootstrap(request: Request) -> JSONResponse:
             },
             "account": _get_or_create_account_payload(services),
             "preferences": _read_preferences(services),
+            "plan": get_plan_status(services.db),
             "dashboard": services.analytics_service.get_dashboard_summary(),
             "documents": services.document_service.list_documents(),
         }
@@ -531,6 +568,9 @@ async def api_list_documents(request: Request) -> JSONResponse:
 
 async def api_upload_documents(request: Request) -> JSONResponse:
     services = _get_services(request)
+    quota_err = _enforce_quota(services, "uploads")
+    if quota_err is not None:
+        return quota_err
     try:
         form = await request.form()
     except Exception as exc:
@@ -696,6 +736,9 @@ async def api_generate_summary(request: Request) -> JSONResponse:
 
     if not doc_id:
         return JSONResponse({"error": "Please select a study document."}, status_code=400)
+    quota_err = _enforce_quota(services, "summaries")
+    if quota_err is not None:
+        return quota_err
 
     try:
         doc = services.db.get_document_by_id(doc_id)
@@ -756,6 +799,9 @@ async def api_export_summary_pdf(request: Request) -> Response:
 # ----------------------------------------------------------------------
 async def api_generate_quiz(request: Request) -> JSONResponse:
     services = _get_services(request)
+    quota_err = _enforce_quota(services, "quizzes")
+    if quota_err is not None:
+        return quota_err
     body = await _parse_json(request)
     doc_id = str(body.get("document_id", "")).strip()
     user_prompt = str(body.get("user_prompt", "")).strip()
@@ -874,6 +920,9 @@ async def api_tutor_clear(request: Request) -> JSONResponse:
 
 async def api_tutor_ask(request: Request) -> JSONResponse:
     services = _get_services(request)
+    quota_err = _enforce_quota(services, "tutor")
+    if quota_err is not None:
+        return quota_err
     body = await _parse_json(request)
     question = str(body.get("question", "")).strip()
     session_id = str(body.get("session_id", "default_session")).strip() or "default_session"
@@ -1578,6 +1627,9 @@ async def api_discover(request: Request) -> JSONResponse:
         gemini_service=services.gemini_service,
         rag_service=services.rag_service,
     )
+    quota_err = _enforce_quota(services, "discover")
+    if quota_err is not None:
+        return quota_err
     mem_context = build_memory_prompt_block(services.db)
     auto_saved: list[dict[str, Any]] = []
     try:
@@ -1665,6 +1717,9 @@ async def api_schedules_generate(request: Request) -> JSONResponse:
     from services.schedule_service import generate_three_schedules
 
     services = _get_services(request)
+    quota_err = _enforce_quota(services, "schedules")
+    if quota_err is not None:
+        return quota_err
     body = await _parse_json(request)
     profile, options, source = await run_in_threadpool(generate_three_schedules, services.gemini_service, body)
     return JSONResponse({"profile": profile, "options": options, "source": source})
@@ -1729,6 +1784,9 @@ def create_app(services: ServiceContainer | None = None) -> Starlette:
         Route("/refund-policy", refund_page, methods=["GET"]),
         Route("/contact", contact_page, methods=["GET"]),
         Route("/about", contact_page, methods=["GET"]),
+        Route("/pricing", pricing_page, methods=["GET"]),
+        Route("/api/plan", api_plan_status, methods=["GET"]),
+        Route("/api/admin/set-plan", api_admin_set_plan, methods=["POST"]),
         Route("/healthz", healthz, methods=["GET"]),
         Route("/readyz", readyz, methods=["GET"]),
         Route("/favicon.ico", favicon_empty, methods=["GET"]),

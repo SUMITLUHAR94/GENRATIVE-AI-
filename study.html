@@ -3192,12 +3192,27 @@ body.sda-splash-active .sb-shell {
             </div>
           </div>
 
+          <div class="sb-card mt-4" id="settingsPlanCard">
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+              <div>
+                <h6 class="fw-bold mb-0"><i class="bi bi-gem me-2 text-warning"></i>Plan &amp; Daily Usage</h6>
+                <div class="small text-body-secondary">Active Plan: <strong id="settingsPlanName">Free Student</strong></div>
+              </div>
+              <div class="d-flex flex-wrap gap-2">
+                <button type="button" class="btn btn-sm btn-warning fw-semibold rounded-pill" id="openPricingModalBtn"><i class="bi bi-stars me-1"></i>Upgrade Plan</button>
+                <a href="/pricing" class="btn btn-sm btn-outline-secondary rounded-pill">Full Pricing</a>
+              </div>
+            </div>
+            <div class="row g-2" id="settingsUsageBars"></div>
+          </div>
+
           <div class="sb-card mt-4" id="settingsLegalCard">
             <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
               <h6 class="fw-bold mb-0"><i class="bi bi-shield-check me-2 text-primary"></i>Legal, Support &amp; About</h6>
               <span class="small text-body-secondary">SDA v1.0.0</span>
             </div>
             <div class="d-flex flex-wrap gap-2">
+              <a href="/pricing" class="btn btn-sm btn-outline-warning rounded-pill"><i class="bi bi-gem me-1"></i>Plans &amp; Pricing</a>
               <a href="/privacy" class="btn btn-sm btn-outline-secondary rounded-pill"><i class="bi bi-lock me-1"></i>Privacy Policy</a>
               <a href="/terms" class="btn btn-sm btn-outline-secondary rounded-pill"><i class="bi bi-file-text me-1"></i>Terms of Service</a>
               <a href="/refund" class="btn btn-sm btn-outline-secondary rounded-pill"><i class="bi bi-arrow-counterclockwise me-1"></i>Refund Policy</a>
@@ -3404,6 +3419,25 @@ body.sda-splash-active .sb-shell {
             Standalone signed APK (<code>run.cloud.sda_kd.app</code>) · Android 6.0+.
           </div>
           <div class="small text-success text-center mt-2 d-none" id="pwaInstalledMsg"><i class="bi bi-check-circle-fill me-1"></i>SDA App is already installed on this device!</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Plans & Upgrade Modal -->
+  <div class="modal fade" id="pricingModal" tabindex="-1" aria-labelledby="pricingModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+      <div class="modal-content sb-modal-content">
+        <div class="modal-header border-bottom">
+          <h6 class="modal-title fw-bold" id="pricingModalLabel"><i class="bi bi-gem me-2 text-warning"></i>SDA Plans &amp; Upgrade</h6>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <div id="pricingModalNotice" class="alert alert-warning small py-2 d-none mb-3"></div>
+          <div class="row g-3" id="pricingModalGrid"></div>
+          <div class="small text-body-secondary mt-3 text-center">
+            Automated UPI / Razorpay &amp; Google Play Billing checkout is launching soon. Need early Pro or Coaching Class access? <a href="/contact" class="fw-semibold">Contact us</a>.
+          </div>
         </div>
       </div>
     </div>
@@ -4237,6 +4271,9 @@ body.sda-splash-active .sb-shell {
     const data = await resp.json().catch(() => ({}));
     if (!resp.ok) {
       const msg = data.error || data.message || `Request failed (${resp.status})`;
+      if (resp.status === 429 && data.upgrade_required && typeof window.__sdaOpenPricingModal === "function") {
+        window.__sdaOpenPricingModal(msg);
+      }
       if (
         typeof msg === "string" &&
         /document (was )?not found/i.test(msg) &&
@@ -4510,7 +4547,7 @@ body.sda-splash-active .sb-shell {
     if (pageName === "Study Studio") await loadStudyStudio();
     if (pageName === "Ask AI Tutor") await loadTutorHistory();
     if (pageName === "Memories") await loadMemories();
-    if (pageName === "Settings") { await loadSettingsView(); renderLanguageSettings(); }
+    if (pageName === "Settings") { await loadSettingsView(); renderLanguageSettings(); loadPlanStatus().catch(() => {}); }
   }
 
   function invalidateDataCaches() {
@@ -7053,6 +7090,7 @@ body.sda-splash-active .sb-shell {
       applyDifficulty("Auto");
       state.uiLang = localStorage.getItem("sda_ui_lang") || state.preferences.preferred_language || "en";
       renderLanguageSettings();
+      if (boot.plan) renderPlanStatus(boot.plan);
       syncGeminiKeyUI();
       state.dashboard = boot.dashboard || {};
       state.dashboardDirty = false;
@@ -7905,10 +7943,89 @@ body.sda-splash-active .sb-shell {
     });
   }
 
+
+  // ------------------------------------------------------------------
+  // Free vs. Pro Plan & Daily Usage Controller
+  // ------------------------------------------------------------------
+  function renderPlanStatus(planData) {
+    if (!planData || typeof planData !== "object") return;
+    state.plan = planData;
+    const nameEl = document.getElementById("settingsPlanName");
+    if (nameEl) nameEl.textContent = `${planData.plan_name || "Free Student"} (${planData.price_label || "₹0"})`;
+    const barsEl = document.getElementById("settingsUsageBars");
+    if (barsEl) {
+      const labels = planData.feature_labels || {};
+      const limits = planData.limits || {};
+      const usage = planData.usage || {};
+      barsEl.innerHTML = Object.keys(limits).map((k) => {
+        const u = Number(usage[k] || 0);
+        const l = Math.max(1, Number(limits[k] || 1));
+        const pct = Math.min(100, Math.round((u / l) * 100));
+        const cls = pct >= 90 ? "bg-danger" : pct >= 65 ? "bg-warning" : "bg-success";
+        return `
+          <div class="col-6 col-md-4">
+            <div class="border rounded-3 p-2">
+              <div class="d-flex justify-content-between small mb-1 gap-1">
+                <span class="text-truncate">${escapeHtml(labels[k] || k)}</span>
+                <strong class="flex-shrink-0">${u}/${l}</strong>
+              </div>
+              <div class="progress" style="height:6px;"><div class="progress-bar ${cls}" style="width:${pct}%"></div></div>
+            </div>
+          </div>`;
+      }).join("");
+    }
+    const gridEl = document.getElementById("pricingModalGrid");
+    if (gridEl && Array.isArray(planData.plans_catalog)) {
+      const activeId = planData.plan || "free";
+      gridEl.innerHTML = planData.plans_catalog.map((pl) => {
+        const isCur = pl.id === activeId;
+        const borderCls = pl.id === "pro" ? "border-primary border-2" : pl.id === "exam_pass" ? "border-warning border-2" : "";
+        return `
+          <div class="col-md-4">
+            <div class="sb-card h-100 d-flex flex-column ${borderCls}">
+              <div class="d-flex justify-content-between align-items-center mb-1 gap-1">
+                <strong class="small">${escapeHtml(pl.name)}</strong>
+                ${isCur ? '<span class="badge text-bg-success">Active</span>' : (pl.badge ? `<span class="badge text-bg-warning">${escapeHtml(pl.badge)}</span>` : "")}
+              </div>
+              <div class="fs-5 fw-bold text-primary mb-1">${escapeHtml(pl.price_label)}</div>
+              ${pl.annual_label ? `<div class="small text-body-secondary mb-2">${escapeHtml(pl.annual_label)}</div>` : '<div class="mb-2"></div>'}
+              <ul class="small ps-3 mb-3 flex-grow-1">${(pl.highlights || []).map((h) => `<li>${escapeHtml(h)}</li>`).join("")}</ul>
+              ${isCur
+                ? '<button type="button" class="btn btn-sm btn-outline-secondary w-100" disabled>Current Plan</button>'
+                : '<a href="/contact" class="btn btn-sm btn-primary w-100 fw-semibold">Request Upgrade</a>'}
+            </div>
+          </div>`;
+      }).join("");
+    }
+  }
+
+  async function loadPlanStatus() {
+    try {
+      const data = await apiFetch("/api/plan");
+      renderPlanStatus(data);
+    } catch {}
+  }
+
+  window.__sdaOpenPricingModal = (noticeText) => {
+    const nEl = document.getElementById("pricingModalNotice");
+    if (nEl) {
+      if (noticeText) { nEl.textContent = noticeText; nEl.classList.remove("d-none"); }
+      else nEl.classList.add("d-none");
+    }
+    loadPlanStatus().catch(() => {});
+    const el = document.getElementById("pricingModal");
+    if (el && window.bootstrap) bootstrap.Modal.getOrCreateInstance(el).show();
+  };
+
+  function bindPlanUI() {
+    document.getElementById("openPricingModalBtn")?.addEventListener("click", () => window.__sdaOpenPricingModal(""));
+  }
+
   document.addEventListener("DOMContentLoaded", () => {
     bindIntegratedDiscover();
     bindStudySchedule();
     bindLanguageSettings();
+    bindPlanUI();
     const readyPromise = init();
     initSplash(readyPromise);
     initPWAInstall();

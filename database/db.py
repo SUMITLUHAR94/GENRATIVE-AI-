@@ -82,7 +82,7 @@ class DatabaseManager:
     _ALLOWED_TABLES = frozenset({
         "documents", "quizzes", "quiz_results", "quiz_answers",
         "chat_history", "app_settings", "user_accounts", "user_memories",
-        "discover_threads", "study_schedules",
+        "discover_threads", "study_schedules", "usage_counters",
     })
 
     @classmethod
@@ -1095,6 +1095,44 @@ class DatabaseManager:
                 (ws_id, schedule_id),
             )
             return cur.rowcount > 0
+
+    # ------------------------------------------------------------------
+    # Daily Usage Counters (Free vs. Pro quota enforcement)
+    # ------------------------------------------------------------------
+    def get_daily_usage_map(self, usage_date: str) -> dict[str, int]:
+        ws_id = get_current_workspace_id()
+        with self.get_connection() as conn:
+            rows = conn.execute(
+                "SELECT feature, count FROM usage_counters WHERE workspace_id = ? AND usage_date = ?",
+                (ws_id, usage_date),
+            ).fetchall()
+            return {str(r["feature"]): int(r["count"] or 0) for r in rows}
+
+    def consume_daily_usage(self, usage_date: str, feature: str, limit: int) -> tuple[bool, int]:
+        """Atomically increment counter if below daily limit; returns (allowed, current_count)."""
+        ws_id = get_current_workspace_id()
+        now = _utc_now_iso()
+        with self.get_connection() as conn:
+            row = conn.execute(
+                "SELECT count FROM usage_counters WHERE workspace_id = ? AND usage_date = ? AND feature = ?",
+                (ws_id, usage_date, feature),
+            ).fetchone()
+            current = int(row["count"] or 0) if row else 0
+            if current >= int(limit):
+                return False, current
+            new_count = current + 1
+            conn.execute(
+                """
+                INSERT INTO usage_counters (workspace_id, usage_date, feature, count, updated_at)
+                VALUES (?, ?, ?, ?, ?)
+                ON CONFLICT(workspace_id, usage_date, feature) DO UPDATE SET
+                    count = excluded.count,
+                    updated_at = excluded.updated_at
+                """,
+                (ws_id, usage_date, feature, new_count, now),
+            )
+            return True, new_count
+
 
 
 

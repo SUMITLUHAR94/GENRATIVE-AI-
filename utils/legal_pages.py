@@ -28,6 +28,7 @@ def _render_shell(active_slug: str, title: str, subtitle: str, body_html: str) -
     safe_title = html.escape(title)
     safe_sub = html.escape(subtitle)
     nav_items = [
+        ("pricing", "/pricing", "Plans & Pricing"),
         ("privacy", "/privacy", "Privacy Policy"),
         ("terms", "/terms", "Terms of Service"),
         ("refund", "/refund", "Refund Policy"),
@@ -377,3 +378,59 @@ def render_contact_page() -> str:
         "Learn about SDA: Study & Discovery AI and reach our team for support, feedback, or partnerships.",
         body,
     )
+
+
+def render_pricing_page() -> str:
+    email = html.escape(_support_email())
+    body = f"""
+      <div class="meta">Transparent Student Pricing · Prices in INR (₹) · Free forever tier available</div>
+      <div class="grid-2" style="grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));">
+        <div class="mini">
+          <strong>Free Student · ₹0</strong>
+          <p style="margin:6px 0 8px;">Perfect for everyday revision.</p>
+          <ul style="padding-left:18px;margin:0;">
+            <li>5 AI Summaries &amp; PDFs / day</li>
+            <li>5 Adaptive Quizzes / day</li>
+            <li>20 AI Tutor Q&amp;As / day</li>
+            <li>15 Discover searches / day</li>
+            <li>5 Note Uploads / day</li>
+            <li>3 AI Schedules / day + Reminders</li>
+          </ul>
+        </div>
+        <div class="mini" style="border:2px solid var(--gold);">
+          <strong>Exam Week Pass · ₹49 / 7 days</strong>
+          <p style="margin:6px 0 8px;">One-time pass — no auto-renewal.</p>
+          <ul style="padding-left:18px;margin:0;">
+            <li>30 AI Summaries &amp; PDFs / day</li>
+            <li>30 Adaptive Quizzes / day</li>
+            <li>120 AI Tutor Q&amp;As / day</li>
+            <li>80 Discover searches / day</li>
+            <li>25 Note Uploads / day</li>
+            <li>Priority speed &amp; ad-free mode</li>
+          </ul>
+        </div>
+        <div class="mini" style="border:2px solid var(--brand);">
+          <strong>Pro Student · ₹99 / month</strong>
+          <p style="margin:6px 0 8px;">Or <strong>₹799 / year</strong> (Save 33%).</p>
+          <ul style="padding-left:18px;margin:0;">
+            <li>200 Summaries &amp; PDFs / day</li>
+            <li>200 Adaptive Quizzes / day</li>
+            <li>600 AI Tutor Q&amp;As / day</li>
+            <li>400 Discover searches / day</li>
+            <li>100 Note Uploads / day</li>
+            <li>All themes, Memories &amp; priority AI</li>
+          </ul>
+        </div>
+      </div>
+      <h2>How to Upgrade</h2>
+      <p>Automated UPI / Razorpay &amp; Google Play Billing checkout is launching soon. For early Pro or Coaching Class / School group access, email <a class="link" href="mailto:{email}">{email}</a> with your signed-in Google email and chosen plan.</p>
+      <h2>Refunds &amp; Cancellations</h2>
+      <p>All purchases are protected by our clear <a class="link" href="/refund">Refund &amp; Cancellation Policy</a>.</p>
+    """
+    return _render_shell(
+        "pricing",
+        "Plans & Pricing",
+        "Choose the plan that fits your exam prep — start free forever or unlock higher daily limits.",
+        body,
+    )
+
