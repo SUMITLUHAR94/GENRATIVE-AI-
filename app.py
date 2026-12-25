@@ -402,22 +402,49 @@ async def robots_txt(request: Request) -> Response:
 
 
 async def sitemap_xml(request: Request) -> Response:
+    entries = [
+        ("/", "weekly", "1.0"),
+        ("/discover", "weekly", "0.9"),
+        ("/contact", "monthly", "0.6"),
+        ("/privacy", "monthly", "0.5"),
+        ("/terms", "monthly", "0.5"),
+        ("/refund", "monthly", "0.4"),
+    ]
+    urls_xml = "\n".join(
+        "  <url>\n"
+        f"    <loc>{_PUBLIC_SITE_URL}{path}</loc>\n"
+        f"    <changefreq>{freq}</changefreq>\n"
+        f"    <priority>{prio}</priority>\n"
+        "  </url>"
+        for path, freq, prio in entries
+    )
     xml = (
         '<?xml version="1.0" encoding="UTF-8"?>\n'
         '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
-        "  <url>\n"
-        f"    <loc>{_PUBLIC_SITE_URL}/</loc>\n"
-        "    <changefreq>weekly</changefreq>\n"
-        "    <priority>1.0</priority>\n"
-        "  </url>\n"
-        "  <url>\n"
-        f"    <loc>{_PUBLIC_SITE_URL}/discover</loc>\n"
-        "    <changefreq>weekly</changefreq>\n"
-        "    <priority>0.9</priority>\n"
-        "  </url>\n"
+        f"{urls_xml}\n"
         "</urlset>\n"
     )
     return Response(content=xml, media_type="application/xml; charset=utf-8")
+
+
+async def privacy_page(request: Request) -> Response:
+    from utils.legal_pages import render_privacy_page
+    return Response(content=render_privacy_page(), media_type="text/html; charset=utf-8")
+
+
+async def terms_page(request: Request) -> Response:
+    from utils.legal_pages import render_terms_page
+    return Response(content=render_terms_page(), media_type="text/html; charset=utf-8")
+
+
+async def refund_page(request: Request) -> Response:
+    from utils.legal_pages import render_refund_page
+    return Response(content=render_refund_page(), media_type="text/html; charset=utf-8")
+
+
+async def contact_page(request: Request) -> Response:
+    from utils.legal_pages import render_contact_page
+    return Response(content=render_contact_page(), media_type="text/html; charset=utf-8")
 
 
 async def google_site_verification(request: Request) -> FileResponse:
@@ -1694,6 +1721,14 @@ def create_app(services: ServiceContainer | None = None) -> Starlette:
         Route("/study.html", index_page, methods=["GET"]),
         Route("/discover", discover_page, methods=["GET"]),
         Route("/discover.html", discover_page, methods=["GET"]),
+        Route("/privacy", privacy_page, methods=["GET"]),
+        Route("/privacy-policy", privacy_page, methods=["GET"]),
+        Route("/terms", terms_page, methods=["GET"]),
+        Route("/terms-of-service", terms_page, methods=["GET"]),
+        Route("/refund", refund_page, methods=["GET"]),
+        Route("/refund-policy", refund_page, methods=["GET"]),
+        Route("/contact", contact_page, methods=["GET"]),
+        Route("/about", contact_page, methods=["GET"]),
         Route("/healthz", healthz, methods=["GET"]),
         Route("/readyz", readyz, methods=["GET"]),
         Route("/favicon.ico", favicon_empty, methods=["GET"]),
