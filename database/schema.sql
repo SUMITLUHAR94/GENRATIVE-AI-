@@ -68,9 +68,65 @@ CREATE TABLE IF NOT EXISTS app_settings (
     PRIMARY KEY (workspace_id, key)
 );
 
+CREATE TABLE IF NOT EXISTS user_accounts (
+    uid TEXT PRIMARY KEY,
+    workspace_id TEXT NOT NULL UNIQUE,
+    sda_access_id TEXT NOT NULL UNIQUE,
+    display_name TEXT NOT NULL DEFAULT '',
+    email TEXT NOT NULL DEFAULT '',
+    phone_number TEXT NOT NULL DEFAULT '',
+    provider TEXT NOT NULL DEFAULT 'google',
+    role TEXT NOT NULL DEFAULT 'student',
+    preferred_ai_provider TEXT NOT NULL DEFAULT 'auto',
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS user_memories (
+    id TEXT PRIMARY KEY,
+    workspace_id TEXT NOT NULL DEFAULT 'default',
+    category TEXT NOT NULL DEFAULT 'behavior',
+    title TEXT NOT NULL DEFAULT '',
+    content TEXT NOT NULL,
+    source TEXT NOT NULL DEFAULT 'manual',
+    is_active INTEGER NOT NULL DEFAULT 1,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS discover_threads (
+    id TEXT PRIMARY KEY,
+    workspace_id TEXT NOT NULL DEFAULT 'default',
+    title TEXT NOT NULL,
+    mode TEXT NOT NULL DEFAULT 'all',
+    messages_json TEXT NOT NULL DEFAULT '[]',
+    source_count INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS study_schedules (
+    id TEXT PRIMARY KEY,
+    workspace_id TEXT NOT NULL DEFAULT 'default',
+    title TEXT NOT NULL,
+    strategy TEXT NOT NULL DEFAULT '',
+    profile_json TEXT NOT NULL DEFAULT '{}',
+    blocks_json TEXT NOT NULL DEFAULT '[]',
+    is_active INTEGER NOT NULL DEFAULT 0,
+    reminders_enabled INTEGER NOT NULL DEFAULT 1,
+    reminder_lead_min INTEGER NOT NULL DEFAULT 5,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+
 CREATE INDEX IF NOT EXISTS idx_documents_ws_hash ON documents(workspace_id, file_hash);
 CREATE INDEX IF NOT EXISTS idx_documents_ws_date ON documents(workspace_id, upload_date);
+CREATE INDEX IF NOT EXISTS idx_documents_ws_status ON documents(workspace_id, processing_status);
 CREATE INDEX IF NOT EXISTS idx_quizzes_ws_document ON quizzes(workspace_id, document_id);
 CREATE INDEX IF NOT EXISTS idx_quiz_results_ws_quiz ON quiz_results(workspace_id, quiz_id);
 CREATE INDEX IF NOT EXISTS idx_quiz_answers_result ON quiz_answers(result_id);
 CREATE INDEX IF NOT EXISTS idx_chat_ws_session ON chat_history(workspace_id, session_id);
+CREATE INDEX IF NOT EXISTS idx_user_accounts_ws ON user_accounts(workspace_id);
+CREATE INDEX IF NOT EXISTS idx_memories_ws_active ON user_memories(workspace_id, is_active, updated_at DESC);
+CREATE INDEX IF NOT EXISTS idx_discover_threads_ws ON discover_threads(workspace_id, updated_at DESC);
+CREATE INDEX IF NOT EXISTS idx_study_schedules_ws ON study_schedules(workspace_id, is_active DESC, updated_at DESC);

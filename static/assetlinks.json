@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "run.cloud.sda_kd.app",
+      "sha256_cert_fingerprints": [
+        "4E:12:03:5B:E6:74:57:ED:B6:40:65:08:F3:BC:57:01:99:A8:37:84:E1:68:AC:CB:F0:CF:E8:C0:67:8B:BD:69"
+      ]
+    }
+  }
+]

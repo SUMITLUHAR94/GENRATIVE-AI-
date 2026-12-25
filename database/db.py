@@ -79,8 +79,16 @@ class DatabaseManager:
             if conn is not None:
                 conn.close()
 
-    @staticmethod
-    def _table_columns(conn: sqlite3.Connection, table_name: str) -> set[str]:
+    _ALLOWED_TABLES = frozenset({
+        "documents", "quizzes", "quiz_results", "quiz_answers",
+        "chat_history", "app_settings", "user_accounts", "user_memories",
+        "discover_threads", "study_schedules",
+    })
+
+    @classmethod
+    def _table_columns(cls, conn: sqlite3.Connection, table_name: str) -> set[str]:
+        if table_name not in cls._ALLOWED_TABLES:
+            raise DatabaseError(f"Disallowed table identifier: {table_name}")
         rows = conn.execute(f"PRAGMA table_info({table_name})").fetchall()
         return {str(r[1]) for r in rows}
 
@@ -148,6 +156,10 @@ class DatabaseManager:
                 conn.execute(
                     f"ALTER TABLE {table} ADD COLUMN workspace_id TEXT NOT NULL DEFAULT 'default'"
                 )
+
+        acct_cols = self._table_columns(conn, "user_accounts")
+        if acct_cols and "role" not in acct_cols:
+            conn.execute("ALTER TABLE user_accounts ADD COLUMN role TEXT NOT NULL DEFAULT 'student'")
 
     def init_db(self) -> None:
         """Initialize SQLite schema from schema.sql and migrate legacy tables if needed."""
@@ -243,19 +255,39 @@ class DatabaseManager:
                     (status, ws_id, doc_id),
                 )
 
-    def list_documents(self, status: str | None = None) -> list[dict[str, Any]]:
+    def count_documents(self, status: str | None = None) -> int:
         ws_id = get_current_workspace_id()
         with self.get_connection() as conn:
             if status:
-                rows = conn.execute(
-                    "SELECT * FROM documents WHERE workspace_id = ? AND processing_status = ? ORDER BY upload_date DESC",
+                row = conn.execute(
+                    "SELECT COUNT(*) AS cnt FROM documents WHERE workspace_id = ? AND processing_status = ?",
                     (ws_id, status),
-                ).fetchall()
+                ).fetchone()
             else:
-                rows = conn.execute(
-                    "SELECT * FROM documents WHERE workspace_id = ? ORDER BY upload_date DESC",
+                row = conn.execute(
+                    "SELECT COUNT(*) AS cnt FROM documents WHERE workspace_id = ?",
                     (ws_id,),
-                ).fetchall()
+                ).fetchone()
+            return int(row["cnt"]) if row else 0
+
+    def list_documents(
+        self,
+        status: str | None = None,
+        limit: int | None = None,
+        offset: int = 0,
+    ) -> list[dict[str, Any]]:
+        ws_id = get_current_workspace_id()
+        query = "SELECT * FROM documents WHERE workspace_id = ?"
+        params: list[Any] = [ws_id]
+        if status:
+            query += " AND processing_status = ?"
+            params.append(status)
+        query += " ORDER BY upload_date DESC"
+        if limit is not None:
+            query += " LIMIT ? OFFSET ?"
+            params.extend([max(1, int(limit)), max(0, int(offset))])
+        with self.get_connection() as conn:
+            rows = conn.execute(query, tuple(params)).fetchall()
             return [dict(r) for r in rows]
 
     def delete_document(self, doc_id: str) -> bool:
@@ -353,14 +385,14 @@ class DatabaseManager:
                     completed_at,
                 ),
             )
-            for ans in answer_records:
-                conn.execute(
-                    """
-                    INSERT INTO quiz_answers (
-                        id, result_id, question_id, selected_answer,
-                        correct_answer, is_correct
-                    ) VALUES (?, ?, ?, ?, ?, ?)
-                    """,
+            conn.executemany(
+                """
+                INSERT INTO quiz_answers (
+                    id, result_id, question_id, selected_answer,
+                    correct_answer, is_correct
+                ) VALUES (?, ?, ?, ?, ?, ?)
+                """,
+                [
                     (
                         str(uuid.uuid4()),
                         rid,
@@ -368,11 +400,22 @@ class DatabaseManager:
                         str(ans["selected_answer"]),
                         str(ans["correct_answer"]),
                         1 if ans["is_correct"] else 0,
-                    ),
-                )
+                    )
+                    for ans in answer_records
+                ],
+            )
         return rid
 
-    def list_quiz_results(self, limit: int | None = None) -> list[dict[str, Any]]:
+    def count_quiz_results(self) -> int:
+        ws_id = get_current_workspace_id()
+        with self.get_connection() as conn:
+            row = conn.execute(
+                "SELECT COUNT(*) AS cnt FROM quiz_results WHERE workspace_id = ?",
+                (ws_id,),
+            ).fetchone()
+            return int(row["cnt"]) if row else 0
+
+    def list_quiz_results(self, limit: int | None = None, offset: int = 0) -> list[dict[str, Any]]:
         ws_id = get_current_workspace_id()
         query = """
             SELECT
@@ -396,8 +439,8 @@ class DatabaseManager:
         """
         params: list[Any] = [ws_id]
         if limit is not None:
-            query += " LIMIT ?"
-            params.append(limit)
+            query += " LIMIT ? OFFSET ?"
+            params.extend([max(1, int(limit)), max(0, int(offset))])
 
         with self.get_connection() as conn:
             rows = conn.execute(query, tuple(params)).fetchall()
@@ -559,3 +602,499 @@ class DatabaseManager:
                 """,
                 (ws_id, key, str(value), updated_at),
             )
+
+    # ------------------------------------------------------------------
+    # User Accounts (Firebase-authenticated profiles + SDA Access ID)
+    # ------------------------------------------------------------------
+    def get_user_account(self, uid: str) -> dict[str, Any] | None:
+        with self.get_connection() as conn:
+            row = conn.execute(
+                "SELECT * FROM user_accounts WHERE uid = ?",
+                (uid,),
+            ).fetchone()
+            return dict(row) if row else None
+
+    def upsert_user_account(
+        self,
+        *,
+        uid: str,
+        workspace_id: str,
+        display_name: str = "",
+        email: str = "",
+        phone_number: str = "",
+        provider: str = "google",
+        preferred_ai_provider: str | None = None,
+    ) -> dict[str, Any]:
+        """Create or update a verified user account, auto-provisioning an SDA Access ID once."""
+        import secrets
+
+        now = _utc_now_iso()
+        with self.get_connection() as conn:
+            existing = conn.execute(
+                "SELECT * FROM user_accounts WHERE uid = ?",
+                (uid,),
+            ).fetchone()
+            if existing is None:
+                access_id = f"sda_{secrets.token_hex(12)}"
+                pref_provider = (preferred_ai_provider or "auto").strip() or "auto"
+                conn.execute(
+                    """
+                    INSERT INTO user_accounts (
+                        uid, workspace_id, sda_access_id, display_name, email,
+                        phone_number, provider, preferred_ai_provider, created_at, updated_at
+                    )
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    (
+                        uid,
+                        workspace_id,
+                        access_id,
+                        display_name.strip()[:120],
+                        email.strip()[:160],
+                        phone_number.strip()[:40],
+                        provider.strip()[:40] or "google",
+                        pref_provider[:40],
+                        now,
+                        now,
+                    ),
+                )
+            else:
+                new_name = display_name.strip()[:120] or str(existing["display_name"] or "")
+                new_email = email.strip()[:160] or str(existing["email"] or "")
+                new_phone = phone_number.strip()[:40] or str(existing["phone_number"] or "")
+                new_provider = provider.strip()[:40] or str(existing["provider"] or "google")
+                new_pref = (
+                    (preferred_ai_provider or "").strip()[:40]
+                    or str(existing["preferred_ai_provider"] or "auto")
+                )
+                conn.execute(
+                    """
+                    UPDATE user_accounts
+                    SET display_name = ?, email = ?, phone_number = ?,
+                        provider = ?, preferred_ai_provider = ?, updated_at = ?
+                    WHERE uid = ?
+                    """,
+                    (new_name, new_email, new_phone, new_provider, new_pref, now, uid),
+                )
+            row = conn.execute(
+                "SELECT * FROM user_accounts WHERE uid = ?",
+                (uid,),
+            ).fetchone()
+            return dict(row) if row else {}
+
+    def rotate_sda_access_id(self, uid: str) -> dict[str, Any] | None:
+        """Issue a fresh personal SDA Access ID for an existing verified account."""
+        import secrets
+
+        now = _utc_now_iso()
+        new_id = f"sda_{secrets.token_hex(12)}"
+        with self.get_connection() as conn:
+            cur = conn.execute(
+                "UPDATE user_accounts SET sda_access_id = ?, updated_at = ? WHERE uid = ?",
+                (new_id, now, uid),
+            )
+            if cur.rowcount == 0:
+                return None
+            row = conn.execute(
+                "SELECT * FROM user_accounts WHERE uid = ?",
+                (uid,),
+            ).fetchone()
+            return dict(row) if row else None
+
+    # ------------------------------------------------------------------
+    # AI User Memories (behavior, thinking style, language & goals)
+    # ------------------------------------------------------------------
+    _ALLOWED_MEMORY_CATEGORIES = frozenset({"behavior", "thinking", "language", "goal", "topic", "note"})
+
+    def list_memories(self, active_only: bool = False, limit: int = 100) -> list[dict[str, Any]]:
+        ws_id = get_current_workspace_id()
+        safe_limit = max(1, min(200, int(limit)))
+        with self.get_connection() as conn:
+            if active_only:
+                rows = conn.execute(
+                    """
+                    SELECT id, workspace_id, category, title, content, source, is_active, created_at, updated_at
+                    FROM user_memories
+                    WHERE workspace_id = ? AND is_active = 1
+                    ORDER BY updated_at DESC
+                    LIMIT ?
+                    """,
+                    (ws_id, safe_limit),
+                ).fetchall()
+            else:
+                rows = conn.execute(
+                    """
+                    SELECT id, workspace_id, category, title, content, source, is_active, created_at, updated_at
+                    FROM user_memories
+                    WHERE workspace_id = ?
+                    ORDER BY is_active DESC, updated_at DESC
+                    LIMIT ?
+                    """,
+                    (ws_id, safe_limit),
+                ).fetchall()
+            out: list[dict[str, Any]] = []
+            for r in rows:
+                item = dict(r)
+                item["is_active"] = bool(item.get("is_active"))
+                out.append(item)
+            return out
+
+    def add_memory(
+        self,
+        *,
+        content: str,
+        category: str = "behavior",
+        title: str = "",
+        source: str = "manual",
+    ) -> dict[str, Any]:
+        ws_id = get_current_workspace_id()
+        clean_content = str(content or "").strip()[:500]
+        if not clean_content:
+            return {}
+        clean_cat = str(category or "behavior").strip().lower()
+        if clean_cat not in self._ALLOWED_MEMORY_CATEGORIES:
+            clean_cat = "behavior"
+        clean_title = str(title or "").strip()[:80]
+        clean_source = "auto" if str(source).lower() == "auto" else "manual"
+        mem_id = str(uuid.uuid4())
+        now = _utc_now_iso()
+        with self.get_connection() as conn:
+            conn.execute(
+                """
+                INSERT INTO user_memories (
+                    id, workspace_id, category, title, content, source, is_active, created_at, updated_at
+                ) VALUES (?, ?, ?, ?, ?, ?, 1, ?, ?)
+                """,
+                (mem_id, ws_id, clean_cat, clean_title, clean_content, clean_source, now, now),
+            )
+            row = conn.execute(
+                "SELECT * FROM user_memories WHERE workspace_id = ? AND id = ?",
+                (ws_id, mem_id),
+            ).fetchone()
+            if not row:
+                return {}
+            item = dict(row)
+            item["is_active"] = bool(item.get("is_active"))
+            return item
+
+    def update_memory(
+        self,
+        memory_id: str,
+        *,
+        content: str | None = None,
+        category: str | None = None,
+        title: str | None = None,
+        is_active: bool | None = None,
+    ) -> dict[str, Any] | None:
+        ws_id = get_current_workspace_id()
+        with self.get_connection() as conn:
+            existing = conn.execute(
+                "SELECT * FROM user_memories WHERE workspace_id = ? AND id = ?",
+                (ws_id, memory_id),
+            ).fetchone()
+            if not existing:
+                return None
+            new_content = (
+                str(content).strip()[:500]
+                if content is not None and str(content).strip()
+                else str(existing["content"])
+            )
+            new_cat = (
+                str(category).strip().lower()
+                if category is not None and str(category).strip().lower() in self._ALLOWED_MEMORY_CATEGORIES
+                else str(existing["category"])
+            )
+            new_title = str(title).strip()[:80] if title is not None else str(existing["title"])
+            new_active = int(bool(is_active)) if is_active is not None else int(existing["is_active"])
+            now = _utc_now_iso()
+            conn.execute(
+                """
+                UPDATE user_memories
+                SET category = ?, title = ?, content = ?, is_active = ?, updated_at = ?
+                WHERE workspace_id = ? AND id = ?
+                """,
+                (new_cat, new_title, new_content, new_active, now, ws_id, memory_id),
+            )
+            row = conn.execute(
+                "SELECT * FROM user_memories WHERE workspace_id = ? AND id = ?",
+                (ws_id, memory_id),
+            ).fetchone()
+            if not row:
+                return None
+            item = dict(row)
+            item["is_active"] = bool(item.get("is_active"))
+            return item
+
+    def delete_memory(self, memory_id: str) -> bool:
+        ws_id = get_current_workspace_id()
+        with self.get_connection() as conn:
+            cur = conn.execute(
+                "DELETE FROM user_memories WHERE workspace_id = ? AND id = ?",
+                (ws_id, memory_id),
+            )
+            return cur.rowcount > 0
+
+    def clear_memories(self) -> int:
+        ws_id = get_current_workspace_id()
+        with self.get_connection() as conn:
+            cur = conn.execute(
+                "DELETE FROM user_memories WHERE workspace_id = ?",
+                (ws_id,),
+            )
+            return int(cur.rowcount or 0)
+
+    # ------------------------------------------------------------------
+    # Per-User Discovery Threads & AI Chat History
+    # ------------------------------------------------------------------
+    def list_discover_threads(self, limit: int = 20) -> list[dict[str, Any]]:
+        ws_id = get_current_workspace_id()
+        safe_limit = max(1, min(50, int(limit)))
+        with self.get_connection() as conn:
+            rows = conn.execute(
+                """
+                SELECT id, workspace_id, title, mode, messages_json, source_count, created_at, updated_at
+                FROM discover_threads
+                WHERE workspace_id = ?
+                ORDER BY updated_at DESC
+                LIMIT ?
+                """,
+                (ws_id, safe_limit),
+            ).fetchall()
+            out: list[dict[str, Any]] = []
+            for r in rows:
+                item = dict(r)
+                try:
+                    item["messages"] = json.loads(item.pop("messages_json", "[]") or "[]")
+                except Exception:
+                    item["messages"] = []
+                out.append(item)
+            return out
+
+    def save_discover_thread(
+        self,
+        *,
+        title: str,
+        mode: str = "all",
+        messages: list[dict[str, Any]] | None = None,
+        source_count: int = 0,
+        thread_id: str | None = None,
+    ) -> dict[str, Any]:
+        ws_id = get_current_workspace_id()
+        clean_title = str(title or "").strip()[:180]
+        if not clean_title:
+            return {}
+        clean_mode = str(mode or "all").strip().lower()[:24]
+        safe_msgs = [
+            {"role": str(m.get("role") or "user")[:16], "content": str(m.get("content") or "")[:4000]}
+            for m in (messages or [])[-20:]
+            if isinstance(m, dict) and str(m.get("content") or "").strip()
+        ]
+        msgs_json = json.dumps(safe_msgs, ensure_ascii=False)
+        now = _utc_now_iso()
+        tid = str(thread_id or "").strip()[:64] or str(uuid.uuid4())
+        with self.get_connection() as conn:
+            existing = conn.execute(
+                "SELECT id FROM discover_threads WHERE workspace_id = ? AND id = ?",
+                (ws_id, tid),
+            ).fetchone()
+            if existing:
+                conn.execute(
+                    """
+                    UPDATE discover_threads
+                    SET title = ?, mode = ?, messages_json = ?, source_count = ?, updated_at = ?
+                    WHERE workspace_id = ? AND id = ?
+                    """,
+                    (clean_title, clean_mode, msgs_json, max(0, int(source_count)), now, ws_id, tid),
+                )
+            else:
+                new_tid = str(uuid.uuid4())
+                conn.execute(
+                    """
+                    INSERT INTO discover_threads (
+                        id, workspace_id, title, mode, messages_json, source_count, created_at, updated_at
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    (new_tid, ws_id, clean_title, clean_mode, msgs_json, max(0, int(source_count)), now, now),
+                )
+                tid = new_tid
+            row = conn.execute(
+                "SELECT id, workspace_id, title, mode, messages_json, source_count, created_at, updated_at FROM discover_threads WHERE workspace_id = ? AND id = ?",
+                (ws_id, tid),
+            ).fetchone()
+            if not row:
+                return {}
+            item = dict(row)
+            item["messages"] = json.loads(item.pop("messages_json", "[]") or "[]")
+            return item
+
+    def delete_discover_thread(self, thread_id: str) -> bool:
+        ws_id = get_current_workspace_id()
+        with self.get_connection() as conn:
+            cur = conn.execute(
+                "DELETE FROM discover_threads WHERE workspace_id = ? AND id = ?",
+                (ws_id, thread_id),
+            )
+            return cur.rowcount > 0
+
+    def clear_discover_threads(self) -> int:
+        ws_id = get_current_workspace_id()
+        with self.get_connection() as conn:
+            cur = conn.execute(
+                "DELETE FROM discover_threads WHERE workspace_id = ?",
+                (ws_id,),
+            )
+            return int(cur.rowcount or 0)
+
+    # ------------------------------------------------------------------
+    # Study Schedules (workspace-isolated per user)
+    # ------------------------------------------------------------------
+    @staticmethod
+    def _deserialize_schedule(row: sqlite3.Row) -> dict[str, Any]:
+        item = dict(row)
+        try:
+            item["profile"] = json.loads(item.pop("profile_json", "{}") or "{}")
+        except Exception:
+            item["profile"] = {}
+        try:
+            item["blocks"] = json.loads(item.pop("blocks_json", "[]") or "[]")
+        except Exception:
+            item["blocks"] = []
+        item["is_active"] = bool(item.get("is_active"))
+        item["reminders_enabled"] = bool(item.get("reminders_enabled"))
+        item["reminder_lead_min"] = int(item.get("reminder_lead_min") or 5)
+        return item
+
+    def list_study_schedules(self, limit: int = 12) -> list[dict[str, Any]]:
+        ws_id = get_current_workspace_id()
+        safe_limit = max(1, min(30, int(limit)))
+        with self.get_connection() as conn:
+            rows = conn.execute(
+                """
+                SELECT id, workspace_id, title, strategy, profile_json, blocks_json,
+                       is_active, reminders_enabled, reminder_lead_min, created_at, updated_at
+                FROM study_schedules
+                WHERE workspace_id = ?
+                ORDER BY is_active DESC, updated_at DESC
+                LIMIT ?
+                """,
+                (ws_id, safe_limit),
+            ).fetchall()
+            return [self._deserialize_schedule(r) for r in rows]
+
+    def save_study_schedule(
+        self,
+        *,
+        title: str,
+        strategy: str = "",
+        profile: dict[str, Any] | None = None,
+        blocks: list[dict[str, Any]] | None = None,
+        is_active: bool = True,
+        reminders_enabled: bool = True,
+        reminder_lead_min: int = 5,
+    ) -> dict[str, Any]:
+        ws_id = get_current_workspace_id()
+        clean_title = str(title or "My Study Schedule").strip()[:80]
+        clean_strategy = str(strategy or "").strip()[:200]
+        lead = max(0, min(60, int(reminder_lead_min or 0)))
+        now = _utc_now_iso()
+        sid = str(uuid.uuid4())
+        with self.get_connection() as conn:
+            if is_active:
+                conn.execute(
+                    "UPDATE study_schedules SET is_active = 0 WHERE workspace_id = ?",
+                    (ws_id,),
+                )
+            conn.execute(
+                """
+                INSERT INTO study_schedules (
+                    id, workspace_id, title, strategy, profile_json, blocks_json,
+                    is_active, reminders_enabled, reminder_lead_min, created_at, updated_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    sid,
+                    ws_id,
+                    clean_title,
+                    clean_strategy,
+                    json.dumps(profile or {}, ensure_ascii=False),
+                    json.dumps(blocks or [], ensure_ascii=False),
+                    1 if is_active else 0,
+                    1 if reminders_enabled else 0,
+                    lead,
+                    now,
+                    now,
+                ),
+            )
+            row = conn.execute(
+                """
+                SELECT id, workspace_id, title, strategy, profile_json, blocks_json,
+                       is_active, reminders_enabled, reminder_lead_min, created_at, updated_at
+                FROM study_schedules WHERE workspace_id = ? AND id = ?
+                """,
+                (ws_id, sid),
+            ).fetchone()
+            return self._deserialize_schedule(row) if row else {}
+
+    def update_study_schedule(
+        self,
+        schedule_id: str,
+        *,
+        is_active: bool | None = None,
+        reminders_enabled: bool | None = None,
+        reminder_lead_min: int | None = None,
+    ) -> dict[str, Any] | None:
+        ws_id = get_current_workspace_id()
+        now = _utc_now_iso()
+        with self.get_connection() as conn:
+            row = conn.execute(
+                "SELECT id FROM study_schedules WHERE workspace_id = ? AND id = ?",
+                (ws_id, schedule_id),
+            ).fetchone()
+            if not row:
+                return None
+            if is_active is True:
+                conn.execute(
+                    "UPDATE study_schedules SET is_active = 0 WHERE workspace_id = ?",
+                    (ws_id,),
+                )
+                conn.execute(
+                    "UPDATE study_schedules SET is_active = 1, updated_at = ? WHERE workspace_id = ? AND id = ?",
+                    (now, ws_id, schedule_id),
+                )
+            elif is_active is False:
+                conn.execute(
+                    "UPDATE study_schedules SET is_active = 0, updated_at = ? WHERE workspace_id = ? AND id = ?",
+                    (now, ws_id, schedule_id),
+                )
+            if reminders_enabled is not None:
+                conn.execute(
+                    "UPDATE study_schedules SET reminders_enabled = ?, updated_at = ? WHERE workspace_id = ? AND id = ?",
+                    (1 if reminders_enabled else 0, now, ws_id, schedule_id),
+                )
+            if reminder_lead_min is not None:
+                lead = max(0, min(60, int(reminder_lead_min)))
+                conn.execute(
+                    "UPDATE study_schedules SET reminder_lead_min = ?, updated_at = ? WHERE workspace_id = ? AND id = ?",
+                    (lead, now, ws_id, schedule_id),
+                )
+            updated = conn.execute(
+                """
+                SELECT id, workspace_id, title, strategy, profile_json, blocks_json,
+                       is_active, reminders_enabled, reminder_lead_min, created_at, updated_at
+                FROM study_schedules WHERE workspace_id = ? AND id = ?
+                """,
+                (ws_id, schedule_id),
+            ).fetchone()
+            return self._deserialize_schedule(updated) if updated else None
+
+    def delete_study_schedule(self, schedule_id: str) -> bool:
+        ws_id = get_current_workspace_id()
+        with self.get_connection() as conn:
+            cur = conn.execute(
+                "DELETE FROM study_schedules WHERE workspace_id = ? AND id = ?",
+                (ws_id, schedule_id),
+            )
+            return cur.rowcount > 0
+
+
+
